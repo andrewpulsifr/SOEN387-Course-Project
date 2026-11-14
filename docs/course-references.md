@@ -58,4 +58,4 @@ Ch. 8 notes are not in the knowledge base yet; they are staged at `~/Documents/C
 
 ## Not for this milestone
 
-Ch. 9 outbox worker and compensation (`<Ref>/chapter9/`), ch. 10 observability and consumer contracts, ch. 11 health and rollout, ch. 12 rate limiting and circuit breaker. Chapter 11's Dockerfile and compose listings may inform the Compose setup.
+Ch. 9 outbox worker and compensation (`<Ref>/chapter9/`), ch. 10 observability and consumer contracts, ch. 11 rollout (health endpoints are an open grill decision, not out of scope), ch. 12 rate limiting and circuit breaker. Chapter 11's Dockerfile and compose listings may inform the Compose setup.
