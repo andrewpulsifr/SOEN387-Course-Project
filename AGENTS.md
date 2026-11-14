@@ -1,0 +1,52 @@
+# Shared Paper Portfolio (ClearFolio)
+
+SOEN 387 Phase 2 milestone service. Demo: Mon Nov 16, 4:20 PM. Read `_internal/docs/stage-plan.md` for locked decisions, definition of done and the driver protocol.
+
+## Stack and layout
+
+- Flask, PostgreSQL, Docker Compose. Contract-first: the OpenAPI file is the source of truth for the six operations and the error model.
+- Three layers: routes (HTTP only) -> services (domain logic) -> data layer (SQL). A route module never imports the database layer.
+- `scripts/` helper scripts, `tests/` pytest suite, `docs/` specs, ADRs and agent docs, `_internal/` working notes (journal, driver status and logs).
+
+## Test command
+
+`python -m pytest` from the repo root. The full suite must be green before any commit that closes a ticket.
+
+## Commit rules
+
+- Small commits, per ticket. The last commit of a ticket says `Closes #NN`.
+- No `Co-Authored-By` and no AI attribution of any kind in commits, PR text or issue text.
+- In driver runs (`claude -p "/implement #N"`) commit but never push; `scripts/run-tickets.sh` pushes after its checks.
+- Never write the real Google Drive path in a committed file. Write `<Drive>` (see stage plan section 2). Drive sources are referenced by path, never copied into the repo.
+
+## Journal
+
+`_internal/docs/project-journal.md` is written only through `scripts/journal.py add --type {decision|ai-correction|issue}`; never edit it by hand and keep no state files. Every stage logs to it. An `ai-correction` entry needs `--ticket`, `--produced`, `--fault`, `--fix-sha` and `--found-by {review-agent|human}`; every fixed code-review finding (including the agent's own) gets one. Hard-to-reverse choices get an ADR in `docs/adr/` plus a one-line pointer in the journal.
+
+## Ticket claiming
+
+Tickets are GitHub Issues. Take the lowest-numbered open issue labelled `ready-for-agent` with no `owner:*` label and no open blockers. Claim by adding `owner:claude` (Codex: `owner:codex`) and commenting "claimed by claude". Add `model:sonnet` to a ticket only with a one-line reason in its body; otherwise tickets run on Opus.
+
+## Course-citation rule
+
+The spec and every ticket cite the course chapter or concept they apply, and say how it is extended or changed. Take acceptance criteria from stage plan section 4.
+
+## Definition of done
+
+A ticket is done when its acceptance criteria pass, `python -m pytest` is green, the last commit says `Closes #NN`, and decisions or corrections are in the journal. The service as a whole is done when the ten checks in stage plan section 4 pass from a clean `docker compose up`.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live in GitHub Issues on `andrewpulsifr/SOEN387-Course-Project` (via the `gh` CLI). See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+Any re-run of `/setup-matt-pocock-skills` must target `AGENTS.md` (not `CLAUDE.md`).
