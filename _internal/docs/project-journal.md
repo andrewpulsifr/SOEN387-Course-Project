@@ -21,3 +21,22 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Stage:** 0
 - **Title:** Environment prerequisites
 - **Body:** At start claude was 2.1.87 (needs 2.1.139+) and docker info failed; owner updated claude to 2.1.325. Docker Desktop must be running before Stage 4 and check_dod.sh
+
+## D-0003 · decision · 2026-11-14 18:17
+
+- **Stage:** 1
+- **Title:** Stage 1 collection: docs written before Drive ingestion
+- **Decision:** Wrote docs/sources.md, requirements.md, course-references.md and workflow-reuse.md first; Drive ingestion of the four PDFs runs after, because a complete Drive inventory costs about 8 connector calls per pass and the grill depends only on the docs.
+- **Reason:** Critical path is the grill at Stage 2. Ingestion is bookkeeping that needs one fresh inventory per write.
+
+## I-0002 · issue · 2026-11-14 18:17
+
+- **Stage:** 1
+- **Title:** Chapter 8 notes and slides not yet in the knowledge base
+- **Body:** Moodle activities 4709967 (chapter8.pdf) and 4709968 (slides) are staged by the Moodle sync but held as route_hold from a partial 2026-11-07 scan. docs/course-references.md cites the staged copy. The Ch. 8-9 file under 90-review-needed covers Python and Flask and is excluded.
+
+## I-0003 · issue · 2026-11-14 18:17
+
+- **Stage:** 1
+- **Title:** Demo booking page asks for an email one day ahead for online sessions
+- **Body:** The booking page says online sessions need an email at least one day before or the team is marked absent. The slot (Mon 2026-11-16, ER 1162.00) is in person; the owner should confirm whether the rule applies. No instructor milestone brief was found; the outline's milestone row is the bar.
