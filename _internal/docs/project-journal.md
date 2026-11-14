@@ -40,3 +40,10 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Stage:** 1
 - **Title:** Demo booking page asks for an email one day ahead for online sessions
 - **Body:** The booking page says online sessions need an email at least one day before or the team is marked absent. The slot (Mon 2026-11-16, ER 1162.00) is in person; the owner should confirm whether the rule applies. No instructor milestone brief was found; the outline's milestone row is the bar.
+
+## D-0004 · decision · 2026-11-14 18:41
+
+- **Stage:** 1
+- **Title:** Stage 1 Drive ingestion complete
+- **Decision:** Ingested the four milestone PDFs into the SOEN387 Drive collection: three added to 00-course-admin/project with receipts, the (4) outline linked as an exact existing copy; catalog.md gained a dated intake section
+- **Reason:** Owner approved the Drive writes. Each write went plan, fresh Opus review, prewrite, create, readback, receipt. The project route needed a reviewed register-route first because config had no verified record for it. create_file could not read the runtime staging path, so byte-identical copies (hash checked) in the scratchpad were uploaded. catalog.md was appended through the Drive for desktop mirror because the connector cannot edit file content; the original bytes were verified unchanged and Drive keeps the prior revisions.

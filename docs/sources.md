@@ -44,4 +44,9 @@ Chapter 8 notes (`chapter8.pdf`, Moodle activity 4709967) and slides (activity 4
 
 ## Drive ingestion status
 
-The four milestone PDFs are **not yet in Drive**. They are registered and staged in the Moodle sync runtime (state revision 153) and wait for a Drive inventory, classification and reviewed writes. The knowledge base catalog is not yet updated. See the journal entry for Stage 1.
+The four milestone PDFs are **ingested** (2026-11-14), each with a reviewed outcome:
+
+- `SOEN 387 Pitch_ Shared Paper Portfolio (1).pdf`, `SOEN 387 Proposal_ Shared Paper Portfolio (1).pdf` and `SOEN-387-2262-F_ Project Phase 2 Milstone Booking _ Moodle.pdf` were added to `<Drive>/ChatGPT Workspace/00-course-admin/project/` and verified by Drive readback against their SHA-256 hashes.
+- `SOEN387_CourseProject_2026 (4).pdf` already exists in Drive byte-for-byte as `<Drive>/ChatGPT Workspace/00-course-admin/project/versions/4657791/SOEN387_CourseProject_2026.pdf`. It was linked, not uploaded.
+
+The knowledge base catalog (`<Drive>/ChatGPT Workspace/context/catalog.md`) has a new section, "Milestone material intake — 2026-11-14", with the Drive IDs, sizes and hashes. See the journal entry for Stage 1.
