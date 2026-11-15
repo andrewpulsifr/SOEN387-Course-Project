@@ -133,7 +133,7 @@ Content-Type: application/json
 <td>Does not bind a new key</td>
 </tr>
 </tbody></table>
-<p>A business conflict is caught, saved, and raised <strong>after</strong> the transaction commits. Raising it inside the block would roll back its saved outcome. Other exceptions roll back the new key claim and trade writes together. See <a href="../adr/0005-durable-idempotency-outcomes.md" data-source="docs/adr/0005-durable-idempotency-outcomes.md" data-line="1">ADR 0005</a> and <a href="../../tests/test_idempotency.py#L89" data-source="tests/test_idempotency.py" data-line="89"><code>test_idempotency.py</code></a>.</p>
+<p>A business conflict is caught, saved, and raised <strong>after</strong> the transaction commits. Raising it inside the block would roll back its saved outcome. Other exceptions roll back the new key claim and trade writes together. See <a href="../../docs/adr/0005-durable-idempotency-outcomes.md" data-source="docs/adr/0005-durable-idempotency-outcomes.md" data-line="1">ADR 0005</a> and <a href="../../tests/test_idempotency.py#L89" data-source="tests/test_idempotency.py" data-line="89"><code>test_idempotency.py</code></a>.</p>
 </details>
 
 <h3 id="checkpoint-5-decide-under-the-portfolio-lock">Checkpoint 5 Decide under the portfolio lock</h3>
@@ -249,7 +249,7 @@ Content-Type: application/json
 <li>An unexpected exception is logged server-side and becomes 500 <code>INTERNAL_ERROR</code>.</li>
 <li>Debug defaults off and <code>PROPAGATE_EXCEPTIONS</code> is false in <a href="../../clearfolio/app.py#L24" data-source="clearfolio/app.py" data-line="24"><code>create_app</code></a>; the error envelope is retained even with debug enabled.</li>
 </ul>
-<p>See <a href="../../clearfolio/routes/errors.py#L34" data-source="clearfolio/routes/errors.py" data-line="34"><code>FRAMEWORK_STATUS</code></a>, <a href="../adr/0004-token-identity-and-database-authorization.md" data-source="docs/adr/0004-token-identity-and-database-authorization.md" data-line="1">ADR 0004</a>, and <a href="../../tests/test_auth.py#L48" data-source="tests/test_auth.py" data-line="48"><code>test_auth.py</code></a>.</p>
+<p>See <a href="../../clearfolio/routes/errors.py#L34" data-source="clearfolio/routes/errors.py" data-line="34"><code>FRAMEWORK_STATUS</code></a>, <a href="../../docs/adr/0004-token-identity-and-database-authorization.md" data-source="docs/adr/0004-token-identity-and-database-authorization.md" data-line="1">ADR 0004</a>, and <a href="../../tests/test_auth.py#L48" data-source="tests/test_auth.py" data-line="48"><code>test_auth.py</code></a>.</p>
 </details>
 
 <p><strong>Check:</strong> a valid member sends a malformed commit body. Which status wins?</p>
@@ -302,7 +302,7 @@ Content-Type: application/json
 <h3 id="the-version-protects-the-review-gap">The version protects the review gap</h3>
 <p>No lock stays open while a person reviews a scenario. If another trade changes the portfolio between review and approval, <code>expectedVersion</code> no longer matches. The service returns <code>STALE_PORTFOLIO</code> even if there is enough cash.</p>
 <p>The reader must request a new scenario, review it, and commit with a new key. Version checks alone would not serialize this code: two unlocked transactions could both read version 0 and pass the check.</p>
-<p><strong>Open:</strong> <a href="../../clearfolio/services/proposals.py#L160" data-source="clearfolio/services/proposals.py" data-line="160"><code>_commit_trade</code></a>, <a href="../adr/0003-portfolio-lock-and-version.md" data-source="docs/adr/0003-portfolio-lock-and-version.md" data-line="1">ADR 0003</a>, and <a href="../adr/0006-refresh-analysis-and-approval.md" data-source="docs/adr/0006-refresh-analysis-and-approval.md" data-line="1">ADR 0006</a>.</p>
+<p><strong>Open:</strong> <a href="../../clearfolio/services/proposals.py#L160" data-source="clearfolio/services/proposals.py" data-line="160"><code>_commit_trade</code></a>, <a href="../../docs/adr/0003-portfolio-lock-and-version.md" data-source="docs/adr/0003-portfolio-lock-and-version.md" data-line="1">ADR 0003</a>, and <a href="../../docs/adr/0006-refresh-analysis-and-approval.md" data-source="docs/adr/0006-refresh-analysis-and-approval.md" data-line="1">ADR 0006</a>.</p>
 <h3 id="the-key-protects-the-retry">The key protects the retry</h3>
 <p>Concurrent duplicates queue on the unique key insert. If the first transaction commits, the waiting request reads and replays its outcome. If the first rolls back, the waiter can claim the key and execute the command itself.</p>
 <p>The key is claimed before the portfolio lock. A stored outcome therefore replays without being judged against a later portfolio state.</p>
@@ -311,7 +311,7 @@ Content-Type: application/json
 <p><strong>Prepare:</strong> Docker&#39;s Compose database must be running and host Python dependencies installed. The command runs on the Mac, using disposable test databases, and verifies that demo rows remain unchanged.</p>
 <pre><code class="language-sh">python3 tests/run_races.py
 </code></pre>
-<p>The previous measured run took about three seconds; your machine may differ. See <a href="../concurrency-evidence.md">concurrency evidence</a> for the full proof.</p>
+<p>The previous measured run took about three seconds; your machine may differ. See <a href="../../docs/concurrency-evidence.md">concurrency evidence</a> for the full proof.</p>
 <table>
 <thead>
 <tr>
@@ -412,10 +412,10 @@ Content-Type: application/json
 <ul>
 <li><a href="../../clearfolio/app.py#L20" data-source="clearfolio/app.py" data-line="20"><code>create_app</code></a> builds HTTP wiring without migrations or seeding. <a href="../../clearfolio/wsgi.py#L17" data-source="clearfolio/wsgi.py" data-line="17"><code>build_app</code></a> performs startup database work first.</li>
 <li><a href="../../clearfolio/db/migrate.py#L29" data-source="clearfolio/db/migrate.py" data-line="29"><code>migrate</code></a> applies recorded migrations under an advisory lock. <a href="../../clearfolio/db/seed.py#L68" data-source="clearfolio/db/seed.py" data-line="68"><code>seed</code></a> preserves existing data and refuses partial initialization.</li>
-<li><a href="../../clearfolio/risk.py#L40" data-source="clearfolio/risk.py" data-line="40"><code>calculate_risk</code></a> uses 60 daily returns, a sample-variance denominator of 59, and fixed weights. The independent <a href="../risk-fixture-oracle.md">risk oracle</a> explains the numbers.</li>
+<li><a href="../../clearfolio/risk.py#L40" data-source="clearfolio/risk.py" data-line="40"><code>calculate_risk</code></a> uses 60 daily returns, a sample-variance denominator of 59, and fixed weights. The independent <a href="../../docs/risk-fixture-oracle.md">risk oracle</a> explains the numbers.</li>
 <li><a href="../../clearfolio/routes/health.py#L15" data-source="clearfolio/routes/health.py" data-line="15"><code>health.py</code></a> separates process liveness from readiness; <a href="../../clearfolio/db/health.py#L6" data-source="clearfolio/db/health.py" data-line="6">database readiness</a> checks reachability and migration state.</li>
 </ul>
-<p>Course anchors: Chapters 5–6 for layers and service-owned transactions, Chapter 2 section 2.8 for contract first, Chapter 7 for locks and versions, and Chapter 8 for identity and resource authorization. <a href="../course-references.md">Course references</a> records the source locations and how ClearFolio extends each pattern.</p>
+<p>Course anchors: Chapters 5–6 for layers and service-owned transactions, Chapter 2 section 2.8 for contract first, Chapter 7 for locks and versions, and Chapter 8 for identity and resource authorization. <a href="../course/course-references.md">Course references</a> records the source locations and how ClearFolio extends each pattern.</p>
 </details>
 
 <p><strong>Check:</strong> you add a portfolio response field. Which layers need attention?</p>
@@ -486,7 +486,7 @@ python3 -m pytest
 
 <p>The original scratch run had 14 failures. A waiting transaction&#39;s earlier membership query fixed its REPEATABLE READ snapshot. When <code>FOR UPDATE</code> encountered a row changed since that snapshot, PostgreSQL aborted with 40001; this adapter surfaced it as 503. Same-key races also encountered serialization failures.</p>
 <p>The injected deadlock trigger checks for <code>read committed</code>, so those tests failed for an additional reason. The unsafe oversell control no longer reproduced the oversell because REPEATABLE READ aborted a concurrent writer. That safety outcome still fails the control&#39;s intended demonstration.</p>
-<p>Adopting this isolation properly would require retrying 40001, re-deciding on retry to retain business conflicts, and revising <a href="../adr/0003-portfolio-lock-and-version.md" data-source="docs/adr/0003-portfolio-lock-and-version.md" data-line="1">ADR 0003</a> and journal D-0026. This drill does not authorize that production change.</p>
+<p>Adopting this isolation properly would require retrying 40001, re-deciding on retry to retain business conflicts, and revising <a href="../../docs/adr/0003-portfolio-lock-and-version.md" data-source="docs/adr/0003-portfolio-lock-and-version.md" data-line="1">ADR 0003</a> and journal D-0026. This drill does not authorize that production change.</p>
 </details>
 
 <p><strong>Done when:</strong> you can explain the 503, then undo the experiment in the throwaway checkout and confirm the original <code>dod1</code> behavior.</p>
@@ -510,7 +510,7 @@ python3 -m pytest
 <details>
 <summary>2 Where is the commit transaction boundary</summary>
 
-<p>The service&#39;s session block in <a href="../../clearfolio/services/proposals.py#L120" data-source="clearfolio/services/proposals.py" data-line="120"><code>_commit_once</code></a>. It groups the key, domain decision, ledger, balances, proposal state, and outcome. See <a href="../adr/0003-portfolio-lock-and-version.md" data-source="docs/adr/0003-portfolio-lock-and-version.md" data-line="1">ADR 0003</a>, extending Chapter 6&#39;s Service Layer boundary.</p>
+<p>The service&#39;s session block in <a href="../../clearfolio/services/proposals.py#L120" data-source="clearfolio/services/proposals.py" data-line="120"><code>_commit_once</code></a>. It groups the key, domain decision, ledger, balances, proposal state, and outcome. See <a href="../../docs/adr/0003-portfolio-lock-and-version.md" data-source="docs/adr/0003-portfolio-lock-and-version.md" data-line="1">ADR 0003</a>, extending Chapter 6&#39;s Service Layer boundary.</p>
 </details>
 
 <details>
@@ -547,13 +547,13 @@ python3 -m pytest
 <details>
 <summary>8 Why both a lock and a version</summary>
 
-<p>The lock serializes overlapping commits. The version rejects an approval based on analysis reviewed earlier, when no transaction lock was held. See section 3 and <a href="../adr/0003-portfolio-lock-and-version.md" data-source="docs/adr/0003-portfolio-lock-and-version.md" data-line="1">ADR 0003</a>.</p>
+<p>The lock serializes overlapping commits. The version rejects an approval based on analysis reviewed earlier, when no transaction lock was held. See section 3 and <a href="../../docs/adr/0003-portfolio-lock-and-version.md" data-source="docs/adr/0003-portfolio-lock-and-version.md" data-line="1">ADR 0003</a>.</p>
 </details>
 
 <details>
 <summary>9 Why use READ COMMITTED for commits</summary>
 
-<p>The service can re-read the winner&#39;s state after a lock wait and return a precise 409. A switch to REPEATABLE READ introduces 40001 aborts that this retry policy does not handle. See drill 3 and <a href="../adr/0003-portfolio-lock-and-version.md" data-source="docs/adr/0003-portfolio-lock-and-version.md" data-line="1">ADR 0003</a>; adopting SERIALIZABLE would also require reconsidering abort/retry behavior.</p>
+<p>The service can re-read the winner&#39;s state after a lock wait and return a precise 409. A switch to REPEATABLE READ introduces 40001 aborts that this retry policy does not handle. See drill 3 and <a href="../../docs/adr/0003-portfolio-lock-and-version.md" data-source="docs/adr/0003-portfolio-lock-and-version.md" data-line="1">ADR 0003</a>; adopting SERIALIZABLE would also require reconsidering abort/retry behavior.</p>
 </details>
 
 <details>
@@ -572,7 +572,7 @@ python3 -m pytest
 <details>
 <summary>12 Which outcomes bind a new key</summary>
 
-<p>Authorized business 201 and 409 outcomes are stored with the command. Malformed requests, authentication/authorization failures, hidden resources, range-invalid references, and infrastructure failures do not bind a new key. See <a href="../../clearfolio/services/proposals.py#L125" data-source="clearfolio/services/proposals.py" data-line="125"><code>_commit_once</code></a> and <a href="../adr/0005-durable-idempotency-outcomes.md" data-source="docs/adr/0005-durable-idempotency-outcomes.md" data-line="1">ADR 0005</a>.</p>
+<p>Authorized business 201 and 409 outcomes are stored with the command. Malformed requests, authentication/authorization failures, hidden resources, range-invalid references, and infrastructure failures do not bind a new key. See <a href="../../clearfolio/services/proposals.py#L125" data-source="clearfolio/services/proposals.py" data-line="125"><code>_commit_once</code></a> and <a href="../../docs/adr/0005-durable-idempotency-outcomes.md" data-source="docs/adr/0005-durable-idempotency-outcomes.md" data-line="1">ADR 0005</a>.</p>
 </details>
 
 <details>
@@ -597,7 +597,7 @@ python3 -m pytest
 <details>
 <summary>16 What does the token prove and what does it omit</summary>
 
-<p>It authenticates a signed subject with valid issuer, audience, and time claims. It does not grant a current group role. See <a href="../../clearfolio/auth.py#L49" data-source="clearfolio/auth.py" data-line="49"><code>verify</code></a> and <a href="../adr/0004-token-identity-and-database-authorization.md" data-source="docs/adr/0004-token-identity-and-database-authorization.md" data-line="1">ADR 0004</a>.</p>
+<p>It authenticates a signed subject with valid issuer, audience, and time claims. It does not grant a current group role. See <a href="../../clearfolio/auth.py#L49" data-source="clearfolio/auth.py" data-line="49"><code>verify</code></a> and <a href="../../docs/adr/0004-token-identity-and-database-authorization.md" data-source="docs/adr/0004-token-identity-and-database-authorization.md" data-line="1">ADR 0004</a>.</p>
 </details>
 
 <details>
@@ -621,7 +621,7 @@ python3 -m pytest
 <details>
 <summary>20 Who can mint tokens and why is there no login endpoint</summary>
 
-<p>Anyone holding the configured shared secret can mint. The development CLI supplies local demo identities; minting is not exposed over HTTP. See <a href="../../clearfolio/auth.py#L38" data-source="clearfolio/auth.py" data-line="38"><code>issue</code> and CLI</a>, <a href="../adr/0004-token-identity-and-database-authorization.md" data-source="docs/adr/0004-token-identity-and-database-authorization.md" data-line="1">ADR 0004</a>.</p>
+<p>Anyone holding the configured shared secret can mint. The development CLI supplies local demo identities; minting is not exposed over HTTP. See <a href="../../clearfolio/auth.py#L38" data-source="clearfolio/auth.py" data-line="38"><code>issue</code> and CLI</a>, <a href="../../docs/adr/0004-token-identity-and-database-authorization.md" data-source="docs/adr/0004-token-identity-and-database-authorization.md" data-line="1">ADR 0004</a>.</p>
 </details>
 
 <h3 id="data-and-domain-questions-21-to-25">Data and domain questions 21 to 25</h3>
@@ -634,7 +634,7 @@ python3 -m pytest
 <details>
 <summary>22 Why divide returns by 60 and variance by 59</summary>
 
-<p>The fixture has 60 daily returns and uses sample variance with one degree of freedom removed. See <a href="../../clearfolio/risk.py#L40" data-source="clearfolio/risk.py" data-line="40"><code>risk.py</code></a> and the independent <a href="../risk-fixture-oracle.md">oracle</a>.</p>
+<p>The fixture has 60 daily returns and uses sample variance with one degree of freedom removed. See <a href="../../clearfolio/risk.py#L40" data-source="clearfolio/risk.py" data-line="40"><code>risk.py</code></a> and the independent <a href="../../docs/risk-fixture-oracle.md">oracle</a>.</p>
 </details>
 
 <details>
@@ -652,7 +652,7 @@ python3 -m pytest
 <details>
 <summary>25 Why return 202 when a scenario is already READY</summary>
 
-<p>The milestone keeps the proposal&#39;s 202/status-URL contract while computing synchronously. A future worker can change internals behind that interaction. See <a href="../adr/0002-synchronous-scenario-analysis.md" data-source="docs/adr/0002-synchronous-scenario-analysis.md" data-line="1">ADR 0002</a> and the <a href="../../clearfolio/routes/scenarios.py#L12" data-source="clearfolio/routes/scenarios.py" data-line="12">scenario route</a>.</p>
+<p>The milestone keeps the proposal&#39;s 202/status-URL contract while computing synchronously. A future worker can change internals behind that interaction. See <a href="../../docs/adr/0002-synchronous-scenario-analysis.md" data-source="docs/adr/0002-synchronous-scenario-analysis.md" data-line="1">ADR 0002</a> and the <a href="../../clearfolio/routes/scenarios.py#L12" data-source="clearfolio/routes/scenarios.py" data-line="12">scenario route</a>.</p>
 </details>
 
 <h3 id="error-and-operation-questions-26-to-30">Error and operation questions 26 to 30</h3>

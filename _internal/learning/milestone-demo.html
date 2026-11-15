@@ -97,7 +97,7 @@ docker compose pull db
 <p>ClearFolio lets a group review and approve trades in one shared paper portfolio. Today I will show the running service, its published contract, and safe concurrent commits. The asynchronous worker and outbox, separate mock price provider, and custom client move to Week 12; the 202 and status-URL interaction is already in place.</p>
 </blockquote>
 <p>Members draft BUY or SELL proposals and request a scenario comparing current and proposed holdings, mean return, and volatility. Approvers commit the version they reviewed. Each successful commit writes one ledger transaction. There are two seeded groups.</p>
-<p><strong>Source:</strong> <a href="../milestone-brief.md">milestone brief</a>, <a href="../adr/0002-synchronous-scenario-analysis.md" data-source="docs/adr/0002-synchronous-scenario-analysis.md" data-line="1">ADR 0002</a>.</p>
+<p><strong>Source:</strong> <a href="../../docs/milestone-brief.md">milestone brief</a>, <a href="../../docs/adr/0002-synchronous-scenario-analysis.md" data-source="docs/adr/0002-synchronous-scenario-analysis.md" data-line="1">ADR 0002</a>.</p>
 <h3 id="architecture-next-two-minutes">Architecture next two minutes</h3>
 <p>Say these in order while pointing to the contract or code:</p>
 <ol>
@@ -106,7 +106,7 @@ docker compose pull db
 <li><strong>Startup:</strong> Flask, gunicorn with debug off, PostgreSQL 17, and Compose. Migrations and non-destructive seeding run before serving.</li>
 <li><strong>Identity:</strong> an HS256 token says who the caller is. Current database membership decides what the caller may do in a group, including during replay.</li>
 </ol>
-<p><strong>Open if asked:</strong> <a href="../../contracts/clearfolio-openapi.yaml" data-source="contracts/clearfolio-openapi.yaml" data-line="1">OpenAPI</a>, <a href="../../clearfolio/app.py#L20" data-source="clearfolio/app.py" data-line="20"><code>create_app</code></a>, <a href="../../clearfolio/wsgi.py#L17" data-source="clearfolio/wsgi.py" data-line="17"><code>build_app</code></a>, <a href="../adr/0004-token-identity-and-database-authorization.md" data-source="docs/adr/0004-token-identity-and-database-authorization.md" data-line="1">ADR 0004</a>.</p>
+<p><strong>Open if asked:</strong> <a href="../../contracts/clearfolio-openapi.yaml" data-source="contracts/clearfolio-openapi.yaml" data-line="1">OpenAPI</a>, <a href="../../clearfolio/app.py#L20" data-source="clearfolio/app.py" data-line="20"><code>create_app</code></a>, <a href="../../clearfolio/wsgi.py#L17" data-source="clearfolio/wsgi.py" data-line="17"><code>build_app</code></a>, <a href="../../docs/adr/0004-token-identity-and-database-authorization.md" data-source="docs/adr/0004-token-identity-and-database-authorization.md" data-line="1">ADR 0004</a>.</p>
 <h3 id="hardest-problem-final-two-minutes">Hardest problem final two minutes</h3>
 <p>Two approvers can each read CAD100 and each try to spend CAD80. Without protection, two ledger rows record CAD160 while a stale balance write displays CAD20. The unsafe test adapter makes this happen deterministically.</p>
 <table>
@@ -129,7 +129,7 @@ docker compose pull db
 <td>An exact retry returns the stored result without trading again.</td>
 </tr>
 </tbody></table>
-<p>READ COMMITTED lets the waiting commit re-read the winner&#39;s state and return a business 409. See <a href="../adr/0003-portfolio-lock-and-version.md" data-source="docs/adr/0003-portfolio-lock-and-version.md" data-line="1">ADR 0003</a> and <a href="../adr/0005-durable-idempotency-outcomes.md" data-source="docs/adr/0005-durable-idempotency-outcomes.md" data-line="1">ADR 0005</a>.</p>
+<p>READ COMMITTED lets the waiting commit re-read the winner&#39;s state and return a business 409. See <a href="../../docs/adr/0003-portfolio-lock-and-version.md" data-source="docs/adr/0003-portfolio-lock-and-version.md" data-line="1">ADR 0003</a> and <a href="../../docs/adr/0005-durable-idempotency-outcomes.md" data-source="docs/adr/0005-durable-idempotency-outcomes.md" data-line="1">ADR 0005</a>.</p>
 <p><strong>Next:</strong> move to the terminal and start the seven-minute demo.</p>
 
     <div class="place-marker"><label><input type="checkbox" data-place="2"> Mark this section practiced</label></div>
@@ -187,7 +187,7 @@ docker compose exec -T api python3 -m clearfolio.auth g2-member
 <td>0.00509</td>
 </tr>
 </tbody></table>
-<p><strong>Say:</strong> “The independent oracle matches these results. Today analysis completes synchronously behind the 202 contract; Week 12 changes the internals.” See <a href="../risk-fixture-oracle.md">risk oracle</a>.</p>
+<p><strong>Say:</strong> “The independent oracle matches these results. Today analysis completes synchronously behind the 202 contract; Week 12 changes the internals.” See <a href="../../docs/risk-fixture-oracle.md">risk oracle</a>.</p>
 <h3 id="step-7-reject-then-commit-target-175-to-220-seconds">Step 7 Reject then commit target 175 to 220 seconds</h3>
 <p><strong>First role:</strong> <code>g1-member</code>. <strong>Do:</strong> <code>POST /groups/1/proposals/1/commit</code>, key <code>demo-commit-1</code>, body:</p>
 <pre><code class="language-json">{&quot;scenarioId&quot;:1,&quot;expectedVersion&quot;:0}
@@ -272,37 +272,37 @@ sh scripts/demo_curl.sh
 <details>
 <summary>Why Flask rather than the proposal's FastAPI</summary>
 
-<p>The chosen stack reuses the Assignment 2 structure and workflow while preserving the contract. See <a href="../adr/0001-flask-stack.md" data-source="docs/adr/0001-flask-stack.md" data-line="1">ADR 0001</a>.</p>
+<p>The chosen stack reuses the Assignment 2 structure and workflow while preserving the contract. See <a href="../../docs/adr/0001-flask-stack.md" data-source="docs/adr/0001-flask-stack.md" data-line="1">ADR 0001</a>.</p>
 </details>
 
 <details>
 <summary>Why 202 when the scenario is ready immediately</summary>
 
-<p>The proposal requires the 202/status-URL interaction. The milestone computes synchronously; Week 12 can add a worker and outbox behind that interaction. QUEUED, RUNNING, and FAILED already exist in the contract. See <a href="../adr/0002-synchronous-scenario-analysis.md" data-source="docs/adr/0002-synchronous-scenario-analysis.md" data-line="1">ADR 0002</a>.</p>
+<p>The proposal requires the 202/status-URL interaction. The milestone computes synchronously; Week 12 can add a worker and outbox behind that interaction. QUEUED, RUNNING, and FAILED already exist in the contract. See <a href="../../docs/adr/0002-synchronous-scenario-analysis.md" data-source="docs/adr/0002-synchronous-scenario-analysis.md" data-line="1">ADR 0002</a>.</p>
 </details>
 
 <details>
 <summary>Why both a lock and a version</summary>
 
-<p>The lock serializes overlapping commits; the version rejects an obsolete analysis reviewed across separate requests. No lock is held during human review. See <a href="../adr/0003-portfolio-lock-and-version.md" data-source="docs/adr/0003-portfolio-lock-and-version.md" data-line="1">ADR 0003</a>.</p>
+<p>The lock serializes overlapping commits; the version rejects an obsolete analysis reviewed across separate requests. No lock is held during human review. See <a href="../../docs/adr/0003-portfolio-lock-and-version.md" data-source="docs/adr/0003-portfolio-lock-and-version.md" data-line="1">ADR 0003</a>.</p>
 </details>
 
 <details>
 <summary>Why READ COMMITTED and what is retried</summary>
 
-<p>After a lock wait, fresh statement snapshots let the service return a precise business 409. The service retries a whole transaction only for deadlock 40P01, at most three total attempts; exhaustion gives 503 with a new key unbound. A switch to REPEATABLE READ can introduce 40001 aborts that currently become 503. Read-only snapshots still use REPEATABLE READ. See <a href="../adr/0003-portfolio-lock-and-version.md" data-source="docs/adr/0003-portfolio-lock-and-version.md" data-line="1">ADR 0003</a>, <a href="../adr/0006-refresh-analysis-and-approval.md" data-source="docs/adr/0006-refresh-analysis-and-approval.md" data-line="1">ADR 0006</a>, and <a href="../../clearfolio/services/proposals.py#L106" data-source="clearfolio/services/proposals.py" data-line="106"><code>commit</code></a>.</p>
+<p>After a lock wait, fresh statement snapshots let the service return a precise business 409. The service retries a whole transaction only for deadlock 40P01, at most three total attempts; exhaustion gives 503 with a new key unbound. A switch to REPEATABLE READ can introduce 40001 aborts that currently become 503. Read-only snapshots still use REPEATABLE READ. See <a href="../../docs/adr/0003-portfolio-lock-and-version.md" data-source="docs/adr/0003-portfolio-lock-and-version.md" data-line="1">ADR 0003</a>, <a href="../../docs/adr/0006-refresh-analysis-and-approval.md" data-source="docs/adr/0006-refresh-analysis-and-approval.md" data-line="1">ADR 0006</a>, and <a href="../../clearfolio/services/proposals.py#L106" data-source="clearfolio/services/proposals.py" data-line="106"><code>commit</code></a>.</p>
 </details>
 
 <details>
 <summary>How is idempotency scoped and what is stored</summary>
 
-<p>A key is unique per group. Method, path, and exact body bytes identify the request; token bytes do not. Authorized business 201 and 409 outcomes are stored atomically with the command and kept for the database lifetime. Validation, access, hidden-resource, and infrastructure failures do not bind a new key. Current role is checked before replay. Key reuse returns the proposal-mandated 409, adapting the course example&#39;s 422. See <a href="../adr/0005-durable-idempotency-outcomes.md" data-source="docs/adr/0005-durable-idempotency-outcomes.md" data-line="1">ADR 0005</a>.</p>
+<p>A key is unique per group. Method, path, and exact body bytes identify the request; token bytes do not. Authorized business 201 and 409 outcomes are stored atomically with the command and kept for the database lifetime. Validation, access, hidden-resource, and infrastructure failures do not bind a new key. Current role is checked before replay. Key reuse returns the proposal-mandated 409, adapting the course example&#39;s 422. See <a href="../../docs/adr/0005-durable-idempotency-outcomes.md" data-source="docs/adr/0005-durable-idempotency-outcomes.md" data-line="1">ADR 0005</a>.</p>
 </details>
 
 <details>
 <summary>Why claim the key before the portfolio lock</summary>
 
-<p>A replay returns the saved result without being judged against newer portfolio state; concurrent duplicates queue on the unique key insertion. See <a href="../../clearfolio/services/proposals.py#L128" data-source="clearfolio/services/proposals.py" data-line="128"><code>_commit_once</code></a> and <a href="../concurrency-evidence.md">concurrency evidence</a>.</p>
+<p>A replay returns the saved result without being judged against newer portfolio state; concurrent duplicates queue on the unique key insertion. See <a href="../../clearfolio/services/proposals.py#L128" data-source="clearfolio/services/proposals.py" data-line="128"><code>_commit_once</code></a> and <a href="../../docs/concurrency-evidence.md">concurrency evidence</a>.</p>
 </details>
 
 <details>
@@ -314,7 +314,7 @@ sh scripts/demo_curl.sh
 <details>
 <summary>Why HS256 and why keep roles out of tokens</summary>
 
-<p>One service mints locally and verifies, so a shared secret simplifies configuration. Whoever holds it can mint; minting is CLI-only. Algorithm, issuer, audience, and time checks are strict. Database roles make revocation effective on the next request, including replay. This adapts Chapter 8&#39;s RS256 example. See <a href="../adr/0004-token-identity-and-database-authorization.md" data-source="docs/adr/0004-token-identity-and-database-authorization.md" data-line="1">ADR 0004</a>.</p>
+<p>One service mints locally and verifies, so a shared secret simplifies configuration. Whoever holds it can mint; minting is CLI-only. Algorithm, issuer, audience, and time checks are strict. Database roles make revocation effective on the next request, including replay. This adapts Chapter 8&#39;s RS256 example. See <a href="../../docs/adr/0004-token-identity-and-database-authorization.md" data-source="docs/adr/0004-token-identity-and-database-authorization.md" data-line="1">ADR 0004</a>.</p>
 </details>
 
 <details>
@@ -326,13 +326,13 @@ sh scripts/demo_curl.sh
 <details>
 <summary>What should an approver do with an old scenario</summary>
 
-<p>After <code>STALE_PORTFOLIO</code>, request a fresh scenario, review it, and commit with a fresh key. There is no automatic approval or queue. See <a href="../adr/0006-refresh-analysis-and-approval.md" data-source="docs/adr/0006-refresh-analysis-and-approval.md" data-line="1">ADR 0006</a>.</p>
+<p>After <code>STALE_PORTFOLIO</code>, request a fresh scenario, review it, and commit with a fresh key. There is no automatic approval or queue. See <a href="../../docs/adr/0006-refresh-analysis-and-approval.md" data-source="docs/adr/0006-refresh-analysis-and-approval.md" data-line="1">ADR 0006</a>.</p>
 </details>
 
 <details>
 <summary>How were the risk numbers checked</summary>
 
-<p>An independent exact-fraction derivation supplies the oracle; tests compare to 1e-12. There are 60 daily returns and sample variance divides by 59. See <a href="../risk-fixture-oracle.md">risk oracle</a>.</p>
+<p>An independent exact-fraction derivation supplies the oracle; tests compare to 1e-12. There are 60 daily returns and sample variance divides by 59. See <a href="../../docs/risk-fixture-oracle.md">risk oracle</a>.</p>
 </details>
 
 <details>
@@ -356,7 +356,7 @@ sh scripts/demo_curl.sh
 <details>
 <summary>What is next for Week 12</summary>
 
-<p>Worker and outbox, the separately deployed mock price provider, custom client, and a stability measure such as timeout/retry or a circuit breaker. The published scenario interaction is already in place. See <a href="../milestone-brief.md">milestone brief</a>.</p>
+<p>Worker and outbox, the separately deployed mock price provider, custom client, and a stability measure such as timeout/retry or a circuit breaker. The published scenario interaction is already in place. See <a href="../../docs/milestone-brief.md">milestone brief</a>.</p>
 </details>
 
     <div class="place-marker"><label><input type="checkbox" data-place="5"> Mark this section practiced</label></div>

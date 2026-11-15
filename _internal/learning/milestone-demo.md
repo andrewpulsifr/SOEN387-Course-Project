@@ -67,7 +67,7 @@ Expect all ten checks to PASS. Images for the API and PostgreSQL 17 must be loca
 
 Members draft BUY or SELL proposals and request a scenario comparing current and proposed holdings, mean return, and volatility. Approvers commit the version they reviewed. Each successful commit writes one ledger transaction. There are two seeded groups.
 
-**Source:** [milestone brief](../milestone-brief.md), [ADR 0002](../adr/0002-synchronous-scenario-analysis.md).
+**Source:** [milestone brief](../../docs/milestone-brief.md), [ADR 0002](../../docs/adr/0002-synchronous-scenario-analysis.md).
 
 ### Architecture next two minutes
 
@@ -78,7 +78,7 @@ Say these in order while pointing to the contract or code:
 3. **Startup:** Flask, gunicorn with debug off, PostgreSQL 17, and Compose. Migrations and non-destructive seeding run before serving.
 4. **Identity:** an HS256 token says who the caller is. Current database membership decides what the caller may do in a group, including during replay.
 
-**Open if asked:** [OpenAPI](../../contracts/clearfolio-openapi.yaml), [`create_app`](../../clearfolio/app.py#L20), [`build_app`](../../clearfolio/wsgi.py#L17), [ADR 0004](../adr/0004-token-identity-and-database-authorization.md).
+**Open if asked:** [OpenAPI](../../contracts/clearfolio-openapi.yaml), [`create_app`](../../clearfolio/app.py#L20), [`build_app`](../../clearfolio/wsgi.py#L17), [ADR 0004](../../docs/adr/0004-token-identity-and-database-authorization.md).
 
 ### Hardest problem final two minutes
 
@@ -90,7 +90,7 @@ Two approvers can each read CAD100 and each try to spend CAD80. Without protecti
 | Version | Approval is rejected if the reviewed analysis is obsolete. |
 | Idempotency record | An exact retry returns the stored result without trading again. |
 
-READ COMMITTED lets the waiting commit re-read the winner's state and return a business 409. See [ADR 0003](../adr/0003-portfolio-lock-and-version.md) and [ADR 0005](../adr/0005-durable-idempotency-outcomes.md).
+READ COMMITTED lets the waiting commit re-read the winner's state and return a business 409. See [ADR 0003](../../docs/adr/0003-portfolio-lock-and-version.md) and [ADR 0005](../../docs/adr/0005-durable-idempotency-outcomes.md).
 
 **Next:** move to the terminal and start the seven-minute demo.
 
@@ -161,7 +161,7 @@ docker compose exec -T api python3 -m clearfolio.auth g2-member
 | Mean daily return | 0.00227 | 0.00505 |
 | Volatility | 0.0481 | 0.00509 |
 
-**Say:** “The independent oracle matches these results. Today analysis completes synchronously behind the 202 contract; Week 12 changes the internals.” See [risk oracle](../risk-fixture-oracle.md).
+**Say:** “The independent oracle matches these results. Today analysis completes synchronously behind the 202 contract; Week 12 changes the internals.” See [risk oracle](../../docs/risk-fixture-oracle.md).
 
 ### Step 7 Reject then commit target 175 to 220 seconds
 
@@ -269,42 +269,42 @@ Use the short answer first. Open the source only when more detail is useful.
 <details>
 <summary>Why Flask rather than the proposal's FastAPI</summary>
 
-The chosen stack reuses the Assignment 2 structure and workflow while preserving the contract. See [ADR 0001](../adr/0001-flask-stack.md).
+The chosen stack reuses the Assignment 2 structure and workflow while preserving the contract. See [ADR 0001](../../docs/adr/0001-flask-stack.md).
 
 </details>
 
 <details>
 <summary>Why 202 when the scenario is ready immediately</summary>
 
-The proposal requires the 202/status-URL interaction. The milestone computes synchronously; Week 12 can add a worker and outbox behind that interaction. QUEUED, RUNNING, and FAILED already exist in the contract. See [ADR 0002](../adr/0002-synchronous-scenario-analysis.md).
+The proposal requires the 202/status-URL interaction. The milestone computes synchronously; Week 12 can add a worker and outbox behind that interaction. QUEUED, RUNNING, and FAILED already exist in the contract. See [ADR 0002](../../docs/adr/0002-synchronous-scenario-analysis.md).
 
 </details>
 
 <details>
 <summary>Why both a lock and a version</summary>
 
-The lock serializes overlapping commits; the version rejects an obsolete analysis reviewed across separate requests. No lock is held during human review. See [ADR 0003](../adr/0003-portfolio-lock-and-version.md).
+The lock serializes overlapping commits; the version rejects an obsolete analysis reviewed across separate requests. No lock is held during human review. See [ADR 0003](../../docs/adr/0003-portfolio-lock-and-version.md).
 
 </details>
 
 <details>
 <summary>Why READ COMMITTED and what is retried</summary>
 
-After a lock wait, fresh statement snapshots let the service return a precise business 409. The service retries a whole transaction only for deadlock 40P01, at most three total attempts; exhaustion gives 503 with a new key unbound. A switch to REPEATABLE READ can introduce 40001 aborts that currently become 503. Read-only snapshots still use REPEATABLE READ. See [ADR 0003](../adr/0003-portfolio-lock-and-version.md), [ADR 0006](../adr/0006-refresh-analysis-and-approval.md), and [`commit`](../../clearfolio/services/proposals.py#L106).
+After a lock wait, fresh statement snapshots let the service return a precise business 409. The service retries a whole transaction only for deadlock 40P01, at most three total attempts; exhaustion gives 503 with a new key unbound. A switch to REPEATABLE READ can introduce 40001 aborts that currently become 503. Read-only snapshots still use REPEATABLE READ. See [ADR 0003](../../docs/adr/0003-portfolio-lock-and-version.md), [ADR 0006](../../docs/adr/0006-refresh-analysis-and-approval.md), and [`commit`](../../clearfolio/services/proposals.py#L106).
 
 </details>
 
 <details>
 <summary>How is idempotency scoped and what is stored</summary>
 
-A key is unique per group. Method, path, and exact body bytes identify the request; token bytes do not. Authorized business 201 and 409 outcomes are stored atomically with the command and kept for the database lifetime. Validation, access, hidden-resource, and infrastructure failures do not bind a new key. Current role is checked before replay. Key reuse returns the proposal-mandated 409, adapting the course example's 422. See [ADR 0005](../adr/0005-durable-idempotency-outcomes.md).
+A key is unique per group. Method, path, and exact body bytes identify the request; token bytes do not. Authorized business 201 and 409 outcomes are stored atomically with the command and kept for the database lifetime. Validation, access, hidden-resource, and infrastructure failures do not bind a new key. Current role is checked before replay. Key reuse returns the proposal-mandated 409, adapting the course example's 422. See [ADR 0005](../../docs/adr/0005-durable-idempotency-outcomes.md).
 
 </details>
 
 <details>
 <summary>Why claim the key before the portfolio lock</summary>
 
-A replay returns the saved result without being judged against newer portfolio state; concurrent duplicates queue on the unique key insertion. See [`_commit_once`](../../clearfolio/services/proposals.py#L128) and [concurrency evidence](../concurrency-evidence.md).
+A replay returns the saved result without being judged against newer portfolio state; concurrent duplicates queue on the unique key insertion. See [`_commit_once`](../../clearfolio/services/proposals.py#L128) and [concurrency evidence](../../docs/concurrency-evidence.md).
 
 </details>
 
@@ -318,7 +318,7 @@ Real routes and service logic run against PostgreSQL. Only the injected test ada
 <details>
 <summary>Why HS256 and why keep roles out of tokens</summary>
 
-One service mints locally and verifies, so a shared secret simplifies configuration. Whoever holds it can mint; minting is CLI-only. Algorithm, issuer, audience, and time checks are strict. Database roles make revocation effective on the next request, including replay. This adapts Chapter 8's RS256 example. See [ADR 0004](../adr/0004-token-identity-and-database-authorization.md).
+One service mints locally and verifies, so a shared secret simplifies configuration. Whoever holds it can mint; minting is CLI-only. Algorithm, issuer, audience, and time checks are strict. Database roles make revocation effective on the next request, including replay. This adapts Chapter 8's RS256 example. See [ADR 0004](../../docs/adr/0004-token-identity-and-database-authorization.md).
 
 </details>
 
@@ -332,14 +332,14 @@ One service mints locally and verifies, so a shared secret simplifies configurat
 <details>
 <summary>What should an approver do with an old scenario</summary>
 
-After `STALE_PORTFOLIO`, request a fresh scenario, review it, and commit with a fresh key. There is no automatic approval or queue. See [ADR 0006](../adr/0006-refresh-analysis-and-approval.md).
+After `STALE_PORTFOLIO`, request a fresh scenario, review it, and commit with a fresh key. There is no automatic approval or queue. See [ADR 0006](../../docs/adr/0006-refresh-analysis-and-approval.md).
 
 </details>
 
 <details>
 <summary>How were the risk numbers checked</summary>
 
-An independent exact-fraction derivation supplies the oracle; tests compare to 1e-12. There are 60 daily returns and sample variance divides by 59. See [risk oracle](../risk-fixture-oracle.md).
+An independent exact-fraction derivation supplies the oracle; tests compare to 1e-12. There are 60 daily returns and sample variance divides by 59. See [risk oracle](../../docs/risk-fixture-oracle.md).
 
 </details>
 
@@ -367,6 +367,6 @@ The owner approved the plan, decisions, ADRs, and tickets. Coding agents impleme
 <details>
 <summary>What is next for Week 12</summary>
 
-Worker and outbox, the separately deployed mock price provider, custom client, and a stability measure such as timeout/retry or a circuit breaker. The published scenario interaction is already in place. See [milestone brief](../milestone-brief.md).
+Worker and outbox, the separately deployed mock price provider, custom client, and a stability measure such as timeout/retry or a circuit breaker. The published scenario interaction is already in place. See [milestone brief](../../docs/milestone-brief.md).
 
 </details>
