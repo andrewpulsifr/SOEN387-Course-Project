@@ -1243,3 +1243,44 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Class alignment #22
 - **Decision:** Matches the pattern: Listing 2.3's schema_for is reused through tests/contract.validate_response on the actual responses Chromium captured, and the test asserts at the public boundary (rendered values, HTTP, SQL readback) per Ch. 5 §5.5. Departures: the client is real Chromium driving Swagger UI rather than urllib, and results are also checked against the database.
 - **Reason:** Ticket #22 extends conformance to browser interactions plus persisted invariants; live_server and dbfixtures are reused, so no fake service is introduced.
+
+## X-0027 · ai-correction · 2026-11-15 18:41
+
+- **Stage:** 4
+- **Ticket:** #23
+- **Produced:** ScenarioHistory.points accepted any first point, so a history not starting at growth 100 with null rolling values was contract-valid
+- **Fault:** Schema formalized item shape only, not the base-date semantics the ticket asks JSON Schema to express
+- **Fix SHA:** 2ecdbd3
+- **Found by:** review-agent
+
+## X-0028 · ai-correction · 2026-11-15 18:41
+
+- **Stage:** 4
+- **Ticket:** #23
+- **Produced:** risk.growth_index took a base argument no caller overrode
+- **Fault:** Speculative generality beyond the fixed growth base 100
+- **Fix SHA:** 8ea84c2
+- **Found by:** review-agent
+
+## X-0029 · ai-correction · 2026-11-15 18:41
+
+- **Stage:** 4
+- **Ticket:** #23
+- **Produced:** fixture.py repeated prices-v1 in DEFAULT_FIXTURE, DEFAULT_FIXTURE_NAME and the SUPPORTED_FIXTURES key
+- **Fault:** Duplicated literal could let the default path and name drift apart
+- **Fix SHA:** 8ea84c2
+- **Found by:** review-agent
+
+## D-0081 · decision · 2026-11-15 18:41
+
+- **Stage:** 4
+- **Title:** Scenario history contract and fixture selection (#23)
+- **Decision:** Optional closed ScenarioHistory on READY results only, with const method fields (fixed weights, daily rebalancing, fractional positions, no costs) and a pinned base point; fixture chosen by CLEARFOLIO_PRICE_FIXTURE/PRICE_FIXTURE at composition (prices-v1 default, prices-demo-v2 opt-in); no migration; GET returns stored JSON. Rejected review points: point count/order/warm-up stay server-tested (not expressible against observationCount), duplicated expectation literals kept for independence, ValueError on non-positive growth kept as fail-closed
+- **Reason:** Compatible contract evolution (Ch. 3), snapshot rule (ADR-0006); JSONB already holds results
+
+## D-0082 · decision · 2026-11-15 18:41
+
+- **Stage:** 4
+- **Title:** Class alignment #23
+- **Decision:** Matches the pattern: contract updated first and responses validated with schema_for/validate_response (Ch. 2 listing 2.3) in pytest, browser and restart runs; one pure return sequence in clearfolio/risk.py with no Flask/DB imports, orchestrated by ProposalService (Ch. 5 Event.reserve/EncoreService.reserve); standalone restart script extended, outside pytest (Ch. 6, A2 run_restart.py). Departures: no new migration; old READY results without history stay valid; post-restart service runs prices-v1 to prove no recompute
+- **Reason:** Existing JSONB column holds history (Ch. 6 migrations only for schema change); ADR-0006 snapshots are immutable so no read-time backfill; contract evolution is compatible per Ch. 3 v1.1
