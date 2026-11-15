@@ -3,8 +3,10 @@
 Ch. 2 §2.8: the published contract drives the client workflow. The page loads
 the same OpenAPI file the tests validate against; the bearer scheme in that file
 is what appears in Swagger UI's Authorize dialog. All UI assets are vendored
-under `static/swagger-ui` (Swagger UI 4.15.5, Apache-2.0) so the demo needs no
-network.
+under `static/swagger-ui` (Swagger UI 5.29.0, Apache-2.0) so the demo needs no
+network. Version 5 is required: 4.x cannot render an OpenAPI 3.1 contract.
+Authorization stays in page memory (`persistAuthorization: false`), so the
+bearer token is never written to browser storage; a reload asks for it again.
 """
 
 from pathlib import Path
@@ -33,7 +35,7 @@ PAGE = """<!DOCTYPE html>
       url: "/openapi.yaml",
       dom_id: "#swagger-ui",
       validatorUrl: null,
-      persistAuthorization: true
+      persistAuthorization: false
     });
   </script>
 </body>

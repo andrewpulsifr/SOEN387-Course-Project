@@ -19,7 +19,8 @@ info:
     integer cents). Risk statistics are daily decimal historical
     observations, not forecasts and not percentages.
 servers:
-  - url: http://localhost:8000
+  - url: /
+    description: The origin that serves this document (any API_PORT).
 
 tags:
   - name: portfolio

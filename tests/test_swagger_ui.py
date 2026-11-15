@@ -73,6 +73,13 @@ def test_page_turns_off_the_online_validator_badge(client):
     assert "validatorUrl: null" in client.get(PAGE).get_data(as_text=True)
 
 
+def test_page_keeps_authorization_out_of_browser_storage(client):
+    # persistAuthorization would copy the bearer token into localStorage (#22).
+    text = client.get(PAGE).get_data(as_text=True)
+    assert "persistAuthorization: false" in text
+    assert "persistAuthorization: true" not in text
+
+
 def test_every_referenced_asset_is_served(client):
     urls = page_assets(client)
     assert any(url.endswith(".js") for url in urls)
