@@ -466,3 +466,31 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Class alignment #5
 - **Decision:** Matches Ch. 6 listing 6.5: numbered NNN_name.sql steps applied in version order and recorded in schema_migrations, skipped once applied; child rows keep their own ids (001_initial.sql). Departures: PostgreSQL advisory lock and per-step transaction (clearfolio/db/migrate.py), composite group-consistent foreign keys and UNIQUE(proposal_id) on ledger_transactions (001_core.sql), migrations run per gunicorn worker via clearfolio/wsgi.py, and tests clone a migrated template database (tests/dbfixtures.py).
 - **Reason:** Advisory lock and per-step transaction come from Assignment 2's migrate.py so concurrent starters apply each step once; UNIQUE(proposal_id) is the milestone backstop (D-0022); the template clone is a test-speed choice, not a course pattern. Unreachable PostgreSQL is reported by pytest as a fixture error (exit 1, never a skip), accepted as meeting the fail-not-skip criterion.
+
+## I-0014 · issue · 2026-11-15 00:50
+
+- **Stage:** 4
+- **Title:** Compose database port already allocated
+- **Body:** docker compose up -d --wait db failed: Bind for 127.0.0.1:5432 failed: port is already allocated. Use this clone on DB_PORT=55432 and allow the test database URL to be configured without touching the other checkout or its containers.
+- **Ticket:** #6
+
+## I-0015 · issue · 2026-11-15 00:53
+
+- **Stage:** 4
+- **Title:** Docker build metadata blocked by sandbox
+- **Body:** Clean Compose startup failed before building: failed to update builder last activity time under Docker buildx activity (operation not permitted). The Compose build requires Docker metadata access outside the repository sandbox.
+- **Ticket:** #6
+
+## I-0016 · issue · 2026-11-15 00:54
+
+- **Stage:** 4
+- **Title:** Review command unavailable in sandbox
+- **Body:** Requested codex exec review --base 758de516f9a1d626c36efec71a049d3b3ed32c78 -m gpt-6.1-sol -c model_reasoning_effort=high exited 1: failed to initialize in-process app-server client: Operation not permitted (os error 1). Proceed with the acceptance-criterion and AGENTS.md self-review alone, as authorized by the owner.
+- **Ticket:** #6
+
+## I-0017 · issue · 2026-11-15 00:54
+
+- **Stage:** 4
+- **Title:** Git index writes blocked by sandbox
+- **Body:** git add and git commit could not create .git/index.lock: Operation not permitted. Git metadata requires approved execution outside the restricted filesystem sandbox.
+- **Ticket:** #6

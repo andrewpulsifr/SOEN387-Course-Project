@@ -13,5 +13,5 @@ COPY clearfolio ./clearfolio
 EXPOSE 8000
 
 # Production server, debug off. Flask's dev server and port 5000 are not used.
-# Each worker applies pending migrations (under an advisory lock) before serving.
+# Each worker migrates, then atomically seeds first-start data, before serving.
 CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "2", "clearfolio.wsgi:build_app()"]

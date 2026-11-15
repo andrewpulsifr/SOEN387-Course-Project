@@ -12,6 +12,7 @@ from werkzeug.exceptions import HTTPException
 
 # code -> (status, generic message)
 CATALOG = {
+    "NOT_READY": (503, "The service is not ready."),
     "INVALID_REQUEST": (400, "The request is invalid."),
     "UNAUTHORIZED": (401, "Authentication is required."),
     "FORBIDDEN": (403, "You are not allowed to do this."),

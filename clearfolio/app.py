@@ -19,6 +19,7 @@ def create_app(config=None):
         DEBUG=os.environ.get("CLEARFOLIO_DEBUG") == "1",
         MAX_CONTENT_LENGTH=DEFAULT_MAX_CONTENT_LENGTH,
         PROPAGATE_EXCEPTIONS=False,
+        DATABASE_URL=os.environ.get("CLEARFOLIO_DATABASE_URL"),
     )
     app.config.update(config or {})
 

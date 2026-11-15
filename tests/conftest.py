@@ -10,7 +10,10 @@ TEST_ENV = {
     "CLEARFOLIO_TOKEN_SECRET": "test-only-secret-not-for-use",
     "CLEARFOLIO_TOKEN_ISSUER": "clearfolio-test",
     "CLEARFOLIO_TOKEN_AUDIENCE": "clearfolio-api-test",
-    "CLEARFOLIO_DATABASE_URL": "postgresql://clearfolio:clearfolio@127.0.0.1:5432/clearfolio_test",
+    "CLEARFOLIO_DATABASE_URL": os.environ.get(
+        "CLEARFOLIO_TEST_DATABASE_URL",
+        "postgresql://clearfolio:clearfolio@127.0.0.1:5432/clearfolio_test",
+    ),
 }
 os.environ.update(TEST_ENV)
 os.environ.pop("CLEARFOLIO_DEBUG", None)

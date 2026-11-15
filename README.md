@@ -41,6 +41,7 @@ cp -n .env.example .env          # dev-only values; never overwrites an existing
 docker compose down -v           # optional: start from a clean database
 docker compose up -d --build
 curl -i http://127.0.0.1:8000/health/live
+curl -i http://127.0.0.1:8000/health/ready
 ```
 
 The API listens on `127.0.0.1:${API_PORT}` (8000 by default, never 5000, which macOS AirPlay holds). PostgreSQL is published on `127.0.0.1:${DB_PORT}` (5432). The API container starts only after the database healthcheck (`pg_isready`) passes. Database data lives in the named volume `clearfolio-postgres` and survives restarts; `docker compose down -v` deletes it.
@@ -49,11 +50,35 @@ The token secret, issuer, audience and database URL come from the environment (`
 
 Stop with `docker compose down`.
 
+On first start, the API applies both migrations and seeds the demo data in
+one transaction before serving. Later starts preserve data; incomplete seed
+state fails startup with a `Partial initialization` message instead of
+overwriting data. Readiness returns 200 only while the database is reachable
+and both migrations are recorded; otherwise it returns 503 `NOT_READY`.
+
+Demo token subjects (the `sub` claim) are:
+
+| Group | Member | Approvers | Outsider (no membership) |
+| --- | --- | --- | --- |
+| 1 | `g1-member` | `g1-approver1`, `g1-approver2` | `g1-outsider` |
+| 2 | `g2-member` | `g2-approver1`, `g2-approver2` | `g2-outsider` |
+
+Group 1 starts with CAD100 and one A at version 0, matching
+`docs/risk-fixture-oracle.md`. Group 2 starts with CAD100, no shares and
+version 0. Neither outsider belongs to either group.
+
 ## Run the tests
 
 ```sh
 python3 -m pip install -r requirements.txt
+docker compose up -d --wait db
 python3 -m pytest
 ```
 
-Tests need no `.env` and no running containers: `tests/conftest.py` sets test-only environment values. Tests that prove a definition-of-done item carry a marker `dod1` to `dod10`, so one item can be run alone, for example `python3 -m pytest -m dod8`. Markers are strict: an unregistered marker is an error.
+Copy `.env.example` to `.env` for Compose as above. Tests set their own
+test-only environment values and use disposable databases in the running
+Compose PostgreSQL instance. For a different database host port, set
+`CLEARFOLIO_TEST_DATABASE_URL` to a PostgreSQL URL on that port (separate
+from the API's container database URL). Tests that prove a definition-of-done
+item carry a marker `dod1` to `dod10`, so one item can be run alone, for example
+`python3 -m pytest -m dod8`. Markers are strict: an unregistered marker is an error.
