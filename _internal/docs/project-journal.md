@@ -817,3 +817,17 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Sandbox blocks Git index writes
 - **Body:** git add and git commit failed with Unable to create .git/index.lock: Operation not permitted because repository metadata is read-only in the sandbox. Use the authorized Git commands with sandbox permission for this clone only.
 - **Ticket:** #15
+
+## I-0050 · issue · 2026-11-15 02:02
+
+- **Stage:** 4
+- **Title:** Independent review command unavailable
+- **Body:** Requested codex exec review --base 5d27cba6a70386d77bf54ceeb7e28522aa7d310a -m gpt-6.1-sol -c model_reasoning_effort=high exited 1: WARNING proceeding, even though we could not create PATH aliases: Operation not permitted (os error 1); Error: failed to initialize in-process app-server client: Operation not permitted (os error 1). Per the ticket-run override, continue with the full self-review alone; do not retry the review command.
+- **Ticket:** #15
+
+## D-0051 · decision · 2026-11-15 02:03
+
+- **Stage:** 4
+- **Title:** Class alignment #15
+- **Decision:** Matches the inspected Chapter 7 pessimistic transaction: the PostgreSQL portfolio FOR UPDATE lock precedes reloading proposal state and checking expectedVersion, and stays held through ledger, portfolio, proposal and idempotency writes. The Assignment 2 whole-command retry pattern is applied with a fresh session, authorization, key claim and reads on each attempt. The full-diff self-review against every acceptance criterion and AGENTS.md found no actionable defects. The requested independent review command could not initialize its app-server client; the owner-authorized self-review fallback was used and the failure recorded as I-0050.
+- **Reason:** ADR-0003 combines lock serialization with rejection of obsolete approval; D-0026 narrows retry to SQLSTATE 40P01 and three total attempts, while D-0030 returns 503 with the key unbound after exhaustion. All three protected HTTP cases use the production adapter and fresh disposable CAD100/v0 state, validate the exact response multiset and stored key outcomes, proposal state, CAD20/eight C/v1 and one fully reconciled ledger trade. The same-key case sends identical raw bytes and compares both bodies and transaction IDs. The harness prints every response and final state, fails nonzero on unsafe or protected expectation failures, and preserves demo rows. Real lock-wait tests prove decisions are reloaded under the lock. Injected aborts prove retry after one or two deadlocks, exhaustion after three, atomic rollback and subsequent same-key success; 40001, connection and constraint errors are not retried. The unsafe control remains valid. The full host python3 -m pytest run passed all 422 tests using this clone isolated PostgreSQL port 55432. No schema, dependency, contract, acceptance criterion, blocking edge or unrelated label changed; routes still import no data layer and the unsafe adapter remains test-only.
