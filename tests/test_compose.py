@@ -61,7 +61,11 @@ def test_api_reads_secrets_from_the_environment_not_literals(compose):
     env = compose["services"]["api"]["environment"]
     for key in SECRET_KEYS:
         assert re.fullmatch(r"\$\{" + key + r":\?[^}]*\}", env[key]), key
-    assert env.get("CLEARFOLIO_DEBUG", "0") == "0"
+
+
+@pytest.mark.dod8
+def test_compose_explicitly_disables_debug(compose):
+    assert compose["services"]["api"]["environment"]["CLEARFOLIO_DEBUG"] == "0"
 
 
 def test_env_example_holds_every_key_with_dev_only_values():

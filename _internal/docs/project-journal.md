@@ -868,3 +868,24 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Class alignment #16
 - **Decision:** Matches Chapter 2 listing 2.3 and Assignment 2 conformance: reuse schema_for/validate_response with jsonschema, start the #13 production live process against a migrated and seeded disposable database, and drive all service behavior over HTTP without importing handlers. The full-diff self-review against every acceptance criterion and AGENTS.md is complete. One finding, the INTEGER version boundary, was fixed separately in 2d83cfb and recorded as X-0015. The prescribed independent review could not initialize its app-server client (I-0052); the owner-authorized self-review fallback was used.
 - **Reason:** The ticket deliberately extends the course sample to all 41 contract operation/status pairs: 28 validate live and 13 explicit 500/503 exemptions report covered in-process by #3, #6, #7 and #15. New statuses and operations, including future 500s, fail coverage accounting. HTTP status or schema mismatches fail the command and do not count as coverage. One documented command runs under pytest with dod5; headers record command, revision/dirty state and versions. D-0052 describes the small missing-422 service fix, with BIGINT scenario IDs and INTEGER versions checked after authorization and before key claim; boundary tests prove representable values reach business checks and rejected values leave the key unbound. The final host python3 -m pytest run passed all 430 tests using this clone isolated PostgreSQL port 55432 after the recorded port conflict I-0051. No dependency, route, acceptance criterion, blocking edge or unrelated label changed; no service fault-injection option was added. The existing database container and the other checkout were left untouched.
+
+## I-0053 · issue · 2026-11-15 02:13
+
+- **Stage:** 4
+- **Title:** Compose requires local environment file
+- **Body:** docker compose ps -a failed before startup because CLEARFOLIO_DATABASE_URL and token settings were unset. Create the ignored .env from .env.example for this run and remove it before committing.
+- **Ticket:** #17
+
+## I-0054 · issue · 2026-11-15 02:13
+
+- **Stage:** 4
+- **Title:** Default PostgreSQL port occupied
+- **Body:** docker compose up -d --wait db failed: Bind for 127.0.0.1:5432 failed: port is already allocated. Leave the existing listener alone; use DB_PORT=55432 in the temporary .env and pass CLEARFOLIO_TEST_DATABASE_URL for this isolated Compose database to the host test subprocess.
+- **Ticket:** #17
+
+## I-0055 · issue · 2026-11-15 02:16
+
+- **Stage:** 4
+- **Title:** Review command unavailable
+- **Body:** The requested codex exec review --base f47130f0f8ca8107784418c0781554265e2c47a5 -m gpt-6.1-sol -c model_reasoning_effort=high could not initialize: Operation not permitted (os error 1), failed to initialize in-process app-server client. Per the ticket-run override, complete the acceptance-criteria and AGENTS.md self-review alone.
+- **Ticket:** #17

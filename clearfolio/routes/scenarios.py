@@ -3,6 +3,7 @@
 from flask import Blueprint, current_app, g, jsonify, request
 
 from clearfolio.routes.auth import authenticated
+from clearfolio.routes.json_body import request_json
 from clearfolio.validation import validate_scenario_request
 
 bp = Blueprint("scenarios", __name__)
@@ -12,7 +13,7 @@ bp = Blueprint("scenarios", __name__)
 @authenticated
 def request_scenario(g_id, p_id):
     if request.get_data():
-        validate_scenario_request(request.get_json())
+        validate_scenario_request(request_json())
     accepted = current_app.extensions["proposal_service"].request_scenario(g_id, p_id, g.subject)
     return jsonify(accepted), 202, {"Location": accepted["statusUrl"]}
 
