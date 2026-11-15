@@ -568,3 +568,24 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Class alignment #7
 - **Decision:** Matches chapter8/auth.py pinned verification, chapter8/attacks.py rejection cases and chapter8/app.py edge authentication. Portfolio authorization is checked in the service against current database membership, following chapter8.pdf p7. Full diff self-review against all eleven acceptance criteria and AGENTS.md completed; the storage-driver dependency finding was fixed in 9fbca41 and recorded as X-0012. Required external review could not initialize (I-0022), so the permitted self-review fallback was used.
 - **Reason:** ADR-0004 deliberately replaces RS256 with HS256 and an environment secret of at least 32 UTF-8 bytes. Required sub/iss/aud/iat/exp and one-hour CLI lifetime are tested. Database membership replaces token scopes; unknown subjects and outsiders receive 404 (D-0027 B8), and unavailable storage receives shared 503 SERVICE_UNAVAILABLE (D-0030). The data layer uses one read-only snapshot for membership and portfolio rows. All 196 tests passed, including contract-valid 200/401/404/503 outcomes, direct service denial, revocation and no-token logging. Container CLI and real HTTP reads also passed. Port 55432 isolates this clone; containers and local .env are removed under the overnight override.
+
+## I-0024 · issue · 2026-11-15 01:06
+
+- **Stage:** 4
+- **Title:** Compose database port occupied
+- **Body:** docker compose up -d --wait db failed: Bind for 127.0.0.1:5432 failed: port is already allocated. Use an alternate local port for this clone and pass its URL to pytest; leave the existing listener untouched.
+- **Ticket:** #8
+
+## I-0025 · issue · 2026-11-15 01:08
+
+- **Stage:** 4
+- **Title:** Review command unavailable
+- **Body:** The required codex exec review command failed before reviewing: WARNING: proceeding, even though we could not create PATH aliases: Operation not permitted (os error 1). Error: failed to initialize in-process app-server client: Operation not permitted (os error 1). Follow the owner-authorized fallback: perform the acceptance-criterion and AGENTS.md self-review alone.
+- **Ticket:** #8
+
+## I-0026 · issue · 2026-11-15 01:08
+
+- **Stage:** 4
+- **Title:** Sandbox blocked Git index writes
+- **Body:** git add and git commit failed: Unable to create .git/index.lock: Operation not permitted. Use the tool permission mechanism for the already-authorized ticket commits and push.
+- **Ticket:** #8
