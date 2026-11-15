@@ -803,3 +803,17 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Class alignment #14
 - **Decision:** Matches the inspected Chapter 3 raw-byte request hashing and stored success/error replay, Chapter 5 service orchestration, and Assignment 2 unique INSERT claim inside the command unit of work. The claim blocks concurrent requests until commit or rollback; READ COMMITTED then reads the saved outcome. Full-diff self-review against every acceptance criterion and AGENTS.md found no actionable defects. The requested post-implementation gpt-6.1-sol review command could not initialize its in-process app-server client (Operation not permitted); the owner-authorized self-review fallback was used, with the environment failure recorded separately.
 - **Reason:** ADR-0005 deliberately scopes keys to groups, includes method and proposal path in identity, uses 409 for reuse, retains outcomes for the database lifetime and checks current database authorization before replay. Services return plain values or coded failures; SQL and persisted status translation stay in the data layer, and HTTP rendering stays in routes. Added regression coverage proves byte-for-byte success replay from another app, stale and other business-error replay after state repair, raw-byte/body/path reuse rejection, group isolation, 400/401/403/404/500 rollback, revoked-role denial and colleague replay, new-key resolved-proposal conflicts, concurrent HTTP replay and claimant rollback. The final host python3 -m pytest run passed all 410 tests on this clone isolated PostgreSQL instance at port 55432, including the unsafe control. No schema, dependency, acceptance criterion, blocking edge or unrelated label changed. docker compose down -v removed this clone container, volume and network; git clean removed .env. The existing listener outside this clone was left untouched.
+
+## I-0048 · issue · 2026-11-15 01:58
+
+- **Stage:** 4
+- **Title:** Compose PostgreSQL port occupied
+- **Body:** docker compose up -d --wait db failed: Bind for 127.0.0.1:5432 failed: port is already allocated. Keep the existing listener untouched; use port 55432 for this clone and CLEARFOLIO_TEST_DATABASE_URL for its tests.
+- **Ticket:** #15
+
+## I-0049 · issue · 2026-11-15 02:01
+
+- **Stage:** 4
+- **Title:** Sandbox blocks Git index writes
+- **Body:** git add and git commit failed with Unable to create .git/index.lock: Operation not permitted because repository metadata is read-only in the sandbox. Use the authorized Git commands with sandbox permission for this clone only.
+- **Ticket:** #15

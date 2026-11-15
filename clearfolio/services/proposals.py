@@ -3,7 +3,7 @@
 from hashlib import sha256
 
 from clearfolio import risk
-from clearfolio.db.errors import DatabaseUnavailable
+from clearfolio.db.errors import DatabaseUnavailable, TransactionDeadlocked
 from clearfolio.domain import InfeasibleTrade, Trade, apply_trade
 from clearfolio.services.errors import (
     Forbidden, InvalidTrade, NotFound, ServiceUnavailable, TradeConflict,
@@ -104,6 +104,17 @@ class ProposalService:
             raise ServiceUnavailable() from None
 
     def commit(self, group_id, proposal_id, subject, terms, *, key, method, path, raw_body):
+        # Each abort rolls back the key claim and every trade write. Reauthorize,
+        # reclaim and re-read in a fresh READ COMMITTED unit of work each time.
+        for _ in range(3):
+            try:
+                return self._commit_once(group_id, proposal_id, subject, terms,
+                                         key=key, method=method, path=path, raw_body=raw_body)
+            except TransactionDeadlocked:
+                continue
+        raise ServiceUnavailable()
+
+    def _commit_once(self, group_id, proposal_id, subject, terms, *, key, method, path, raw_body):
         conflict = None
         try:
             with self.repository.session() as session:
@@ -135,12 +146,13 @@ class ProposalService:
             raise ServiceUnavailable() from None
 
     def _commit_trade(self, session, group_id, proposal_id, terms):
+        portfolio = session.lock_portfolio(group_id)
         row = session.load(group_id, proposal_id)
         if row is None:
             raise NotFound()
         proposal = _proposal(row)
-        cash, version, positions = session.portfolio(group_id)
-        # Accepted design steps 5-8; portfolio locking belongs to #15.
+        cash, version, positions = portfolio
+        # Accepted design steps 4-8: all mutable checks occur under the lock.
         if proposal["state"] == "COMMITTED":
             raise TradeConflict("PROPOSAL_ALREADY_COMMITTED")
         if terms["expectedVersion"] != version:

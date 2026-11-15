@@ -28,8 +28,8 @@ class UnsafeProposalSession(ProposalSession):
         super().__init__(conn)
         self.barrier = barrier
 
-    def portfolio(self, group_id):
-        # Deliberately no portfolio lock, even when production later adds one.
+    def lock_portfolio(self, group_id):
+        # Deliberately bypass the production portfolio lock for this control.
         return load_portfolio(self.conn, group_id)
 
     def record_trade(self, *args, **kwargs):

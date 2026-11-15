@@ -5,7 +5,7 @@ from contextlib import contextmanager
 import psycopg
 from psycopg.types.json import Jsonb
 
-from clearfolio.db.errors import DatabaseUnavailable
+from clearfolio.db.errors import DatabaseUnavailable, TransactionDeadlocked
 from clearfolio.db.portfolio import load_portfolio, membership_role, read_group
 
 PROPOSAL_COLUMNS = "id, group_id, side, security_id, quantity, state, draft_version"
@@ -27,6 +27,8 @@ class PostgresProposalRepository:
                 ) as conn:
                     conn.execute("SET TRANSACTION ISOLATION LEVEL READ COMMITTED")
                     yield ProposalSession(conn)
+        except psycopg.errors.DeadlockDetected:
+            raise TransactionDeadlocked() from None
         except (psycopg.OperationalError, psycopg.InterfaceError):
             raise DatabaseUnavailable() from None
 
@@ -55,6 +57,13 @@ class ProposalSession:
 
     def portfolio(self, group_id):
         return load_portfolio(self.conn, group_id)
+
+    def lock_portfolio(self, group_id):
+        """Serialize commit decisions before loading any mutable proposal state."""
+        self.conn.execute(
+            "SELECT group_id FROM portfolios WHERE group_id = %s FOR UPDATE", (group_id,),
+        ).fetchone()
+        return self.portfolio(group_id)
 
     def claim_key(self, group_id, key, method, path, request_hash):
         """Unique INSERT waits for an earlier claimant's commit or rollback."""
