@@ -889,3 +889,10 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Review command unavailable
 - **Body:** The requested codex exec review --base f47130f0f8ca8107784418c0781554265e2c47a5 -m gpt-6.1-sol -c model_reasoning_effort=high could not initialize: Operation not permitted (os error 1), failed to initialize in-process app-server client. Per the ticket-run override, complete the acceptance-criteria and AGENTS.md self-review alone.
 - **Ticket:** #17
+
+## D-0054 · decision · 2026-11-15 02:17
+
+- **Stage:** 4
+- **Title:** Class alignment #17
+- **Decision:** Matches Chapter 3 section 3.6: hostile and malformed requests use stable catalog codes and generic JSON envelopes. Chapter 8 section 8.4 supplies the untrusted-input verification principle; the cited notes pages were opened before coding. The full diff was self-reviewed against every acceptance criterion and AGENTS.md after the implementation commit. No review findings required a correction commit; the independent review command was unavailable (I-0055), so the authorized self-review fallback was used.
+- **Reason:** No course hostile-input test example applies. Per D-0029, malformed bodies and oversized or wrong-content-type bodies return 400 INVALID_REQUEST, while invalid path IDs and unsupported methods return 404 NOT_FOUND. The new group-operation tests validate the contract, exact sanitized messages, SQL-like and Unicode data, long strings, negative and huge malformed numbers, null bodies and unchanged application rows after rejected writes. Existing schema-valid trade overflow remains the contract-defined 422. Test-first reproduction showed deeply nested JSON returned 500 on all three POST operations; the HTTP parsing helper now translates only decoder RecursionError to INVALID_REQUEST. Compose already disables debug; its dod8 test now requires the explicit value. All 515 tests passed via python3 -m pytest against this clone isolated PostgreSQL on port 55432; no dependencies, acceptance criteria, blocking edges or unrelated labels changed.
