@@ -955,3 +955,18 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Class alignment #19
 - **Decision:** Matches the Ch. 2 §2.8 pattern: the contract file is served byte for byte and the Swagger UI page loads it, so the contract drives the client. Departures: Swagger UI 4.15.5 assets are vendored from the swagger-ui-bundle wheel, and persistAuthorization is on for the demo. Review findings on test style, route naming and a missing dodN marker were rejected: no DoD item covers the UI.
 - **Reason:** No course example serves Swagger UI; assets are vendored for an offline demo and bearer auth comes from the contract (stage plan section 3).
+
+## X-0018 · ai-correction · 2026-11-15 03:25
+
+- **Ticket:** #20
+- **Produced:** check_dod.py ended without re-checking /health/ready after the checks, though the ticket requires the stack up and healthy
+- **Fault:** check 7 restarts the db container; a failure there could leave the stack unhealthy and the script still reported PASS
+- **Fix SHA:** bb7f48c
+- **Found by:** review-agent
+
+## D-0057 · decision · 2026-11-15 03:25
+
+- **Stage:** 4
+- **Title:** Class alignment #20
+- **Decision:** Matches the pattern: no implementation example applies; the script only runs existing pytest markers and harnesses. Review items rejected: executable bit on the wrapper (tests read it, the ticket runs python3), Check dataclass, and --build on compose up (a clean checkout needs a fresh image).
+- **Reason:** Ticket scopes the wrapper as read-only checked and adds no test logic; the other smells are judgement calls with no behavioural fault.
