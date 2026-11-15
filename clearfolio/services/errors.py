@@ -5,6 +5,10 @@ class NotFound(Exception):
     """A group resource is absent or invisible to this identity."""
 
 
+class Forbidden(Exception):
+    """A current group member lacks the required role."""
+
+
 class ServiceUnavailable(Exception):
     """Storage cannot currently serve a group operation."""
 
@@ -18,8 +22,9 @@ class InvalidTrade(Exception):
 
 
 class TradeConflict(Exception):
-    """An authorized proposal cannot be analyzed in its current state."""
+    """An authorized proposal cannot be analyzed or committed in its current state."""
 
-    def __init__(self, code):
+    def __init__(self, code, current_version=None):
         self.code = code
+        self.current_version = current_version
         super().__init__(code)

@@ -25,6 +25,7 @@ class PostgresProposalRepository:
                 with psycopg.connect(
                     self.conninfo, connect_timeout=3, options="-c statement_timeout=3000",
                 ) as conn:
+                    conn.execute("SET TRANSACTION ISOLATION LEVEL READ COMMITTED")
                     yield ProposalSession(conn)
         except (psycopg.OperationalError, psycopg.InterfaceError):
             raise DatabaseUnavailable() from None
@@ -55,6 +56,33 @@ class ProposalSession:
     def portfolio(self, group_id):
         return load_portfolio(self.conn, group_id)
 
+    def record_trade(self, group_id, proposal_id, scenario_id, trade, price, version):
+        return self.conn.execute(
+            "INSERT INTO ledger_transactions "
+            "(group_id, proposal_id, scenario_id, side, security_id, quantity, "
+            "price_cents, amount_cents, portfolio_version) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
+            (group_id, proposal_id, scenario_id, trade.side, trade.security_id,
+             trade.quantity, price, trade.quantity * price, version),
+        ).fetchone()[0]
+
+    def save_commit(self, group_id, proposal_id, cash, holdings, version):
+        self.conn.execute(
+            "UPDATE portfolios SET cash_cents = %s, version = %s WHERE group_id = %s",
+            (cash, version, group_id),
+        )
+        self.conn.execute("DELETE FROM holdings WHERE group_id = %s", (group_id,))
+        if holdings:
+            with self.conn.cursor() as cursor:
+                cursor.executemany(
+                    "INSERT INTO holdings (group_id, security_id, quantity) VALUES (%s, %s, %s)",
+                    [(group_id, security, quantity) for security, quantity in holdings.items()],
+                )
+        self.conn.execute(
+            "UPDATE proposals SET state = 'COMMITTED' WHERE group_id = %s AND id = %s",
+            (group_id, proposal_id),
+        )
+
     def save_scenario(self, group_id, proposal_id, version, inputs, results):
         return self.conn.execute(
             "INSERT INTO scenarios (group_id, proposal_id, status, portfolio_version, inputs, results) "
@@ -68,6 +96,12 @@ class ProposalSession:
             (group_id, scenario_id),
         ).fetchone()
         return row[0] if row else None
+
+    def scenario_for_commit(self, group_id, scenario_id):
+        return self.conn.execute(
+            "SELECT proposal_id, status, portfolio_version FROM scenarios "
+            "WHERE group_id = %s AND id = %s", (group_id, scenario_id),
+        ).fetchone()
 
     def scenario_summaries(self, group_id, proposal_id):
         # Timestamp ties are broken by the unique id, including repeated reads.

@@ -689,3 +689,24 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Class alignment #11
 - **Decision:** Matches the inspected Assignment 2 read-only REPEATABLE READ snapshot: authorize, read proposal and portfolio inputs consistently, release the snapshot, check feasibility, then calculate and persist READY inputs and results. The proposal supplies the 202/status URL interaction; Location equals statusUrl. Full-diff self-review against every acceptance criterion and AGENTS.md confirms audit fields, the 60 daily decimal observations, oracle agreement within 1e-12 over real HTTP, 409 precedence including the zero-value SELL and COMMITTED proposal, persisted historical scenarios with created_at/id ordering, and cross-group 404s. Independent review found one optional-body defect; c86f7a0 fixes it with regression tests, recorded separately.
 - **Reason:** ADR-0002 deliberately computes synchronously behind the asynchronous contract; ADR-0006 preserves historical results and allows refreshed analysis of the current version. Routes remain HTTP translators and use the injected service/repository with the existing pure trade and risk functions. No schema, dependency, acceptance criterion or blocking edge changed. The final full suite passes all 329 tests through python3 -m pytest using this clone database on port 55432, including 36 scenario cases. Review sandbox network failures are logged separately. Per the overnight override, docker compose down -v removed this clone container, volume and network, and git clean removed .env; the pre-existing project container was left untouched.
+
+## I-0036 · issue · 2026-11-15 01:30
+
+- **Stage:** 4
+- **Title:** Compose configuration needs .env
+- **Body:** docker compose ps failed because required CLEARFOLIO settings were absent. Create the ignored .env from .env.example for the test database; remove it before committing and stop Compose at completion.
+- **Ticket:** #12
+
+## I-0037 · issue · 2026-11-15 01:30
+
+- **Stage:** 4
+- **Title:** Compose PostgreSQL port already allocated
+- **Body:** docker compose up -d --wait db failed: Bind for 127.0.0.1:5432 failed: port is already allocated. Use port 55432 for this clone via ignored .env and CLEARFOLIO_TEST_DATABASE_URL in the test process; leave the existing listener untouched.
+- **Ticket:** #12
+
+## I-0038 · issue · 2026-11-15 01:36
+
+- **Stage:** 4
+- **Title:** Sandbox blocked Git index and review runtime
+- **Body:** git add and git commit could not create .git/index.lock (Operation not permitted); the prescribed codex exec review could not initialize its in-process app-server client (Operation not permitted). Request the filesystem access needed for the authorized commit and independent review. The full suite passed 384 tests on this clone database at port 55432.
+- **Ticket:** #12

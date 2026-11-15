@@ -3,7 +3,9 @@
 from clearfolio import risk
 from clearfolio.db.errors import DatabaseUnavailable
 from clearfolio.domain import InfeasibleTrade, Trade, apply_trade
-from clearfolio.services.errors import InvalidTrade, NotFound, ServiceUnavailable, TradeConflict
+from clearfolio.services.errors import (
+    Forbidden, InvalidTrade, NotFound, ServiceUnavailable, TradeConflict,
+)
 
 
 class ProposalService:
@@ -91,10 +93,61 @@ class ProposalService:
         except DatabaseUnavailable:
             raise ServiceUnavailable() from None
 
+    def authorize_commit(self, group_id, subject):
+        """Authorize before the HTTP layer parses a possibly malformed request."""
+        try:
+            with self.repository.session(read_only=True) as session:
+                self._authorize(session, group_id, subject, approver=True)
+        except DatabaseUnavailable:
+            raise ServiceUnavailable() from None
+
+    def commit(self, group_id, proposal_id, subject, terms):
+        try:
+            with self.repository.session() as session:
+                # Recheck current role inside the command's unit of work as well.
+                self._authorize(session, group_id, subject, approver=True)
+                row = session.load(group_id, proposal_id)
+                if row is None:
+                    raise NotFound()
+                proposal = _proposal(row)
+                cash, version, positions = session.portfolio(group_id)
+                # Accepted design section 2, steps 5-8. Locking and key storage
+                # are added by #15 and #14; this command is sequential for now.
+                if proposal["state"] == "COMMITTED":
+                    raise TradeConflict("PROPOSAL_ALREADY_COMMITTED")
+                if terms["expectedVersion"] != version:
+                    raise TradeConflict("STALE_PORTFOLIO", current_version=version)
+                scenario = session.scenario_for_commit(group_id, terms["scenarioId"])
+                if scenario is None or scenario[0] != proposal_id:
+                    raise TradeConflict("SCENARIO_MISMATCH")
+                if scenario[1] != "READY":
+                    raise TradeConflict("SCENARIO_NOT_READY")
+                if scenario[2] != version:
+                    raise TradeConflict("STALE_SCENARIO")
+                trade = Trade(proposal["side"], proposal["securityId"], proposal["quantity"])
+                try:
+                    new_cash, new_holdings = apply_trade(cash, dict(positions), trade, self.fixture)
+                except InfeasibleTrade as exc:
+                    raise TradeConflict(exc.outcome.value) from None
+                transaction_id = session.record_trade(
+                    group_id, proposal_id, terms["scenarioId"], trade,
+                    self.fixture.valuation_price_cents(trade.security_id), version + 1,
+                )
+                session.save_commit(group_id, proposal_id, new_cash, new_holdings, version + 1)
+                return {"transactionId": transaction_id, "proposalId": proposal_id,
+                        "portfolioVersion": version + 1, "cashCad": _money(new_cash),
+                        "holdings": [{"securityId": security, "quantity": new_holdings[security]}
+                                     for security in sorted(new_holdings)]}
+        except DatabaseUnavailable:
+            raise ServiceUnavailable() from None
+
     @staticmethod
-    def _authorize(session, group_id, subject):
-        if session.membership_role(group_id, subject) not in {"member", "approver"}:
+    def _authorize(session, group_id, subject, approver=False):
+        role = session.membership_role(group_id, subject)
+        if role not in {"member", "approver"}:
             raise NotFound()
+        if approver and role != "approver":
+            raise Forbidden()
 
 
 def _proposal(row, scenarios=()):

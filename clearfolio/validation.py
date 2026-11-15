@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 from pathlib import Path
+import re
 
 from jsonschema import Draft202012Validator, ValidationError
 import yaml
@@ -33,3 +34,13 @@ def validate_scenario_request(body):
         request_validator("/groups/{g}/proposals/{p}/scenarios").validate(body)
     except ValidationError:
         raise InvalidRequest() from None
+
+
+def validate_commit_request(body, key):
+    try:
+        request_validator("/groups/{g}/proposals/{p}/commit").validate(body)
+    except ValidationError:
+        raise InvalidRequest() from None
+    # Full-string matching also rejects the trailing newline accepted by `$`.
+    if re.fullmatch(r"[A-Za-z0-9_-]{1,128}", key or "") is None:
+        raise InvalidRequest()

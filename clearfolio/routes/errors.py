@@ -11,7 +11,7 @@ from flask import jsonify
 from werkzeug.exceptions import HTTPException
 
 from clearfolio.services.errors import (
-    InvalidRequest, InvalidTrade, NotFound, ServiceUnavailable, TradeConflict,
+    Forbidden, InvalidRequest, InvalidTrade, NotFound, ServiceUnavailable, TradeConflict,
 )
 
 # code -> (status, generic message)
@@ -25,6 +25,10 @@ CATALOG = {
     "INTERNAL_ERROR": (500, "Internal server error."),
     "SERVICE_UNAVAILABLE": (503, "The service is temporarily unavailable."),
     "PROPOSAL_ALREADY_COMMITTED": (409, "The proposal is already committed."),
+    "STALE_PORTFOLIO": (409, "The portfolio version has changed."),
+    "SCENARIO_MISMATCH": (409, "The scenario does not belong to this proposal."),
+    "SCENARIO_NOT_READY": (409, "The scenario is not ready."),
+    "STALE_SCENARIO": (409, "The scenario analyzed an older portfolio version."),
     "INSUFFICIENT_CASH": (409, "The portfolio has insufficient cash."),
     "INSUFFICIENT_SHARES": (409, "The portfolio has insufficient shares."),
 }
@@ -41,9 +45,12 @@ FRAMEWORK_STATUS = {
 }
 
 
-def error_response(code):
+def error_response(code, current_version=None):
     status, message = CATALOG[code]
-    return jsonify({"code": code, "message": message}), status
+    body = {"code": code, "message": message}
+    if code == "STALE_PORTFOLIO":
+        body["currentVersion"] = current_version
+    return jsonify(body), status
 
 
 def framework_code(status):
@@ -54,9 +61,13 @@ def framework_code(status):
 
 
 def register(app):
+    @app.errorhandler(Forbidden)
+    def handle_forbidden(error):
+        return error_response("FORBIDDEN")
+
     @app.errorhandler(TradeConflict)
     def handle_trade_conflict(error):
-        return error_response(error.code)
+        return error_response(error.code, error.current_version)
 
     @app.errorhandler(InvalidRequest)
     def handle_invalid_request(error):
