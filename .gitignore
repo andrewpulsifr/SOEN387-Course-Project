@@ -24,3 +24,6 @@ dist/
 # Driver runtime state
 _internal/docs/driver-status.md
 _internal/driver-logs/
+
+# Office lock files
+~$*
