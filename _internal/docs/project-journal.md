@@ -1091,3 +1091,18 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Separate the live demo cue sheet from preparation
 - **Decision:** Keep the required operation order and all core commit, race and authorization evidence. Separate online pre-flight, offline rehearsal, the live sequence, recovery and likely questions. Repeat roles, IDs, exact commit body and key at the action; label destructive demo resets. Budget five minutes of talk, seven minutes of demonstration and three minutes of questions as rehearsal targets.
 - **Reason:** The previous action estimates left little question time. Explicit state and expected results reduce backtracking during presentation; rehearsal must still confirm the timing. The existing curl fallback is unchanged and starts from a deliberately clean seed; the race command remains unfiltered so failures stay visible.
+
+## D-0071 · decision · 2026-11-15 14:31
+
+- **Stage:** 7
+- **Title:** Submission boundary and service-only zip
+- **Decision:** Supporting material lives under _internal/ (learning editions in _internal/learning, frontend grill and brand docs in _internal/frontend, course provenance in _internal/course) or stays in place with export-ignore when tools hard-code its path (AGENTS.md, CLAUDE.md, .claude, docs/agents, the journal/driver/alignment scripts and their tests). scripts/package_submission.sh builds dist/clearfolio-submission.zip from HEAD with git archive. Submitted docs no longer show journal ids or internal paths; the ids stay in HTML comments. The docs/code-walkthrough.md and docs/milestone-demo.md entry stubs were removed, superseding D-0069's decision to keep the old paths and its docs/learning location.
+- **Reason:** The owner wants to hand in the service without supporting documentation. Moving files to the same folder depth keeps every relative link in the learning editions working; export-ignore avoids path churn in agent tooling the day before the demo. The extracted zip passes python3 -m pytest. No ADR because the boundary is easy to reverse.
+
+## X-0020 · ai-correction · 2026-11-15 14:31
+
+- **Ticket:** #16
+- **Produced:** tests/conformance.py print_header ran git rev-parse and git status with check=True
+- **Fault:** The live conformance harness crashed outside a git checkout, so three dod5 tests failed in the submission zip
+- **Fix SHA:** 3bf420e
+- **Found by:** review-agent
