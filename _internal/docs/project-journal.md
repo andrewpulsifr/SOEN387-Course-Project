@@ -366,3 +366,53 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Class alignment #2
 - **Decision:** Matches the pattern: one OpenAPI 3.1 file (contracts/clearfolio-openapi.yaml) with components/schemas and $ref, errors in the contract, and tests/contract.py schema_for(method, path, status) carrying components and validating with Draft202012Validator, as in listing 2.3. Departures: the helper also follows $ref into components/responses; per-status error responses narrow the shared Error code enum with allOf; OpenAPI validity is checked by structural tests plus check_schema rather than openapi-spec-validator.
 - **Reason:** Bearer scheme, 202 + Location, one Error schema with currentVersion only on STALE_PORTFOLIO (accepted design §2, D-0015); key pattern per D-0031; 409 key reuse per ADR-0005; no 405/413/415 per D-0029. openapi-spec-validator pulls in pydantic and ~10 transitive packages, too much for code the owner must explain. The one-off script became a reusable helper; the live sweep is #16.
+
+## X-0003 · ai-correction · 2026-11-15 00:36
+
+- **Stage:** 4
+- **Ticket:** #3
+- **Produced:** error_response took an unused message parameter and FRAMEWORK_STATUS had a 410 entry no requirement needed
+- **Fault:** Speculative generality beyond the ticket
+- **Fix SHA:** 81abaa5
+- **Found by:** review-agent
+
+## X-0004 · ai-correction · 2026-11-15 00:36
+
+- **Stage:** 4
+- **Ticket:** #3
+- **Produced:** framework_code folded every other framework status onto a catalog code but only 405, 413 and 415 were tested
+- **Fault:** The ticket's any-other-framework-error rule had no test
+- **Fix SHA:** 81abaa5
+- **Found by:** review-agent
+
+## X-0005 · ai-correction · 2026-11-15 00:36
+
+- **Stage:** 4
+- **Ticket:** #3
+- **Produced:** clearfolio/routes/request_log.py cited only accepted design section 9
+- **Fault:** Course-citation rule: no course chapter or concept named
+- **Fix SHA:** 81abaa5
+- **Found by:** review-agent
+
+## X-0006 · ai-correction · 2026-11-15 00:36
+
+- **Stage:** 4
+- **Ticket:** #3
+- **Produced:** The dev token secret scan skipped README and tests; error-body tests validated against an unrelated operation with no explanation
+- **Fault:** Incomplete no-secret check and an unclear test
+- **Fix SHA:** 81abaa5
+- **Found by:** review-agent
+
+## D-0038 · decision · 2026-11-15 00:37
+
+- **Stage:** 4
+- **Title:** Request id and production server for #3
+- **Decision:** Accept a client X-Request-ID matching [A-Za-z0-9-]{1,64}, otherwise generate one; serve the API with gunicorn, not the Flask dev server
+- **Reason:** Reusing an upstream id is what makes it a correlation id, and the pattern blocks header and log injection; gunicorn keeps debug off and avoids port 5000
+
+## D-0039 · decision · 2026-11-15 00:37
+
+- **Stage:** 4
+- **Title:** Class alignment #3
+- **Decision:** Matches the pattern: create_app is the composition root (Ch. 5 app.py as a factory), /health/live checks nothing external (Ch. 11 app.py 29-50), errors.py owns the code-to-status table (Ch. 5 STATUS), compose.yaml keeps A2's postgres:17, pg_isready, named volume and 127.0.0.1 port. Departures: module-level app became a factory; framework 405/413/415 fold into NOT_FOUND/INVALID_REQUEST; Compose adds an API service waiting on service_healthy with secrets from .env; request logging added from Ch. 10 at minimal scope
+- **Reason:** Factory isolates tests and reads config from the environment; the 405/413/415 fold is D-0029; the API service and env secrets are ticket requirements; logging scope is accepted design section 9
