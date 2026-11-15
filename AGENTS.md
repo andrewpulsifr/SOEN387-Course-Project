@@ -16,6 +16,8 @@ Headless runs (`claude -p`) cannot prefix a command with `VAR=value` or use `exp
 
 Headless Bash also refuses `for` loops and `$(...)` inside quotes, a pipe into `grep` or `head`, and `cd <dir> && <git or pip command>`. A `python3 - <<'EOF'` heredoc that contains braces next to quotes is refused too: change files with the Edit and Write tools. Run one simple command per call, from the repo root. Read files with the Read tool and search them with `git grep` (headless runs have no Grep tool).
 
+In a ticket run, `/code-review` is not done when the skill loads: run both review axes it describes, read their findings, and fix or reject each one before the commit that says `Closes #NN`.
+
 ## Commit rules
 
 - Small commits, per ticket. The last commit of a ticket says `Closes #NN`.
