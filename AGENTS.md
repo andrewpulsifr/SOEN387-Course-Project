@@ -9,6 +9,10 @@ SOEN 387 Phase 2 milestone service. Demo: Mon Nov 16, 4:20 PM. `_internal/docs/s
 - `scripts/` helper scripts, `tests/` pytest suite, `docs/` specs, ADRs and agent docs, `_internal/` working notes (journal, driver status and logs).
 - Learning editions of the code walkthrough and demo guide (Markdown, offline HTML, Word) are in `_internal/learning/`; start at its `README.md`.
 
+## Submission boundary
+
+`scripts/package_submission.sh` writes `dist/clearfolio-submission.zip` from HEAD with `git archive`. The service and its submitted docs (README, GLOSSARY, contract, `docs/adr/`, the other `docs/*.md`) go in. Supporting material stays out: `_internal/`, agent files and the tooling listed in `.gitattributes`. Put new supporting material under `_internal/` or add an `export-ignore` line. Submitted docs must not link to excluded files: put journal ids and internal paths in an HTML comment (`<!-- D-nnnn -->`).
+
 ## Test command
 
 `python3 -m pytest` from the repo root (`python` is not on PATH). The full suite must be green before any commit that closes a ticket. The restart-durability run is a standalone script, not a pytest test, because it restarts the containers.

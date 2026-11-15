@@ -1,0 +1,16 @@
+# Supporting material left out of the submission zip (scripts/package_submission.sh).
+# New supporting material goes under _internal/ or gets a line here.
+/.gitattributes export-ignore
+/.claude export-ignore
+/AGENTS.md export-ignore
+/CLAUDE.md export-ignore
+/_internal export-ignore
+/docs/agents export-ignore
+/scripts/alignment-checks.sh export-ignore
+/scripts/course_source.py export-ignore
+/scripts/journal.py export-ignore
+/scripts/package_submission.sh export-ignore
+/scripts/run-tickets.sh export-ignore
+/tests/test_alignment_checks.py export-ignore
+/tests/test_journal.py export-ignore
+/tests/test_run_tickets.py export-ignore
