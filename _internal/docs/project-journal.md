@@ -494,3 +494,26 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Git index writes blocked by sandbox
 - **Body:** git add and git commit could not create .git/index.lock: Operation not permitted. Git metadata requires approved execution outside the restricted filesystem sandbox.
 - **Ticket:** #6
+
+## I-0018 · issue · 2026-11-15 00:55
+
+- **Stage:** 4
+- **Title:** Review subprocess cannot access database or local sockets
+- **Body:** The requested review command starts with approved access, but its nested sandboxed python3 -m pytest reported 2 failed, 128 passed, 25 errors: PostgreSQL connection at 127.0.0.1:5432 and socket bind failed with Operation not permitted. This is the review subprocess environment; the parent full-suite run using this clone on port 55432 passed all 155 tests.
+- **Ticket:** #6
+
+## X-0011 · ai-correction · 2026-11-15 00:56
+
+- **Stage:** 4
+- **Ticket:** #6
+- **Produced:** The first-start seed test called GET /health/ready but asserted only its HTTP status.
+- **Fault:** Self-review found that this HTTP-seam response also needs validation through the existing OpenAPI helper, as required by the contract-first testing convention.
+- **Fix SHA:** bae09cb
+- **Found by:** review-agent
+
+## D-0042 · decision · 2026-11-15 00:56
+
+- **Stage:** 4
+- **Title:** Class alignment #6
+- **Decision:** Matches Assignment 2 seed_fresh: advisory-locked, transactional first-start inserts with a populated-data guard. clearfolio/db/seed.py extends the guard to reject partial identities, memberships and portfolios while preserving changed portfolio versions. Startup migrates, seeds, then serves. Readiness follows chapter11/app.py:29-50 through route, service and repository, checking database access and migration versions 1 and 2. Both acceptance-criterion and AGENTS.md self-review and the requested fixed-base review completed; the external review reported no actionable defects and the self-review HTTP contract-validation gap was fixed separately.
+- **Reason:** Accepted design sections 4 and 6 and D-0023 deliberately require partial-state refusal, group 1 CAD100 plus one A at version 0, and database-plus-migrations readiness. Shared portfolio locks keep initial-state validation consistent with trading. Test URL configuration isolates this clone on port 55432 because port 5432 is occupied. Clean Compose startup returned 200 ready and the full parent suite passed 155 tests; the nested review test sandbox could not reach PostgreSQL, recorded as I-0018.
