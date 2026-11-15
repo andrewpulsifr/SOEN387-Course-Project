@@ -13,6 +13,8 @@ cd "$REPO_ROOT" || exit 30
 GH="${GH_BIN:-gh}"                      # GH_BIN: test hook only
 STATUS_FILE="_internal/docs/driver-status.md"
 LOG_DIR="_internal/driver-logs"
+# shellcheck source=scripts/alignment-checks.sh
+. "$REPO_ROOT/scripts/alignment-checks.sh" || exit 30
 
 die() { echo "run-tickets: $*" >&2; exit 30; }
 
@@ -51,6 +53,16 @@ resolve_claude() {
 [ "$(git rev-parse --abbrev-ref HEAD)" = main ] || die "not on main"
 git pull --ff-only >/dev/null 2>&1 || die "git pull --ff-only failed"
 START_SHA="$(git rev-parse HEAD)"
+
+# ---- source pre-flight (warning only, never blocks) -------------------------
+SRC_WARN="$(check_sources)"
+if [ -n "$SRC_WARN" ]; then
+  echo "run-tickets: course source warning (not blocking):" >&2
+  printf '%s\n' "$SRC_WARN" | sed 's/^/  /' >&2
+  mkdir -p "$(dirname "$STATUS_FILE")"
+  printf '%s | sources | WARN | %s\n' "$(date '+%Y-%m-%d %H:%M')" \
+    "$(printf '%s' "$SRC_WARN" | tr '\n' ';')" >>"$STATUS_FILE"
+fi
 
 # ---- pick the ticket --------------------------------------------------------
 if [ "$MODE" = retry ]; then
@@ -135,6 +147,17 @@ else
 $(printf '%s\n' "$TEST_OUT" | tail -40)"
   elif ! git log -1 --format=%B | grep -qE "(^|[^[:alnum:]])Closes #$N([^0-9]|$)"; then
     FAIL_REASON="the last commit does not say 'Closes #$N'"
+  elif ! alignment_journal_ok "$N" "$START_SHA"; then
+    FAIL_REASON="no 'Class alignment #$N' journal entry in this run's commits (docs/agents/class-alignment.md)"
+  else
+    alignment_comment_ok "$N"; ALIGN_RC=$?
+    if [ "$ALIGN_RC" -eq 2 ]; then
+      # GitHub unreachable or unreadable: a tool error, not a ticket failure.
+      park_attempt "interrupted/$N"; release_claim
+      die "could not read comments on #$N to check alignment (work kept on interrupted/$N)"
+    elif [ "$ALIGN_RC" -ne 0 ]; then
+      FAIL_REASON="no 'Class alignment' comment on #$N from this run (docs/agents/class-alignment.md)"
+    fi
   fi
 fi
 
