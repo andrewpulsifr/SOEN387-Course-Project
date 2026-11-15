@@ -126,7 +126,7 @@ group operation's 500 `INTERNAL_ERROR` and 503 `SERVICE_UNAVAILABLE`, plus
 readiness's 503 `NOT_READY`, as "covered in-process by #3, #6, #7 and #15".
 These failures cannot be induced in a healthy live service; no fault-injection
 route or deployment flag is added. All other pairs, including commit's 422
-for integers outside PostgreSQL's signed 64-bit range, are exercised live.
+for references outside PostgreSQL's stored integer ranges, are exercised live.
 
 The same command runs under `python3 -m pytest` with marker `dod5`, together
 with a unit check that new contract entries are reported as untested.

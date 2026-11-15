@@ -120,9 +120,9 @@ class ProposalService:
             with self.repository.session() as session:
                 # Recheck current role inside the command's unit of work as well.
                 self._authorize(session, group_id, subject, approver=True)
-                # Like draft quantities, schema-valid references must fit the
-                # PostgreSQL BIGINT fields before a command can bind its key.
-                if any(terms[field] > 2**63 - 1 for field in ("scenarioId", "expectedVersion")):
+                # Schema-valid references must fit the stored BIGINT scenario
+                # ID and INTEGER version before a command can bind its key.
+                if terms["scenarioId"] > 2**63 - 1 or terms["expectedVersion"] > 2**31 - 1:
                     raise InvalidTrade()
                 request_hash = sha256(raw_body).hexdigest()
                 stored = session.claim_key(group_id, key, method, path, request_hash)

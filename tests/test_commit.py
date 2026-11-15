@@ -110,16 +110,30 @@ def test_missing_or_malformed_key_is_invalid_request(client, key):
 
 
 @pytest.mark.dod5
-@pytest.mark.parametrize("field", ["scenarioId", "expectedVersion"])
-def test_unrepresentable_commit_integers_are_422_without_binding_key(client, portfolio_db, field):
+@pytest.mark.parametrize("field,value", [("scenarioId", 2**63), ("expectedVersion", 2**31)])
+def test_unrepresentable_commit_integers_are_422_without_binding_key(
+        client, portfolio_db, field, value):
     proposal, scenario = prepared(client)
-    terms = {"scenarioId": scenario, "expectedVersion": 0, field: 2**63}
+    terms = {"scenarioId": scenario, "expectedVersion": 0, field: value}
     checked(client.post(f"/groups/2/proposals/{proposal}/commit", json=terms,
                         headers={**headers("g2-approver1"), "Idempotency-Key": "range"}),
             422, "INVALID_TRADE")
     with psycopg.connect(portfolio_db) as conn:
         assert conn.execute("SELECT count(*) FROM idempotency_outcomes").fetchone()[0] == 0
     checked(commit(client, proposal, scenario, key="range"), 201)
+
+
+@pytest.mark.dod5
+@pytest.mark.parametrize("field,value,code", [
+    ("scenarioId", 2**63 - 1, "SCENARIO_MISMATCH"),
+    ("expectedVersion", 2**31 - 1, "STALE_PORTFOLIO"),
+])
+def test_representable_commit_boundaries_reach_business_checks(client, field, value, code):
+    proposal, scenario = prepared(client)
+    terms = {"scenarioId": scenario, "expectedVersion": 0, field: value}
+    checked(client.post(f"/groups/2/proposals/{proposal}/commit", json=terms,
+                        headers={**headers("g2-approver1"), "Idempotency-Key": "boundary"}),
+            409, code)
 
 
 @pytest.mark.dod5

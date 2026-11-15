@@ -201,9 +201,9 @@ paths:
         same method, proposal path and raw body replays the stored status and
         body; the same key with a different request is 409
         `IDEMPOTENCY_KEY_REUSED`. Keys are scoped to the group and kept for
-        the lifetime of the database. Schema-valid `scenarioId` or
-        `expectedVersion` values above PostgreSQL's signed 64-bit range
-        are 422 `INVALID_TRADE`, before claiming the key.
+        the lifetime of the database. Schema-valid `scenarioId` values above
+        PostgreSQL's signed 64-bit range, or `expectedVersion` values above
+        its signed 32-bit range, are 422 `INVALID_TRADE`, before claiming the key.
         Only business outcomes (201 and 409)
         are stored; 400, 401, 403, 404 and 5xx leave the key unbound.
       security:
