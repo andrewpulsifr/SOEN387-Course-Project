@@ -1106,3 +1106,11 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Fault:** The live conformance harness crashed outside a git checkout, so three dod5 tests failed in the submission zip
 - **Fix SHA:** 3bf420e
 - **Found by:** review-agent
+
+## X-0021 · ai-correction · 2026-11-15 14:32
+
+- **Ticket:** #0
+- **Produced:** Moved docs/learning to _internal/learning assuming same-depth moves keep every relative link
+- **Fault:** Links to sibling docs (../adr/, ../risk-fixture-oracle.md, ../milestone-brief.md, ../concurrency-evidence.md, ../course-references.md) broke in the Markdown and HTML editions; the Word editions use pinned GitHub URLs and were unaffected
+- **Fix SHA:** 7fe7037
+- **Found by:** review-agent
