@@ -4,6 +4,26 @@ Written Saturday Nov 14, 18:00. Demo: **Monday Nov 16, 4:20–4:35 PM, ER 1162, 
 
 Each stage starts from this file. A new chat needs only the "Start with" line of its stage.
 
+## Frontend follow-up — 2026-11-15
+
+The owner accepted [spec #21](https://github.com/andrewpulsifr/SOEN387-Course-Project/issues/21) and approved the following implementation tickets. This follow-up supersedes the custom-client deferral and Swagger-only frontend choice for this round, adding a same-origin workspace and optional persisted historical comparison. The original service milestone stages below remain the baseline; all ten checks in section 4, the six domain operation URLs, authorization, locking and durable replay requirements still apply. Swagger UI and the curl fallback remain available. Update active submitted scope/demo descriptions as the implementation is delivered, rather than describing planned features as already working.
+
+| Ticket | Deliverable | Blocked by |
+| --- | --- | --- |
+| [#22](https://github.com/andrewpulsifr/SOEN387-Course-Project/issues/22) | Prove real Chromium verification | None |
+| [#23](https://github.com/andrewpulsifr/SOEN387-Course-Project/issues/23) | Persist reproducible historical scenarios | #22 |
+| [#24](https://github.com/andrewpulsifr/SOEN387-Course-Project/issues/24) | Launch the isolated demo and inspect portfolios | #23 |
+| [#25](https://github.com/andrewpulsifr/SOEN387-Course-Project/issues/25) | Draft and reopen saved proposals | #24 |
+| [#26](https://github.com/andrewpulsifr/SOEN387-Course-Project/issues/26) | Analyze and review saved scenarios | #25 |
+| [#27](https://github.com/andrewpulsifr/SOEN387-Course-Project/issues/27) | Compare growth and rolling risk accessibly | #26 |
+| [#28](https://github.com/andrewpulsifr/SOEN387-Course-Project/issues/28) | Commit proposals and replay exact requests | #26 |
+| [#29](https://github.com/andrewpulsifr/SOEN387-Course-Project/issues/29) | Recover from stale approvals across tabs | #28 |
+| [#30](https://github.com/andrewpulsifr/SOEN387-Course-Project/issues/30) | Verify the packaged offline demo | #27, #29 |
+
+Each published ticket is self-contained and references parent #21. GitHub's native blocking links control eligibility. Keep the parent spec open and outside `ready-for-agent`; #22 is the first eligible implementation ticket. The owner starts the Claude driver using section 7 after the preparation commits are pushed and `main` is clean and synchronized. Continue sequentially on `main`, with ticket agents committing and the driver checking/pushing. This preparation handoff does not claim a ticket or start implementation.
+
+Keep workspace HTML/CSS/JavaScript in top-level `frontend/` when implemented, with backend Python responsibilities separate and thin same-origin Flask serving/bootstrap. Planning, research and prototype evidence remain in `_internal/frontend/`; learning editions remain in `_internal/learning/`. Ticket #23 copies the reviewed demo fixture into packaged service assets without changing its bytes or the normal v1 default. Runtime code must not read excluded `_internal/` files. [The consolidated frontend findings](../frontend/frontend-design.md) and their evidence register provide supporting context, not extra ticket prerequisites.
+
 ## 1. Context
 
 - **Course:** SOEN 387 Web-Based Enterprise Application Design, Fall 2026. Solo founder.

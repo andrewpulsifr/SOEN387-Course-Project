@@ -1114,3 +1114,66 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Fault:** Links to sibling docs (../adr/, ../risk-fixture-oracle.md, ../milestone-brief.md, ../concurrency-evidence.md, ../course-references.md) broke in the Markdown and HTML editions; the Word editions use pinned GitHub URLs and were unaffected
 - **Fix SHA:** 7fe7037
 - **Found by:** review-agent
+
+## D-0072 · decision · 2026-11-15 16:11
+
+- **Title:** Useful return and volatility chart trial
+- **Decision:** Owner rejected the repetitive daily-return line and requested useful comparisons over time. Researched and browser-tested a proposed pair: hypothetical growth of index100 and trailing20-observation sample daily volatility, with identical current/proposed dates and underlying prices. The separate first-path seed387 synthetic preview preserves 61 dates and final A100/B100/C10; it leaves production prices-v1, backend and OpenAPI unchanged. Endpoint indices are102.036755/104.125265; full-window daily volatilities0.0101134934/0.0074432226; chart payloads, risk-engine parity, rolling gaps, all four legend toggles, keyboard inspection, descriptions and fixed scales were checked. Findings and proposed fixture/server-history scope are in _internal/frontend/chart-comparison-research.md; chart adoption remains pending.
+- **Reason:** Primary sources: PerformanceAnalytics chart.CumReturns, chart.RollingPerformance and Return.portfolio documentation. A richer demo fixture and optional server-computed history through existing scenario GET would make the comparison real while preserving six operations and the thin frontend. The owner must settle that scope change before the spec is finalized.
+
+## I-0065 · issue · 2026-11-15 16:11
+
+- **Title:** Chart preview environment changes and sandbox permissions
+- **Body:** During the chart trial, the installed visualize cache alternated between versions1.0.103 and1.0.89, invalidating fixed helper paths and changing the documented chart runtime pin. Resolved the active installed helper and its exact documented pin immediately before offline validation/preview launch; final two-chart validation passed. Default sandbox denied localhost serving and terminating earlier escalated preview processes; explicit sandbox escalation allowed the temporary preview and cleanup. Frontend planning documents had also moved to _internal/frontend during the owner-directed submission cleanup; research was saved there after rereading AGENTS.md. No production data or service configuration was changed.
+
+## D-0073 · decision · 2026-11-15 16:49
+
+- **Title:** Frontend findings consolidated for spec synthesis
+- **Decision:** Implemented the owner-approved consolidation plan in _internal/frontend/frontend-design.md: classify accepted decisions, verified facts, superseded choices and required implementation evidence; lock paired growth-of100/rolling20 fixed-weight history, richer prices-demo-v2 and optional server-persisted scenario history while retaining six URLs and original oracle/default; clarify legacy missing history versus invalid responses; add F01-F21 finding-to-story-to-acceptance-to-verification rows. Updated branding guidance, archived the old bar specimen and added glossary terms. Retained raw/promoted fixtures, independent four-allocation oracle, prototype payload and screenshot under _internal/frontend/evidence. Independent checks confirmed hashes, all numerical/window expectations, 12 local links and no consistency defects.
+- **Reason:** Owner accepted Historical comparison and Fixed-weight analysis during planning and explicitly requested implementation of the documentation plan. Service/contract code and production fixtures remain unchanged; no GitHub issues were published. Final consolidated readback/test-seam confirmation is pending before to-spec synthesis/publication. Full current application/browser acceptance remains implementation work, separate from numerical and prototype evidence.
+
+## I-0066 · issue · 2026-11-15 16:53
+
+- **Stage:** 6
+- **Title:** Local HTML preview blocked during contrast validation
+- **Body:** The browser URL policy blocks binding the existing local HTML tab. No alternate browser surface or indirect route was used. DOM-model checks and CSS review passed, but live desktop/narrow layout, 200 percent zoom, text-spacing, grayscale, forced-colour and browser print inspection remain unverified. The limitation and pending reader tasks are recorded in _internal/learning/design-notes.md.
+
+## D-0074 · decision · 2026-11-15 16:53
+
+- **Stage:** 6
+- **Title:** Use a shared contrast hierarchy in learning editions
+- **Decision:** Use the owner-selected navy section bands, neutral checkpoint bands, labelled blue key ideas, green checks and expected results, and amber consequences in the browser and Word learning editions. Store one palette and label mapping in the separate local learning-docs-toolkit repository and retain Markdown as the source.
+- **Reason:** The former body text was already approximately 15.7:1, but section borders were approximately 1.4:1. Toolkit evidence entries E13-E17 distinguish W3C grouping and contrast guidance from limited adult and childhood ADHD research; no reviewed evidence establishes a universal ADHD palette. Four focused export/contrast tests and all three DOM-model document checks pass. All 29 final Word pages were visually reviewed and both structural accessibility audits report no findings. All 30 questions, exact command blocks and demo order remain. Browser visual checks are limited by the local-file policy; personal usefulness awaits reader feedback. Application code was not changed. Changes remain uncommitted and unpublished.
+
+## D-0075 · decision · 2026-11-15 17:02
+
+- **Title:** Frontend spec confirmed and published as #21
+- **Decision:** Owner confirmed the consolidated readback and Chromium-to-real-HTTP-to-disposable-PostgreSQL plus independent-math seams. Synthesized and published Spec: ClearFolio demo workspace and historical scenario comparison as https://github.com/andrewpulsifr/SOEN387-Course-Project/issues/21 with ready-for-agent. Its self-contained body includes 68 user stories, accepted historical model/optional persisted-history scope, full reviewed 61-row fixture table, numerical expectations, all21 acceptance areas, explicit Playwright/Chromium setup and existing ten DoD obligations. Published body was read back and matched _internal/frontend/frontend-spec.md; repository target and label verified. No tickets were claimed, service code changed or commits pushed.
+- **Reason:** Owner answered Yes to final scope/test-seam confirmation after requesting the approved consolidation and to-spec workflow. The to-spec skill requires synthesis without another interview and publication to the configured GitHub tracker. Subsequent to-tickets and implementation remain separate owner-invoked workflows.
+
+## D-0076 · decision · 2026-11-15 17:29
+
+- **Stage:** 3
+- **Title:** Publish frontend implementation tickets #22-#30
+- **Decision:** Published nine approved ready-for-agent tickets from spec #21: #22 browser verification; #23 persisted historical scenarios and exact reviewed fixture; #24 isolated launcher, identities and portfolio workspace; #25 proposal drafting/opening; #26 saved scenario review; #27 accessible charts; #28 commit and exact replay; #29 stale-approval recovery; #30 integrated offline/package acceptance. Native blockers: #23 by #22, #24 by #23, #25 by #24, #26 by #25, #27 and #28 by #26, #29 by #28, #30 by #27 and #29. Every ticket carries self-contained acceptance criteria, applicable course locators/adaptations, real Chromium gates and completion/review requirements. The workspace frontend lives in top-level frontend/ with backend Python responsibilities separate and thin same-origin Flask serving/bootstrap. Verified all published bodies, labels and edges, the 61 normative price rows in #23, and unchanged source issue #21.
+- **Reason:** The owner approved the nine-slice breakdown and explicitly required a clear frontend/backend distinction. Browser verification comes first; charts and commit can proceed independently after tabular scenario review. Integration acceptance includes offline launch, isolated reset/preservation, credential recovery, immutable history, packaging and the original ten service checks.
+
+## I-0067 · issue · 2026-11-15 17:29
+
+- **Stage:** 3
+- **Title:** GitHub source discovery needed network escalation
+- **Body:** During ticket-planning source discovery, a sandboxed gh issue list failed with error connecting to api.github.com. Repeating the read with approved network escalation succeeded. All nine approved tickets were subsequently published and independently read back with their expected bodies, labels and native blocking relationships; source issue #21 remained unchanged.
+- **Ticket:** #21
+
+## I-0068 · issue · 2026-11-15 17:36
+
+- **Stage:** 3
+- **Title:** Preparation checks needed local network and process access
+- **Body:** The default sandbox blocked localhost PostgreSQL/HTTP connections during the planning test run and process inventory during preparation. Approved escalation allowed the full suite and the driver-process check to run without changing application configuration or weakening tests. The final preparation run of python3 -m pytest passed all 535 tests in 60.84 seconds, and no run-tickets or headless implementation process was active. This was an environment restriction, not an application failure.
+
+## D-0077 · decision · 2026-11-15 17:36
+
+- **Stage:** 3
+- **Title:** Frontend preparation baseline and implementation handoff
+- **Decision:** After the owner-approved ticket round, retain frontend planning and all six evidence files under _internal/frontend, learning sources and derived HTML/Word editions under _internal/learning, and the shared glossary at the root. Preparation commits eda5dac and 0d141b3 separate frontend specification/evidence from learning presentation changes; this final journal/handoff commit completes the baseline. Add a dated frontend follow-up to the existing stage plan, recording accepted spec #21, published tickets #22-#30, their native blockers and the top-level frontend runtime boundary. Remove ready-for-agent from open parent spec #21 so the sequential Claude driver starts with unowned, unblocked #22. No ticket is claimed or closed and implementation remains owner-started.
+- **Reason:** The owner requested implementation of the three-commit, single-push preparation plan after ticket creation. Read back all nine ticket structures and native blocking edges, confirmed their Part of #21 parent references and required course/browser/completion sections, matched the local spec to unchanged issue #21 and all 61 normative price rows in #23 to the reviewed fixture. Both fixture hashes, local Markdown links, unchanged learning command blocks, DOCX archive integrity and new-private-path checks pass. The full current suite passes 535 tests in 60.84 seconds with localhost access. Existing browser visual limitations remain recorded; the external learning toolkit stays outside the repo. Publish only after a clean tree and fast-forward synchronization check, then verify the committed-HEAD submission boundary.
