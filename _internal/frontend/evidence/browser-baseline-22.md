@@ -19,8 +19,8 @@ CPython 3.13.5). No credentials appear in this file or the screenshot.
 ```sh
 python3 -m pip install pytest-playwright          # then pinned in requirements-test.txt
 python3 -m playwright install chromium
-python3 -m pytest -m browser --browser chromium   # 1 passed, 540 deselected
-python3 -m pytest                                 # 541 passed
+python3 -m pytest -m browser --browser chromium   # 1 passed, 541 deselected
+python3 -m pytest                                 # 542 passed (after review fixes)
 ```
 
 Origin: `http://127.0.0.1:<ephemeral port>` (tests/live_server.py, production
@@ -62,4 +62,5 @@ Request URL shows the live origin; the 200 response body shows CAD100.00, A×1
 and version 0; the server selector shows `/`.
 
 Missing-browser check: with `PLAYWRIGHT_BROWSERS_PATH` pointing at an empty
-directory the focused run exits 1 with "Executable doesn't exist" (an error, not a skip).
+directory the focused run exits 1 with "Executable doesn't exist" (an error, not
+a skip). Automated in `tests/test_browser_setup.py`.

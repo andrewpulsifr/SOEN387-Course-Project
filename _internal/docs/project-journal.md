@@ -1177,3 +1177,69 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Frontend preparation baseline and implementation handoff
 - **Decision:** After the owner-approved ticket round, retain frontend planning and all six evidence files under _internal/frontend, learning sources and derived HTML/Word editions under _internal/learning, and the shared glossary at the root. Preparation commits eda5dac and 0d141b3 separate frontend specification/evidence from learning presentation changes; this final journal/handoff commit completes the baseline. Add a dated frontend follow-up to the existing stage plan, recording accepted spec #21, published tickets #22-#30, their native blockers and the top-level frontend runtime boundary. Remove ready-for-agent from open parent spec #21 so the sequential Claude driver starts with unowned, unblocked #22. No ticket is claimed or closed and implementation remains owner-started.
 - **Reason:** The owner requested implementation of the three-commit, single-push preparation plan after ticket creation. Read back all nine ticket structures and native blocking edges, confirmed their Part of #21 parent references and required course/browser/completion sections, matched the local spec to unchanged issue #21 and all 61 normative price rows in #23 to the reviewed fixture. Both fixture hashes, local Markdown links, unchanged learning command blocks, DOCX archive integrity and new-private-path checks pass. The full current suite passes 535 tests in 60.84 seconds with localhost access. Existing browser visual limitations remain recorded; the external learning toolkit stays outside the repo. Publish only after a clean tree and fast-forward synchronization check, then verify the committed-HEAD submission boundary.
+
+## D-0078 · decision · 2026-11-15 18:26
+
+- **Stage:** 4
+- **Title:** Swagger UI 5.29.0, same-origin server and in-memory authorization (#22)
+- **Decision:** Vendor Swagger UI 5.29.0 (from drf-spectacular-sidecar 2025.10.1, Apache-2.0) in place of 4.15.5; contract servers url is now '/'; /docs sets persistAuthorization false. Supersedes the #19 choice to persist authorization.
+- **Reason:** Real Chromium showed 4.15.5 cannot render the OpenAPI 3.1.0 contract (no operations), the fixed http://localhost:8000 server sent Execute cross-origin and ignored API_PORT, and persistAuthorization copied the bearer token into localStorage, which the frontend spec forbids. All three are reversible one-line or asset swaps, so no ADR.
+
+## D-0079 · decision · 2026-11-15 18:26
+
+- **Stage:** 4
+- **Title:** Pinned browser-test stack in requirements-test.txt (#22)
+- **Decision:** requirements-test.txt = requirements.txt plus pytest-playwright 0.10.0, playwright 1.65.2, greenlet 3.5.6; a test asserts the installed versions match. The Docker image keeps installing only requirements.txt. The browser marker is strict and browser cases run in the default suite; a missing Chromium errors (automated test).
+- **Reason:** Ticket #22 requires a reproducible pinned setup and explicit failure instead of skipping, without adding about 50 MB of browser tooling to the service image.
+
+## X-0022 · ai-correction · 2026-11-15 18:26
+
+- **Stage:** 4
+- **Ticket:** #22
+- **Produced:** Browser test for SW-01/03/05 left inventory cells unchecked (collapsed state, declared responses, validation title, masked value)
+- **Fault:** Rows were mapped as executed on partial assertions
+- **Fix SHA:** 8ffd93b
+- **Found by:** review-agent
+
+## X-0023 · ai-correction · 2026-11-15 18:26
+
+- **Stage:** 4
+- **Ticket:** #22
+- **Produced:** Explicit failure without Chromium was shown by a one-off run, not a test
+- **Fault:** Acceptance criterion lacked an automated check
+- **Fix SHA:** 8ffd93b
+- **Found by:** review-agent
+
+## X-0024 · ai-correction · 2026-11-15 18:27
+
+- **Stage:** 4
+- **Ticket:** #22
+- **Produced:** docs/control-inventory.md said every control the service offers is listed; it and tests/test_control_inventory.py cited no course chapter
+- **Fault:** Wording broader than the executed rows; course-citation rule missed
+- **Fix SHA:** 8ffd93b
+- **Found by:** review-agent
+
+## X-0025 · ai-correction · 2026-11-15 18:27
+
+- **Stage:** 4
+- **Ticket:** #22
+- **Produced:** Repeated expect_response and storage assertions; fixture named origin also seeded the database
+- **Fault:** Duplicated code and an unclear fixture name
+- **Fix SHA:** 8ffd93b
+- **Found by:** review-agent
+
+## X-0026 · ai-correction · 2026-11-15 18:27
+
+- **Stage:** 4
+- **Ticket:** #22
+- **Produced:** First browser test draft asserted on helper calls that took the token, so assertion rewriting printed it on failure
+- **Fault:** Credential exposure in test reports
+- **Fix SHA:** 5665ead
+- **Found by:** review-agent
+
+## D-0080 · decision · 2026-11-15 18:27
+
+- **Stage:** 4
+- **Title:** Class alignment #22
+- **Decision:** Matches the pattern: Listing 2.3's schema_for is reused through tests/contract.validate_response on the actual responses Chromium captured, and the test asserts at the public boundary (rendered values, HTTP, SQL readback) per Ch. 5 §5.5. Departures: the client is real Chromium driving Swagger UI rather than urllib, and results are also checked against the database.
+- **Reason:** Ticket #22 extends conformance to browser interactions plus persisted invariants; live_server and dbfixtures are reused, so no fake service is introduced.
