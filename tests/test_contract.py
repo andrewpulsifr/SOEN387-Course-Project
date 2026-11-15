@@ -283,6 +283,36 @@ READY_SCENARIO = {
     },
 }
 
+def history_point(day, current=100.0, proposed=100.0, current_vol=None, proposed_vol=None):
+    return {"date": day,
+            "current": {"growthIndex": current, "rollingVolatility": current_vol},
+            "proposed": {"growthIndex": proposed, "rollingVolatility": proposed_vol}}
+
+
+HISTORY = {
+    "methodVersion": "fixed-weight-daily-rebalanced-v1",
+    "weighting": "fixed valuation-date weights",
+    "rebalancing": "daily",
+    "positions": "fractional analytical",
+    "costs": "none",
+    "growthBase": 100,
+    "growthUnits": "growth index",
+    "volatilityUnits": "daily decimal",
+    "rollingWindow": 20,
+    "degreesOfFreedomAdjustment": 1,
+    "points": [history_point("2026-09-01"),
+               history_point("2026-09-02", 101.5, 99.0, 0.0, 0.012)],
+}
+READY_WITH_HISTORY = {**READY_SCENARIO, "history": HISTORY}
+
+
+def with_point(**changes):
+    point = history_point("2026-09-02")
+    for side, values in changes.items():
+        point[side] = {**point[side], **values}
+    return {**READY_SCENARIO, "history": {**HISTORY, "points": [history_point("2026-09-01"), point]}}
+
+
 PROPOSAL = {
     "proposalId": 2,
     "groupId": 1,
@@ -306,7 +336,9 @@ PROPOSAL = {
         "latestScenario": {"scenarioId": 3, "status": "READY", "portfolioVersion": 0,
                            "statusUrl": "/groups/1/scenarios/3"},
     }),
+    # A historical READY result saved before #23 legitimately omits history.
     ("get", "/groups/{g}/scenarios/{s}", 200, READY_SCENARIO),
+    ("get", "/groups/{g}/scenarios/{s}", 200, READY_WITH_HISTORY),
     ("get", "/groups/{g}/scenarios/{s}", 200,
      {**READY_SCENARIO, "status": "QUEUED", "current": None, "proposed": None}),
     ("post", "/groups/{g}/proposals/{p}/commit", 201, {
@@ -345,6 +377,32 @@ def test_helper_accepts_valid_bodies(method, path, status, body):
     ("get", "/groups/{g}/scenarios/{s}", 200, {**READY_SCENARIO, "status": "FAILED"}),
     # unknown property
     ("get", "/groups/{g}/portfolio", 200, {**PORTFOLIO, "debug": True}),
+    # present-but-malformed history (#23) is invalid, unlike omission
+    ("get", "/groups/{g}/scenarios/{s}", 200, {**READY_SCENARIO, "history": None}),
+    ("get", "/groups/{g}/scenarios/{s}", 200, {**READY_SCENARIO, "history": {}}),
+    ("get", "/groups/{g}/scenarios/{s}", 200,
+     {**READY_SCENARIO, "history": {**HISTORY, "rollingWindow": 30}}),
+    ("get", "/groups/{g}/scenarios/{s}", 200,
+     {**READY_SCENARIO, "history": {**HISTORY, "methodVersion": "other"}}),
+    ("get", "/groups/{g}/scenarios/{s}", 200,
+     {**READY_SCENARIO, "history": {**HISTORY, "extra": 1}}),
+    ("get", "/groups/{g}/scenarios/{s}", 200,
+     {**READY_SCENARIO, "history": {**HISTORY, "points": HISTORY["points"][:1]}}),
+    ("get", "/groups/{g}/scenarios/{s}", 200, with_point(current={"growthIndex": 0})),
+    ("get", "/groups/{g}/scenarios/{s}", 200, with_point(proposed={"growthIndex": -1.0})),
+    ("get", "/groups/{g}/scenarios/{s}", 200, with_point(current={"rollingVolatility": -0.1})),
+    ("get", "/groups/{g}/scenarios/{s}", 200, with_point(proposed={"rollingVolatility": "0"})),
+    ("get", "/groups/{g}/scenarios/{s}", 200, with_point(current={"growthIndex": None})),
+    ("get", "/groups/{g}/scenarios/{s}", 200,
+     {**READY_SCENARIO, "history": {**HISTORY, "points": [
+         {**history_point("2026-09-01"), "date": "Sept 1"}, history_point("2026-09-02")]}}),
+    ("get", "/groups/{g}/scenarios/{s}", 200,
+     {**READY_SCENARIO, "history": {**HISTORY, "points": [
+         {k: v for k, v in history_point("2026-09-01").items() if k != "proposed"},
+         history_point("2026-09-02")]}}),
+    # history belongs only to READY results
+    ("get", "/groups/{g}/scenarios/{s}", 200,
+     {**READY_WITH_HISTORY, "status": "FAILED", "current": None, "proposed": None}),
 ])
 def test_helper_rejects_invalid_bodies(method, path, status, body):
     with pytest.raises(ValidationError):

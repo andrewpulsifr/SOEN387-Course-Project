@@ -173,7 +173,10 @@ paths:
       description: >
         Status and, when READY, current and proposed holdings, weights, mean
         daily return and volatility over the fixture's return window, with
-        the audit fields needed to reproduce the result. Members and approvers.
+        the audit fields needed to reproduce the result. READY results
+        computed since history was added also carry the saved Current/Proposed
+        growth and rolling-volatility `history`; it is returned exactly as
+        stored and never recomputed on read. Members and approvers.
       security:
         - bearerAuth: []
       responses:
@@ -589,6 +592,12 @@ components:
           oneOf:
             - $ref: "#/components/schemas/PortfolioView"
             - type: "null"
+        history:
+          $ref: "#/components/schemas/ScenarioHistory"
+          description: >
+            Optional. Present on READY results computed since history was
+            added; older READY results omit it and stay valid and committable.
+            When present it must be complete and well formed.
       if:
         properties:
           status: { const: READY }
@@ -600,6 +609,82 @@ components:
         properties:
           current: { type: "null" }
           proposed: { type: "null" }
+        not:
+          required: [history]
+
+    ScenarioHistory:
+      type: object
+      description: >
+        Server-computed Current/Proposed comparison over the scenario's price
+        fixture, saved with the READY result and returned unchanged. Both
+        allocations apply their fixed valuation-date weights to the same dated
+        daily returns (cash returns zero): hypothetical daily rebalancing,
+        fractional analytical positions, no costs. It is not a whole-share
+        ledger replay, a buy-and-hold result or a forecast. Rolling volatility
+        is the sample standard deviation of exactly 20 trailing daily returns
+        (denominator 19), not annualized; its last value is not the
+        full-window volatility.
+      required:
+        - methodVersion
+        - weighting
+        - rebalancing
+        - positions
+        - costs
+        - growthBase
+        - growthUnits
+        - volatilityUnits
+        - rollingWindow
+        - degreesOfFreedomAdjustment
+        - points
+      additionalProperties: false
+      properties:
+        methodVersion: { const: fixed-weight-daily-rebalanced-v1 }
+        weighting: { const: fixed valuation-date weights }
+        rebalancing: { const: daily }
+        positions: { const: fractional analytical }
+        costs: { const: none }
+        growthBase: { const: 100 }
+        growthUnits: { const: growth index }
+        volatilityUnits: { const: daily decimal }
+        rollingWindow:
+          const: 20
+          description: Return observations per rolling estimate (not trading sessions).
+        degreesOfFreedomAdjustment:
+          const: 1
+          description: Sample variance divides by rollingWindow minus 1.
+        points:
+          type: array
+          minItems: 2
+          description: >
+            Ordered by date: the first price date (growth 100, no rolling
+            value) and then one point per return date. Rolling values are null
+            until 20 returns exist.
+          items: { $ref: "#/components/schemas/HistoryPoint" }
+
+    HistoryPoint:
+      type: object
+      required: [date, current, proposed]
+      additionalProperties: false
+      properties:
+        date: { $ref: "#/components/schemas/IsoDate" }
+        current: { $ref: "#/components/schemas/HistoryValue" }
+        proposed: { $ref: "#/components/schemas/HistoryValue" }
+
+    HistoryValue:
+      type: object
+      required: [growthIndex, rollingVolatility]
+      additionalProperties: false
+      properties:
+        growthIndex:
+          type: number
+          exclusiveMinimum: 0
+          description: Finite positive growth index (base 100 on the first price date).
+        rollingVolatility:
+          type: [number, "null"]
+          minimum: 0
+          description: >
+            Finite nonnegative daily-decimal rolling sample volatility, or null
+            while fewer than 20 returns exist. Zero is a real value (all cash).
 
     CommitRequest:
       type: object
