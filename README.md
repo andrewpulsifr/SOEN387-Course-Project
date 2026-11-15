@@ -48,6 +48,8 @@ The API listens on `127.0.0.1:${API_PORT}` (8000 by default, never 5000, which m
 
 The token secret, issuer, audience and database URL come from the environment (`.env`). Compose refuses to start if any of them is missing. The values in `.env.example` are for local development only.
 
+`CLEARFOLIO_PRICE_FIXTURE` picks the packaged price fixture once at startup: `prices-v1` (the default, matching `docs/risk-fixture-oracle.md`) or `prices-demo-v2` (a reviewed synthetic path for the historical comparison, with the same final prices). Any other value stops startup with `Unsupported price fixture`. Every READY scenario records its `fixtureVersion` and saves its Current/Proposed `history` (growth index from 100 and 20-return rolling daily volatility); reading a scenario returns what was saved and never recalculates it.
+
 Stop with `docker compose down`.
 
 On first start, the API applies both migrations and seeds the demo data in

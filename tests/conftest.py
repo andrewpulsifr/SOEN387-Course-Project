@@ -17,6 +17,8 @@ TEST_ENV = {
 }
 os.environ.update(TEST_ENV)
 os.environ.pop("CLEARFOLIO_DEBUG", None)
+# Tests choose a fixture explicitly; a shell value must not change the default.
+os.environ.pop("CLEARFOLIO_PRICE_FIXTURE", None)
 
 # Database fixtures (ticket #5); imported after the environment is set.
 from dbfixtures import (  # noqa: E402,F401

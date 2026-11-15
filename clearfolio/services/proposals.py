@@ -64,6 +64,8 @@ class ProposalService:
                 new_cash, new_holdings = apply_trade(cash, holdings, trade, self.fixture)
             except InfeasibleTrade as exc:
                 raise TradeConflict(exc.outcome.value) from None
+            current = risk.calculate_risk(cash, holdings, self.fixture)
+            proposed = risk.calculate_risk(new_cash, new_holdings, self.fixture)
             results = {
                 "proposalId": proposal_id, "status": "READY", "portfolioVersion": version,
                 "valuationDate": self.fixture.valuation_date.isoformat(),
@@ -72,8 +74,10 @@ class ProposalService:
                 "fixtureVersion": self.fixture.version, "calculationVersion": "fixed-weight-v1",
                 "observationCount": len(self.fixture.dates) - 1,
                 "units": "daily decimal historical observations",
-                "current": _portfolio_view(cash, holdings, self.fixture),
-                "proposed": _portfolio_view(new_cash, new_holdings, self.fixture),
+                "current": _portfolio_view(cash, holdings, current, self.fixture),
+                "proposed": _portfolio_view(new_cash, new_holdings, proposed, self.fixture),
+                # Computed once and saved with the result; reads never recompute it.
+                "history": _history(self.fixture, current, proposed),
             }
             inputs = {"cashCents": cash, "holdings": holdings,
                       "side": trade.side, "securityId": trade.security_id,
@@ -211,8 +215,26 @@ def _money(cents):
     return f"{cents // 100}.{cents % 100:02d}"
 
 
-def _portfolio_view(cash, holdings, fixture):
-    metrics = risk.calculate_risk(cash, holdings, fixture)
+def _history(fixture, current, proposed):
+    """Paired growth and rolling volatility per price date (contract ScenarioHistory)."""
+    series = {view: (risk.growth_index(metrics.daily_returns),
+                     risk.rolling_volatility(metrics.daily_returns))
+              for view, metrics in (("current", current), ("proposed", proposed))}
+    return {
+        "methodVersion": "fixed-weight-daily-rebalanced-v1",
+        "weighting": "fixed valuation-date weights", "rebalancing": "daily",
+        "positions": "fractional analytical", "costs": "none",
+        "growthBase": risk.GROWTH_BASE, "growthUnits": "growth index",
+        "volatilityUnits": "daily decimal", "rollingWindow": risk.ROLLING_WINDOW,
+        "degreesOfFreedomAdjustment": 1,
+        "points": [{"date": day.isoformat(),
+                    **{view: {"growthIndex": growth[i], "rollingVolatility": rolling[i]}
+                       for view, (growth, rolling) in series.items()}}
+                   for i, day in enumerate(fixture.dates)],
+    }
+
+
+def _portfolio_view(cash, holdings, metrics, fixture):
     values = {security: quantity * fixture.valuation_price_cents(security)
               for security, quantity in holdings.items()}
     return {

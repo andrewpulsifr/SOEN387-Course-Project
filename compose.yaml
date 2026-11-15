@@ -32,6 +32,8 @@ services:
       CLEARFOLIO_TOKEN_AUDIENCE: "${CLEARFOLIO_TOKEN_AUDIENCE:?set it in .env (cp -n .env.example .env)}"
       CLEARFOLIO_DATABASE_URL: "${CLEARFOLIO_DATABASE_URL:?set it in .env (cp -n .env.example .env)}"
       CLEARFOLIO_DEBUG: "0"
+      # Packaged price fixture: prices-v1 (default) or prices-demo-v2.
+      CLEARFOLIO_PRICE_FIXTURE: "${CLEARFOLIO_PRICE_FIXTURE:-prices-v1}"
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
 

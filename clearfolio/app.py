@@ -10,7 +10,7 @@ from flask import Flask
 
 from clearfolio.auth import TokenAuth
 from clearfolio.db.proposals import PostgresProposalRepository
-from clearfolio.fixture import load_fixture
+from clearfolio.fixture import DEFAULT_FIXTURE_NAME, select_fixture
 from clearfolio.routes import docs, errors, health, portfolio, proposals, request_log, scenarios
 from clearfolio.services.proposals import ProposalService
 
@@ -25,11 +25,14 @@ def create_app(config=None, *, proposal_repository_factory=PostgresProposalRepos
         MAX_CONTENT_LENGTH=DEFAULT_MAX_CONTENT_LENGTH,
         PROPAGATE_EXCEPTIONS=False,
         DATABASE_URL=os.environ.get("CLEARFOLIO_DATABASE_URL"),
+        # One immutable packaged fixture per process; unsupported names fail here.
+        PRICE_FIXTURE=os.environ.get("CLEARFOLIO_PRICE_FIXTURE", DEFAULT_FIXTURE_NAME),
     )
     app.config.update(config or {})
     app.extensions["token_auth"] = TokenAuth.from_environment()
     app.extensions["proposal_service"] = ProposalService(
-        proposal_repository_factory(app.config["DATABASE_URL"]), load_fixture(),
+        proposal_repository_factory(app.config["DATABASE_URL"]),
+        select_fixture(app.config["PRICE_FIXTURE"]),
     )
 
     request_log.register(app)

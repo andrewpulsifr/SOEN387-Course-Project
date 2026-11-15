@@ -245,6 +245,130 @@ def test_chunked_payload_without_content_type_is_validated(client, payload):
     }), "post", 400, "INVALID_REQUEST")
 
 
+#: ticket #23 literals (see tests/test_history.py): final index, mean,
+#: full-window volatility, last-20 rolling volatility, under prices-demo-v2.
+DEMO_EXPECTED = {
+    ("BUY", "B"): (102.03675505890406504774, 0.00038639951380095093820748,
+                   0.010113493402141265753738, 0.0071130860785114424615924,
+                   104.12526543335814410642, 0.00070111497467357772764389,
+                   0.0074432226491648297692489, 0.0054607465988065103163374),
+    ("BUY", "A"): (102.03675505890406504774, 0.00038639951380095093820748,
+                   0.010113493402141265753738, 0.0071130860785114424615924,
+                   103.48752975266480389113, 0.00077279902760190187641496,
+                   0.020226986804282531507476, 0.014226172157022884923185),
+    ("SELL", "A"): (102.03675505890406504774, 0.00038639951380095093820748,
+                    0.010113493402141265753738, 0.0071130860785114424615924,
+                    100.0, 0.0, 0.0, 0.0),
+}
+
+
+def demo_client(conninfo):
+    return create_app({"DATABASE_URL": conninfo, "PRICE_FIXTURE": "prices-demo-v2"}).test_client()
+
+
+def assert_history_shape(history, first="2026-09-01", last="2026-10-31"):
+    assert history["methodVersion"] == "fixed-weight-daily-rebalanced-v1"
+    assert (history["growthBase"], history["rollingWindow"],
+            history["degreesOfFreedomAdjustment"]) == (100, 20, 1)
+    points = history["points"]
+    assert len(points) == 61
+    assert (points[0]["date"], points[-1]["date"]) == (first, last)
+    assert [p["date"] for p in points] == sorted(p["date"] for p in points)
+    for side in ("current", "proposed"):
+        assert points[0][side]["growthIndex"] == 100
+        rolling = [p[side]["rollingVolatility"] for p in points]
+        assert rolling[:20] == [None] * 20
+        assert all(value is not None for value in rolling[20:])
+        assert points[20]["date"] == "2026-09-21"
+
+
+@pytest.mark.dod5
+@pytest.mark.dod6
+@pytest.mark.parametrize("side,security", list(DEMO_EXPECTED), ids=["buy-1-b", "buy-1-a", "sell-1-a"])
+def test_demo_fixture_scenario_carries_history_matching_independent_expectations(
+        portfolio_db, side, security):
+    client = demo_client(portfolio_db)
+    proposal_id = draft(client, {"side": side, "securityId": security, "quantity": 1}).get_json()["proposalId"]
+    _, body = ready(client, proposal_id)
+    assert body["fixtureVersion"] == "prices-demo-v2"
+    assert body["calculationVersion"] == "fixed-weight-v1"
+    assert body["proposalId"] == proposal_id and body["portfolioVersion"] == 0
+    history = body["history"]
+    assert_history_shape(history)
+    expected = DEMO_EXPECTED[(side, security)]
+    for offset, view in ((0, "current"), (4, "proposed")):
+        index, mean, volatility, rolling = expected[offset:offset + 4]
+        last = history["points"][-1][view]
+        assert last["growthIndex"] == pytest.approx(index, rel=0, abs=1e-12)
+        assert last["rollingVolatility"] == pytest.approx(rolling, rel=0, abs=1e-12)
+        assert body[view]["meanDailyReturn"] == pytest.approx(mean, rel=0, abs=1e-12)
+        assert body[view]["volatility"] == pytest.approx(volatility, rel=0, abs=1e-12)
+    if (side, security) == ("SELL", "A"):
+        # All cash: true zero risk after warm-up, constant index, no gap filling.
+        assert [p["proposed"]["rollingVolatility"] for p in history["points"][20:]] == [0.0] * 41
+        assert {p["proposed"]["growthIndex"] for p in history["points"]} == {100}
+
+
+@pytest.mark.dod5
+def test_default_fixture_scenario_also_carries_history(client):
+    proposal_id = draft(client).get_json()["proposalId"]
+    _, body = ready(client, proposal_id)
+    assert body["fixtureVersion"] == "prices-v1"
+    assert_history_shape(body["history"])
+
+
+@pytest.mark.dod5
+def test_history_is_persisted_with_the_result_and_read_back_verbatim(portfolio_db):
+    client = demo_client(portfolio_db)
+    proposal_id = draft(client).get_json()["proposalId"]
+    accepted, first = ready(client, proposal_id)
+    with psycopg.connect(portfolio_db) as conn:
+        stored = conn.execute("SELECT status, results FROM scenarios WHERE id = %s",
+                              (accepted["scenarioId"],)).fetchone()
+    assert stored[0] == "READY"
+    assert stored[1]["history"] == first["history"]
+    # Change the portfolio, then reopen the app: GET never recomputes.
+    with psycopg.connect(portfolio_db) as conn:
+        conn.execute("UPDATE portfolios SET cash_cents = 55500, version = 3 WHERE group_id = 1")
+        conn.execute("DELETE FROM holdings WHERE group_id = 1")
+    for reopened in (demo_client(portfolio_db),
+                     create_app({"DATABASE_URL": portfolio_db}).test_client()):
+        again = checked(reopened.get(accepted["statusUrl"], headers=headers()), "get", 200)
+        assert again == first
+
+
+@pytest.mark.dod5
+def test_saved_result_without_history_is_returned_unchanged_and_still_committable(portfolio_db):
+    from test_commit import commit
+
+    client = demo_client(portfolio_db)
+    proposal_id = draft(client, {"side": "BUY", "securityId": "C", "quantity": 1},
+                        "g2-member", 2).get_json()["proposalId"]
+    accepted, _ = ready(client, proposal_id, group=2, subject="g2-member")
+    with psycopg.connect(portfolio_db) as conn:
+        conn.execute("UPDATE scenarios SET results = results - 'history' WHERE id = %s",
+                     (accepted["scenarioId"],))
+    old = checked(client.get(accepted["statusUrl"], headers=headers("g2-member")), "get", 200)
+    assert "history" not in old and old["status"] == "READY"
+    response = commit(client, proposal_id, accepted["scenarioId"])
+    assert response.status_code == 201, response.get_data(as_text=True)
+    validate_response("post", "/groups/{g}/proposals/{p}/commit", 201, response.get_json())
+
+
+def test_unsupported_fixture_selection_fails_at_composition():
+    with pytest.raises(ValueError, match="Unsupported price fixture"):
+        create_app({"DATABASE_URL": "not-used", "PRICE_FIXTURE": "prices-v9"})
+
+
+def test_fixture_is_selected_from_the_environment(monkeypatch, portfolio_db):
+    monkeypatch.setenv("CLEARFOLIO_PRICE_FIXTURE", "prices-demo-v2")
+    app = create_app({"DATABASE_URL": portfolio_db})
+    assert app.extensions["proposal_service"].fixture.version == "prices-demo-v2"
+    monkeypatch.delenv("CLEARFOLIO_PRICE_FIXTURE")
+    app = create_app({"DATABASE_URL": portfolio_db})
+    assert app.extensions["proposal_service"].fixture.version == "prices-v1"
+
+
 @pytest.mark.dod5
 def test_snapshot_is_read_only_repeatable_read_and_released_before_calculation(
         client, portfolio_db, monkeypatch):
