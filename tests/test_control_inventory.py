@@ -9,11 +9,12 @@ id a browser test claims must be a row. Browser modules publish `EXECUTED_ROWS`
 import re
 from pathlib import Path
 
+import test_browser_scenario
 import test_browser_swagger
 
 REPO = Path(__file__).resolve().parent.parent
 INVENTORY = REPO / "docs" / "control-inventory.md"
-BROWSER_MODULES = (test_browser_swagger,)
+BROWSER_MODULES = (test_browser_swagger, test_browser_scenario)
 ROW = re.compile(r"^\| ([A-Z]{2,}-\d{2}) \|", re.MULTILINE)
 
 

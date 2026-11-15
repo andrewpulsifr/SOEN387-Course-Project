@@ -50,6 +50,19 @@ page's own origin, none fails, and the only console error is Chromium's log of
 the planned 401 in SW-04. Its screenshot masks the curl block, the one place
 Swagger UI renders the token, after asserting the token appears nowhere else.
 
+## Scenario history through Swagger UI
+
+Seed as above; the live service runs with `PRICE_FIXTURE=prices-demo-v2`.
+Identity `g1-member`, authorized through the SW-05 dialog first. Executed by
+`tests/test_browser_scenario.py::test_swagger_creates_and_reads_a_saved_historical_scenario`.
+These are existing Swagger UI controls; this slice adds no workspace controls.
+
+| ID | Prerequisites | Action | Control states | Visible result | HTTP outcome | Persisted effect |
+| --- | --- | --- | --- | --- | --- | --- |
+| SW-07 | Authorized; no proposals | Expand `POST /groups/{g}/proposals`, **Try it out**, `g`=1, body `{"side":"BUY","securityId":"B","quantity":1}`, **Execute** | **Try it out** enabled, then **Execute** visible | Code 201 and the drafted proposal body | `POST /groups/1/proposals` 201, valid `Proposal` schema | One DRAFT proposal row BUY 1 B |
+| SW-08 | SW-07 | Expand `POST /groups/{g}/proposals/{p}/scenarios`, **Try it out**, `g`=1, `p`=the new id, **Execute** | **Try it out** enabled, then **Execute** visible | Code 202 with `scenarioId` and `statusUrl` | 202, valid `ScenarioAccepted` schema, `Location` equals `statusUrl` | One READY scenario row at version 0 whose stored results hold a 61-point history |
+| SW-09 | SW-08 | Expand `GET /groups/{g}/scenarios/{s}`, **Try it out**, `g`=1, `s`=the new id, **Execute** | **Try it out** enabled, then **Execute** visible | Code 200 and the scenario with `history` | 200, valid `Scenario` schema; body equals the stored JSON; final growth, rolling and summary values match the ticket's independent literals within 1e-12 | Portfolio (CAD100.00, version 0) and ledger unchanged |
+
 ## Extending the inventory
 
 Each later workspace ticket that adds a button, form, selector, link,
