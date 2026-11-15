@@ -134,16 +134,24 @@ def exercise(checks):
           body={}, code="PROPOSAL_ALREADY_COMMITTED")
 
 
+def describe_revision(root):
+    """Commit id plus a dirty flag, or a plain note when there is no git checkout (a submission zip)."""
+    try:
+        revision = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, text=True,
+                                  capture_output=True, check=True).stdout.strip()
+        dirty = subprocess.run(["git", "status", "--porcelain"], cwd=root, text=True,
+                               capture_output=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return "unknown (not a git checkout)"
+    return revision + (" (dirty)" if dirty else "")
+
+
 def print_header(command):
     root = Path(__file__).resolve().parents[1]
-    revision = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, text=True,
-                              capture_output=True, check=True).stdout.strip()
-    dirty = subprocess.run(["git", "status", "--porcelain"], cwd=root, text=True,
-                           capture_output=True, check=True).stdout.strip()
     packages = ("Flask", "gunicorn", "psycopg", "jsonschema", "PyYAML", "PyJWT")
     print("ClearFolio live conformance (Chapter 2)", flush=True)
     print(f"Command: {command}", flush=True)
-    print(f"Revision: {revision}" + (" (dirty)" if dirty else ""), flush=True)
+    print(f"Revision: {describe_revision(root)}", flush=True)
     print("Versions: Python " + platform.python_version() + ", "
           + ", ".join(f"{name} {version(name)}" for name in packages)
           + f", contract {load_contract()['info']['version']}", flush=True)

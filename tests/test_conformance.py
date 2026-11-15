@@ -69,3 +69,16 @@ def test_command_fails_for_http_mismatch_and_does_not_count_it_as_coverage(
     assert "FAIL GET /health/live 200" in output
     assert "FAIL UNTESTED GET /health/live 200" in output
     assert "exercised=0" in output
+
+
+@pytest.mark.dod5
+def test_header_reports_unknown_revision_outside_a_git_checkout(monkeypatch, capsys):
+    # The submission zip is not a git checkout; the harness must still run.
+    import conformance
+
+    def no_git(args, **kwargs):
+        raise subprocess.CalledProcessError(128, args)
+
+    monkeypatch.setattr(conformance.subprocess, "run", no_git)
+    conformance.print_header("python3 tests/run_conformance.py")
+    assert "Revision: unknown (not a git checkout)" in capsys.readouterr().out
