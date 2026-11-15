@@ -4,12 +4,28 @@ Codex takes over ticket work only when the owner says "use Codex", usually after
 
 Work in the clone at `~/Desktop/SOEN387_Cours_Project-codex`. Use `python3`, since `python` is not on PATH.
 
+## 0. Launch (owner)
+
+Start Codex from the clone on the frontier model at high effort, with network access. The default sandbox has no network, so `gh` and `git push` fail.
+
+```
+cd ~/Desktop/SOEN387_Cours_Project-codex
+codex -m gpt-6-astra -c model_reasoning_effort=high -c sandbox_workspace_write.network_access=true
+```
+
+In the Codex app, pick GPT-6-Astra at High and turn on network access for this project.
+
 ## 1. Activate
 
 1. Confirm that Claude is stopped: `ps aux | grep -E 'run-tickets|claude -p|caffeinate' | grep -v grep` prints nothing. If anything is running, stop and tell the owner.
-2. Ask the owner to disable the scheduled Claude resume if one is pending. A scheduled resume stands down by itself while an open issue carries `owner:codex`.
+2. The owner must disable any pending scheduled Claude resume (Claude app, Scheduled, `clearfolio-resume-driver`) before Codex claims anything. The resume only stands down while an open issue carries `owner:codex`, which is not true between Codex tickets.
 3. Start from a clean `main`: run `git status --porcelain` (empty), `git checkout main`, `git pull --ff-only`, then `python3 -m pytest` (green).
-4. List parked Claude attempts: `git branch -a --list '*interrupted/*' '*failed/*'`. These hold work in progress. Never delete them.
+4. Fetch parked Claude attempts. The driver keeps them as local branches in the main checkout and never pushes them:
+   ```
+   git fetch ~/Desktop/SOEN387_Cours_Project 'refs/heads/interrupted/*:refs/heads/interrupted/*' 'refs/heads/failed/*:refs/heads/failed/*'
+   git branch --list 'interrupted/*' 'failed/*'
+   ```
+   These hold work in progress. Never delete them.
 
 ## 2. Run one ticket
 
@@ -34,7 +50,7 @@ Do one ticket, then stop and report. Never retry, escalate, skip or cut a ticket
 7. **Class alignment journal entry.** Follow step 4 of `docs/agents/class-alignment.md`. Its title must be exactly `Class alignment #<N>`.
 8. **Environment failures.** If Docker, the database, a port or `gh` fails, add a `journal.py add --type issue --ticket <N>` entry, then work around the failure if you can.
 9. **Final checks.** `python3 -m pytest` passes the full suite, and `git diff --check` and `git status --porcelain` print nothing. The last commit message says `Closes #<N>`. No commit has `Co-Authored-By` or AI attribution. Never write the real Google Drive path; write `<Drive>`.
-10. **Publish.** `git push origin main`. Confirm the issue closed with `gh issue view <N> --json state`; if it is still open, run `gh issue close <N> --comment "Closed after push of <sha>."`. Append one line to `_internal/docs/driver-status.md` (gitignored): `<date time> | #<N> | passed | codex | <seconds>s | <short sha>`.
+10. **Publish.** `git push origin main`. Confirm the issue closed with `gh issue view <N> --json state`; if it is still open, run `gh issue close <N> --comment "Closed after push of <sha>."`. Do not write `_internal/docs/driver-status.md`: in the clone it is a local, gitignored file that the Claude driver never sees. The closed issue and `git log` are the record.
 11. **Fail path.** If you cannot finish with a green suite:
     - commit any work in progress and run `git branch -f failed/<N> HEAD`, then `git push origin failed/<N>`
     - `git checkout main && git reset --hard <start-sha>`, and push nothing to `main`

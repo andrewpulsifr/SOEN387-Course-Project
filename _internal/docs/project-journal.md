@@ -299,3 +299,39 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Stage 3 tickets published as #2 to #20
 - **Decision:** Published the 19 drafts as sub-issues of #1 labelled ready-for-agent, with native blocking edges; #4, #18, #19 and #20 also carry model:sonnet. #2 is the only unblocked ticket.
 - **Reason:** Owner approved publishing after the headless permission check; numbering matched file nn to issue #(nn+1) with no gaps.
+
+## I-0007 · issue · 2026-11-15 00:05
+
+- **Stage:** 4
+- **Title:** Handoff test: Codex default sandbox has no network
+- **Body:** Found by a read-only codex exec smoke test in the clone: with the default workspace-write sandbox, gh issue list exits 1 and git ls-remote exits 128 (cannot resolve github.com). With -c sandbox_workspace_write.network_access=true, gh auth, issue list, ls-remote and pytest (32 passed) all work. Fixed: runbook section 0 gives the launch command, on gpt-6-astra at high effort (the global Codex config is medium).
+
+## I-0008 · issue · 2026-11-15 00:05
+
+- **Stage:** 4
+- **Title:** Handoff test: parked driver branches invisible to Codex
+- **Body:** park_attempt in scripts/run-tickets.sh keeps interrupted/N and failed/N as local branches in the main checkout and never pushes them, so the Codex clone cannot see them. Fixed: runbook activate step 4 fetches them from the main checkout path (verified in a sandbox clone).
+
+## I-0009 · issue · 2026-11-15 00:05
+
+- **Stage:** 4
+- **Title:** Handoff test: Codex status line went to an unseen file
+- **Body:** The runbook told Codex to append to _internal/docs/driver-status.md, which is gitignored and local to the clone, so the Claude driver never sees it. Fixed: the runbook drops that step; the closed issue and git log are the record.
+
+## I-0010 · issue · 2026-11-15 00:05
+
+- **Stage:** 4
+- **Title:** Handoff test: scheduled resume can overlap Codex or a live driver
+- **Body:** clearfolio-resume-driver stands down only if a run-tickets.sh or claude -p process is running or an open issue has owner:codex. Between Codex tickets, or between tickets of a live driver session, neither holds, so the resume could start a second agent on main. Mitigated: the runbook now makes disabling the task mandatory before Codex claims anything. Owner must also disable it if the driver session is still running at 3:11.
+
+## I-0011 · issue · 2026-11-15 00:05
+
+- **Stage:** 4
+- **Title:** Driver: usage limit with exit 0 is treated as a failure
+- **Body:** Open, to fix. Sandbox run of scripts/run-tickets.sh with a stub claude that prints 'usage limit reached' and exits 0: the ticket goes to failed/N and ready-for-human (exit 10) instead of interrupted/N (exit 30), because the limit grep only runs when the exit status is nonzero. The driver session keeps going after exit 10, so a limit like this would flip every remaining ticket to ready-for-human. Fix: run the limit grep on the log whenever the run made no commit, whatever the exit status.
+
+## I-0012 · issue · 2026-11-15 00:05
+
+- **Stage:** 4
+- **Title:** Driver: rerun after a usage limit ignores interrupted/N
+- **Body:** Open, to fix. After exit 30 the ticket returns to ready-for-agent and the next --next run starts it fresh: the prompt mentions failed/N only in --retry mode, never interrupted/N, so the parked work is redone and the branch lingers. Fix: when interrupted/N exists, add a line to the /implement prompt telling the agent to read that branch first.
