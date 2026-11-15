@@ -538,3 +538,33 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Git index writes require filesystem approval
 - **Body:** git add and git commit failed to create .git/index.lock: Operation not permitted. Use approved Git writes in this Codex clone to create the required ticket commits.
 - **Ticket:** #7
+
+## I-0022 · issue · 2026-11-15 01:01
+
+- **Stage:** 4
+- **Title:** Required review command could not initialize
+- **Body:** codex exec review --base 083b1c2e98ca625b34bb0d7be87386516a4dc044 -m gpt-6.1-sol -c model_reasoning_effort=high exited 1: could not create PATH aliases; failed to initialize in-process app-server client: Operation not permitted (os error 1). Per the overnight override, perform the complete acceptance-criterion and AGENTS.md self-review alone.
+- **Ticket:** #7
+
+## I-0023 · issue · 2026-11-15 01:02
+
+- **Stage:** 4
+- **Title:** Compose build needs Docker configuration write access
+- **Body:** docker compose up -d --build --wait failed to update builder last activity time under the Docker buildx activity directory: operation not permitted. Request filesystem approval for the same local Compose build and startup validation.
+- **Ticket:** #7
+
+## X-0012 · ai-correction · 2026-11-15 01:03
+
+- **Stage:** 4
+- **Ticket:** #7
+- **Produced:** The portfolio service imported psycopg solely to classify unavailable-database errors.
+- **Fault:** Accepted design section 1 confines database-driver imports to the PostgreSQL adapter. The adapter now exposes DatabaseUnavailable and the service translates it to the protocol-free ServiceUnavailable outcome.
+- **Fix SHA:** 9fbca4153c1e782b247ba464216acc4ed6561574
+- **Found by:** review-agent
+
+## D-0043 · decision · 2026-11-15 01:03
+
+- **Stage:** 4
+- **Title:** Class alignment #7
+- **Decision:** Matches chapter8/auth.py pinned verification, chapter8/attacks.py rejection cases and chapter8/app.py edge authentication. Portfolio authorization is checked in the service against current database membership, following chapter8.pdf p7. Full diff self-review against all eleven acceptance criteria and AGENTS.md completed; the storage-driver dependency finding was fixed in 9fbca41 and recorded as X-0012. Required external review could not initialize (I-0022), so the permitted self-review fallback was used.
+- **Reason:** ADR-0004 deliberately replaces RS256 with HS256 and an environment secret of at least 32 UTF-8 bytes. Required sub/iss/aud/iat/exp and one-hour CLI lifetime are tested. Database membership replaces token scopes; unknown subjects and outsiders receive 404 (D-0027 B8), and unavailable storage receives shared 503 SERVICE_UNAVAILABLE (D-0030). The data layer uses one read-only snapshot for membership and portfolio rows. All 196 tests passed, including contract-valid 200/401/404/503 outcomes, direct service denial, revocation and no-token logging. Container CLI and real HTTP reads also passed. Port 55432 isolates this clone; containers and local .env are removed under the overnight override.
