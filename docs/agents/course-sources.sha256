@@ -1,0 +1,42 @@
+# Course source register: SHA-256 of every source the tickets cite.
+# Aliases (expanded by scripts/run-tickets.sh; never write the real Drive path):
+#   <Drive>     = ~/Library/CloudStorage/GoogleDrive-*/My Drive/Concordia Files/5th Year/SOEN387
+#   <Notes>     = <Drive>/ChatGPT Workspace/10-course-notes
+#   <Ref>       = <Drive>/ChatGPT Workspace/40-code-examples/EnterpriseApplicationDesign_CodeBase-main
+#   <A2>        = <Drive>/Assignments/SOEN387-Assignment1
+#   <Ch8>       = ~/Documents/Codex/Moodle Weekly Sync/staging/SOEN387/4709967
+#   <Milestone> = ~/Desktop/SOEN387_Milestone_Material
+# A missing or changed file is a warning, never a blocker (docs/agents/class-alignment.md).
+ec004f508205a6a751e3b40004084195d9cce95378366d732b53fdd93aa3cbcf  <Notes>/ch02-the-contract-student-notes.pdf
+49dc971ec24ac17106471048c47eb50c1df90d975f0247d29fb6f0fd029d908a  <Notes>/SOEN387_Ch3_LectureNotes_student.pdf
+df87ffd8995a71d8b7127bb4355e1036f47c6716b7b76658aed85d1bafb1dc94  <Notes>/SOEN387_Ch5_LectureNotes_student.pdf
+305faca7315a5c8b891ae273c4a8734c8fe7ce1038a80518343437e462a7ffe3  <Notes>/versions/4698596/SOEN387_Ch6_LectureNotes_instructor.pdf
+af5aa7290c814d98abc392b3b407f72518c35273798f778028de065341e615f3  <Notes>/chapter7.pdf
+d4bc42b07b9f5e35259c9a883636ec414c8c38387e2580c7bde1d4f4651e5ae6  <Ch8>/chapter8.pdf
+8a808bf4f35352f6a1b2bb25552b19ff89ac702e5f60a0cd075dcfea8dc880ab  <Milestone>/SOEN 387 Proposal_ Shared Paper Portfolio (1).pdf
+05b46fedb8e63948598ce2337a4c86627514af84c065f0d3da4115a0f6e5ce84  <Ref>/chapter2/encore-openapi.yaml
+cc5a5366046b2ebee9b448166901ce4d47b01a846e3239dab4429cf04692403d  <Ref>/chapter2/listing_2_3_conformance.py
+1e1a3b75bec43c9d7efdf2d747298aba4f0e2d5e1c01fb651070a9fb9835f08b  <Ref>/chapter3/listing_3_1_server.py
+04e438d0fc2836f3df7bff4fa965b3a093b48633d21d925fa4cea861e0a1731e  <Ref>/chapter3/encore-openapi-v1.1.yaml
+e97f9a4a85146a8af8adbdeae447855f6efb060e19e3c22d16853a7d37411afe  <Ref>/chapter5/app.py
+4f8bac9dc12e1caa0c75e8dcef9d8b8301f66657b801f6233b125b181f331dd6  <Ref>/chapter5/service.py
+136d7a5f424e220237f8255026179ebdac1e93be0ffcd200f6a85bbf01b9b99f  <Ref>/chapter5/domain.py
+d3067667d135ef5ed09f99c56318e8b761f1d07d6a174bf599bafee9a671a115  <Ref>/chapter5/listing_5_1_divergence.py
+82f0a388504a63130e5bb04846d72715dbe7ecd718f8ced8bf45206a8ccaa181  <Ref>/chapter6/repository.py
+3c11b5e36fe1f5de8aef7c9b62291a797ce4033951d0409ee7923c3949a55654  <Ref>/chapter6/migrate.py
+e14bf6ff30264e8e0c3100cc7b5a4890207d38aedcf052e2cfda90eb130988fa  <Ref>/chapter6/migrations/001_initial.sql
+e0b07a04f88fbc6ea237b49d942a2f5931d13bca8ad65854b297373b861c108d  <Ref>/chapter7/service.py
+cf3dd64220af7b4314c0f4421d961f7731c51139836bb7c2d5b1026658b44bde  <Ref>/chapter7/storage.py
+288055a967977f24c5e2f014299023692c791feeb95a2bdbaaacea48436575bd  <Ref>/chapter7/race.py
+2625f98f6f7d588e0cfb12243494a8ef8fb50dff33a5fda77975739342edec70  <Ref>/chapter8/auth.py
+0fcee26737d4dcfa5f3a8c938601cd98792a298d57c4360c0bb3325f80676865  <Ref>/chapter8/attacks.py
+9a986497509c23be3b1ba5cb54db594e1cd8ccb335283c410d120959d629c48f  <Ref>/chapter8/app.py
+1a3286b9caf95b68e31a0e406eaefb969f9b53561f6b4a03ad518ff8f36d3a32  <Ref>/chapter11/app.py
+9a2035c988a7636220167a6fec1b3d548faaaf44273345fec88182d71d7c7311  <A2>/compose.yaml
+bb70ed5a5a1c81b943cb9cda10048d431c83dd0ffe2ae408ce5eba2834d87490  <A2>/migrate.py
+6d8e11ce7fbaebc640d6a3111b7480e0aa9c4c375c38967d904f775c3a0d9169  <A2>/idempotency.py
+bd5dcd1751a140963de29562ebd8d784e6aeccab17eed5aedf4c9dc782b156d5  <A2>/postgres_booking.py
+84c1c25851f674e8bdc6b54602b142ecd823258de21bab262638a4836a3fba28  <A2>/tests/conformance.py
+b8e522a25b0c5c8086384194430bde87cf1067c61ae53912335accf6bd98bfb7  <A2>/tests/run_conformance.py
+dc38ca915198c39ce2d88aaa230dbef339208f40e159f1e97a42e98bd84e2d06  <A2>/tests/run_races.py
+59d7c5bfe4711b37cfbb0885e3df3528b6bb0879beb70b9542fac19f184ba946  <A2>/tests/run_restart.py

@@ -272,3 +272,10 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Decision:** 21 finer tickets. Scenario precedes commit, idempotency precedes the row lock, and pure fixture, trade and risk work is split out; the layering test moves to right after the skeleton. Spec #1 lost ready-for-agent so the driver cannot claim it.
 - **Reason:** Commit's check order and all race cases need a READY scenario; race case 3 needs the concurrent key claim before the lock tickets; owner asked for smaller reviewable tickets and chose an early layering guard (review findings 20 and 21).
 
+## D-0033 · decision · 2026-11-14 23:35
+
+- **Stage:** 3
+- **Title:** Class alignment per ticket run, enforced by the driver
+- **Decision:** Ticket runs follow docs/agents/class-alignment.md: a 'Class alignment' issue comment before coding (sources opened or not, pattern, application, adaptation) and a 'Class alignment #N' journal entry after /code-review. scripts/run-tickets.sh fails a ticket missing either. A pre-flight checks the 33 cited sources against docs/agents/course-sources.sha256 and only warns. A source that cannot be opened is noted and never blocks. Adapted from Assignment 2's checklist; delegate handoff, locator re-audit, skill hashing and the fingerprint helper were dropped.
+- **Reason:** Unattended overnight runs need a check the agent cannot skip; owner ruled that a missing class source must never stop work, and that nothing may bypass any /implement step.
+

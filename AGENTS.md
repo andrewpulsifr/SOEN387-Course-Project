@@ -31,6 +31,8 @@ Tickets are GitHub Issues. Take the lowest-numbered open issue labelled `ready-f
 
 The spec and every ticket cite the course chapter or concept they apply, and say how it is extended or changed. Take acceptance criteria from stage plan section 4.
 
+Every ticket run follows `docs/agents/class-alignment.md`: post a `Class alignment` comment before coding, record a `Class alignment #N` journal entry after `/code-review`, and log environment failures as journal `issue` entries. A source that cannot be opened is noted and never blocks the run. These steps add to `/implement` and never skip any of its steps.
+
 ## Definition of done
 
 A ticket is done when its acceptance criteria pass, `python -m pytest` is green, the last commit says `Closes #NN`, and decisions or corrections are in the journal. The service as a whole is done when the ten checks in stage plan section 4 pass from a clean `docker compose up`.

@@ -2,6 +2,8 @@
 
 Where each pattern lives in the course notes and the reference code. `<Notes>` is `<Drive>/ChatGPT Workspace/10-course-notes/`; `<Ref>` is `<Drive>/ChatGPT Workspace/40-code-examples/EnterpriseApplicationDesign_CodeBase-main/`; `<A2>` is `<Drive>/Assignments/SOEN387-Assignment1/` (Assignment 2's Encore seat-hold service). Page numbers are PDF pages. The reference code uses the textbook's Encore domain (events, seats); ClearFolio's domain is portfolios, proposals and a ledger.
 
+Checksums and the `<Ch8>` and `<Milestone>` aliases are in `docs/agents/course-sources.sha256`; ticket runs use them as described in `docs/agents/class-alignment.md`. A source a run cannot open is noted, never a blocker.
+
 Source status: the catalog marks the code's provenance "pending verification" and the Chapter 2 and 4 slides as preview. The notes are the authority; the slides and extracted text are search aids.
 
 ## Contract (ch. 2-3)
