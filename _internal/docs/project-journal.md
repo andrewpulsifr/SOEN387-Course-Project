@@ -589,3 +589,10 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Sandbox blocked Git index writes
 - **Body:** git add and git commit failed: Unable to create .git/index.lock: Operation not permitted. Use the tool permission mechanism for the already-authorized ticket commits and push.
 - **Ticket:** #8
+
+## D-0044 · decision · 2026-11-15 01:09
+
+- **Stage:** 4
+- **Title:** Class alignment #8
+- **Decision:** Matches Ch. 5 domain.py Event.reserve: cash/share constraints are centralized in clearfolio/domain.py; immutable trade terms reject invalid quantities and feasibility returns protocol-free outcomes. clearfolio/fixture.py loads 61 aligned dated CAD prices as exact cents, independent of HTTP and persistence. Full diff self-review against all seven acceptance criteria and AGENTS.md found no code defects. The required post-commit external review could not initialize (I-0025), so the permitted self-review fallback was used.
+- **Reason:** Seats become cash and shares under accepted-design section 5 (D-0012, D-0019). prices-v1 reproduces the independent A/B oracle and constant CAD10 C series; valuation uses the last aligned date. Tests cover malformed fixtures, exact costs, all required feasibility cases, quantity rejection, pure imports and nonmutating trade application. All 232 tests passed, including 36 new domain/fixture cases. Tests used isolated port 55432 because 5432 was occupied (I-0024); the local .env is removed and this clone is shut down under the overnight override.
