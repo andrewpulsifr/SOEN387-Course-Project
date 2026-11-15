@@ -57,7 +57,8 @@ def test_restart_evidence_and_mismatch_cleanup(monkeypatch, capsys, corrupt):
         psycopg.connect(databases[0])
     output = capsys.readouterr()
     assert "Before restart:" in output.out
-    assert "After restart:" in output.out
+    # A proposal that is no longer COMMITTED fails while reading, before the after-state prints.
+    assert ("After restart:" in output.out) == (corrupt != "proposal")
     assert events == ["start", "stop", "restart", "start", "stop", "dropped", "ready"]
     if corrupt == "ledger":
         assert "state changed" in output.err
