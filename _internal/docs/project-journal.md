@@ -596,3 +596,17 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Class alignment #8
 - **Decision:** Matches Ch. 5 domain.py Event.reserve: cash/share constraints are centralized in clearfolio/domain.py; immutable trade terms reject invalid quantities and feasibility returns protocol-free outcomes. clearfolio/fixture.py loads 61 aligned dated CAD prices as exact cents, independent of HTTP and persistence. Full diff self-review against all seven acceptance criteria and AGENTS.md found no code defects. The required post-commit external review could not initialize (I-0025), so the permitted self-review fallback was used.
 - **Reason:** Seats become cash and shares under accepted-design section 5 (D-0012, D-0019). prices-v1 reproduces the independent A/B oracle and constant CAD10 C series; valuation uses the last aligned date. Tests cover malformed fixtures, exact costs, all required feasibility cases, quantity rejection, pure imports and nonmutating trade application. All 232 tests passed, including 36 new domain/fixture cases. Tests used isolated port 55432 because 5432 was occupied (I-0024); the local .env is removed and this clone is shut down under the overnight override.
+
+## I-0027 · issue · 2026-11-15 01:11
+
+- **Stage:** 4
+- **Title:** Compose database port already allocated
+- **Body:** docker compose up -d --wait db failed: Bind for 127.0.0.1:5432 failed: port is already allocated. Inspect the existing listener and use an isolated host port for this clone without stopping another project.
+- **Ticket:** #9
+
+## I-0028 · issue · 2026-11-15 01:12
+
+- **Stage:** 4
+- **Title:** External review cannot initialize
+- **Body:** The prescribed codex exec review command exited 1: failed to initialize in-process app-server client: Operation not permitted (os error 1). The permitted full-diff self-review fallback will cover every acceptance criterion and AGENTS.md.
+- **Ticket:** #9
