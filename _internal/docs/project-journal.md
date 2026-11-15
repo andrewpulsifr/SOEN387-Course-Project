@@ -659,3 +659,33 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Compose database port already allocated
 - **Body:** docker compose up -d --wait db failed: Bind for 127.0.0.1:5432 failed: port is already allocated. Use port 55432 for this clone through its disposable .env and CLEARFOLIO_TEST_DATABASE_URL in the test runner; leave existing containers untouched.
 - **Ticket:** #11
+
+## I-0034 · issue · 2026-11-15 01:24
+
+- **Stage:** 4
+- **Title:** Sandbox blocked Git writes and initial review startup
+- **Body:** Initial git add and git commit failed creating .git/index.lock: Operation not permitted. Authorized Git writes succeeded through the sandbox permission mechanism. Initial codex exec review launch failed to initialize its in-process app-server client: Operation not permitted; run the required post-commit review with the necessary local access.
+- **Ticket:** #11
+
+## I-0035 · issue · 2026-11-15 01:26
+
+- **Stage:** 4
+- **Title:** Independent review sandbox cannot reach GitHub or PostgreSQL
+- **Body:** The post-commit codex review started, but its nested gh issue view failed connecting to api.github.com, and its pytest run failed opening localhost sockets (Operation not permitted on port 5432). It can review the local ticket copy and diff. The outer runner uses this clone database on port 55432 and completed all 326 tests successfully, including the real HTTP oracle test.
+- **Ticket:** #11
+
+## X-0013 · ai-correction · 2026-11-15 01:29
+
+- **Stage:** 4
+- **Ticket:** #11
+- **Produced:** Scenario optional-body detection rejected an empty request with a JSON content type and accepted nonempty chunked payloads without a content type.
+- **Fault:** The route inferred body presence from Content-Length or MIME type rather than reading the bounded payload.
+- **Fix SHA:** c86f7a07a878d334c0517c9d7e8ebfdef032f1da
+- **Found by:** review-agent
+
+## D-0047 · decision · 2026-11-15 01:29
+
+- **Stage:** 4
+- **Title:** Class alignment #11
+- **Decision:** Matches the inspected Assignment 2 read-only REPEATABLE READ snapshot: authorize, read proposal and portfolio inputs consistently, release the snapshot, check feasibility, then calculate and persist READY inputs and results. The proposal supplies the 202/status URL interaction; Location equals statusUrl. Full-diff self-review against every acceptance criterion and AGENTS.md confirms audit fields, the 60 daily decimal observations, oracle agreement within 1e-12 over real HTTP, 409 precedence including the zero-value SELL and COMMITTED proposal, persisted historical scenarios with created_at/id ordering, and cross-group 404s. Independent review found one optional-body defect; c86f7a0 fixes it with regression tests, recorded separately.
+- **Reason:** ADR-0002 deliberately computes synchronously behind the asynchronous contract; ADR-0006 preserves historical results and allows refreshed analysis of the current version. Routes remain HTTP translators and use the injected service/repository with the existing pure trade and risk functions. No schema, dependency, acceptance criterion or blocking edge changed. The final full suite passes all 329 tests through python3 -m pytest using this clone database on port 55432, including 36 scenario cases. Review sandbox network failures are logged separately. Per the overnight override, docker compose down -v removed this clone container, volume and network, and git clean removed .env; the pre-existing project container was left untouched.
