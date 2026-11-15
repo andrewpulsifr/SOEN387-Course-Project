@@ -341,6 +341,8 @@ def test_helper_accepts_valid_bodies(method, path, status, body):
     ("get", "/groups/{g}/portfolio", 404, {"code": "FORBIDDEN", "message": "x"}),
     # READY scenario without results
     ("get", "/groups/{g}/scenarios/{s}", 200, {**READY_SCENARIO, "current": None}),
+    # non-READY scenario carrying results
+    ("get", "/groups/{g}/scenarios/{s}", 200, {**READY_SCENARIO, "status": "FAILED"}),
     # unknown property
     ("get", "/groups/{g}/portfolio", 200, {**PORTFOLIO, "debug": True}),
 ])

@@ -212,6 +212,8 @@ paths:
           description: >
             Client-generated token, 1 to 128 characters of letters, digits,
             `_` and `-`. Missing or malformed is 400 `INVALID_REQUEST`.
+            The pattern applies to the whole value: a server matches it
+            with a full-string match, so a trailing newline is malformed.
           schema:
             type: string
             pattern: "^[A-Za-z0-9_-]{1,128}$"
@@ -590,6 +592,10 @@ components:
         properties:
           current: { $ref: "#/components/schemas/PortfolioView" }
           proposed: { $ref: "#/components/schemas/PortfolioView" }
+      else:
+        properties:
+          current: { type: "null" }
+          proposed: { type: "null" }
 
     CommitRequest:
       type: object
