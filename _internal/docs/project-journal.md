@@ -1017,3 +1017,10 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Stage:** 6
 - **Title:** Isolation drill: REPEATABLE READ aborts instead of returning 409
 - **Body:** Changing the commit transaction to REPEATABLE READ fails 14 tests: the lock waiter gets 40001 (reported as 503) instead of STALE_PORTFOLIO or PROPOSAL_ALREADY_COMMITTED, and the unsafe control no longer oversells. Recorded as walkthrough drill 3; no code change, READ COMMITTED stays per ADR-0003.
+
+## D-0061 · decision · 2026-11-15 10:59
+
+- **Stage:** 7
+- **Title:** Milestone demo doc and curl fallback
+- **Decision:** Added docs/milestone-demo.md (opening deferral sentence, 5-minute talk outline, demo script from clean start to idempotent replay, likely questions from the ADRs and journal, pre-flight list) and scripts/demo_curl.sh. The curl fallback ran end to end on an isolated Compose project (-p cfverify, ports 8011/5443, removed afterwards); tests/run_races.py takes about 3 seconds. The demo starts the stack without --build so it works with Wi-Fi off.
+- **Reason:** Stage plan section 5, stage 7. The owner's Wi-Fi-off rehearsal and the milestone tag remain.
