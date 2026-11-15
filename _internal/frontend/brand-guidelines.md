@@ -27,8 +27,8 @@ The paper/ink/pine/copper combination below is this project's design choice. The
 | Surface | `#FFFDFA` | Proposal sheet, tables and form surfaces |
 | Ink | `#24271F` | Headings, body text, amounts and chart labels |
 | Muted | `#62665B` | Supporting text and required input boundaries |
-| Pine | `#304B3C` | Primary action, links and the Current volatility bar |
-| Copper | `#A74B30` | Small brand accents and the Proposed volatility bar |
+| Pine | `#304B3C` | Primary action, links and the Current history series |
+| Copper | `#A74B30` | Small brand accents and the Proposed history series |
 | Rule | `#C9C9B9` | Decorative separators and nonessential gridlines |
 
 Pine actions use Surface text. Hover and pressed states may use Ink as the fill, preserving Surface text. Secondary actions use Ink text on Surface with a Muted outline. A visible Pine focus outline, offset by a Surface gap, distinguishes keyboard focus. Keep disabled controls visibly disabled and explain blockers in adjacent text.
@@ -46,7 +46,7 @@ Locally calculated opaque sRGB contrast ratios:
 | Surface / Pine | 9.41:1 |
 | Surface / Copper | 5.60:1 |
 
-These pairs exceed WCAG AA's 4.5:1 normal-text threshold. Rule is only 1.47:1 against Paper and 1.65:1 against Surface, so it is decorative: it must not be the sole input boundary, focus indicator or essential chart mark. Pine and Copper have only 1.68:1 contrast with each other; labels and spatial separation identify chart categories. Color calculations are not a full accessibility audit.
+These pairs exceed WCAG AA's 4.5:1 normal-text threshold. Rule is only 1.47:1 against Paper and 1.65:1 against Surface, so it is decorative: it must not be the sole input boundary, focus indicator or essential chart mark. Pine and Copper have only 1.68:1 contrast with each other; direct labels, distinguishable line patterns and accessible numeric values identify the series. Color calculations are not a full accessibility audit.
 
 Sources: [W3C text contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html), [non-text contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html), [use of color](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html), [relative luminance](https://www.w3.org/TR/WCAG22/#dfn-relative-luminance).
 
@@ -66,23 +66,26 @@ Use generous space between sections and close alignment within tables. Prefer a 
 
 Use exact domain labels from `GLOSSARY.md`. Buttons say what happens: **Create proposal**, **Analyze proposal**, **Analyze again**, **Commit proposal**, **Retry/replay last commit**. Feedback names the observed result: **Proposal saved**, **Scenario ready**, **Portfolio changed**, **Commit outcome unknown**, **Trade committed**. Show backend error codes and request IDs in the details disclosure, with a readable explanation nearby.
 
-## One chart
+## Two aligned historical views
 
-The accepted chart is a horizontal comparison of **Current** and **Proposed** daily volatility, using the selected READY scenario's returned values.
+The accepted comparison replaces the original horizontal bar with **Hypothetical growth of 100** and **Rolling 20-observation daily volatility**, using the selected READY scenario's persisted server-calculated history. The old repeating daily-return preview is also superseded. Full model, fixture and response decisions are in `frontend-design.md`.
 
-- Current is Pine; Proposed is Copper. Separate rows have persistent category names and visible numeric values. Labels use Ink, not the bar color.
-- Use one shared linear axis starting at zero. Its upper bound contains both values. Preserve the true relative lengths, including a zero-length bar for zero volatility.
-- Label the metric **Daily volatility** and the unit **Historical daily decimal**. Keep the table and chart in daily decimals, consistent with the contract; do not annualize, convert the displayed risk figures to percentages or invent a time series.
-- The exact values remain available in the table/audit details. The chart can round displayed labels to eight decimal places, without rounding the underlying bar proportions.
-- Associate the SVG with a title and description; the adjacent HTML table supplies the same information. The values are readable without hovering or distinguishing colors.
-- Historical scenarios retain their own values and versions. Selecting another scenario updates both table and chart. Non-READY states do not display an old chart as the newly selected result.
+- Current is a solid Pine line; Proposed is a dashed Copper line in both views. Use explicit category labels and numeric values, with Ink/Muted text. Meaning must not depend on distinguishing the colors or hovering.
+- Both plots have the same ordered dates and selected scenario provenance. Keep each view's domain stable across series inspection; do not place growth and volatility on a dual axis.
+- Growth starts at index 100. Use a readable index scale containing both complete series; it does not need a zero-origin Y axis. This is a hypothetical fixed-weight, daily-rebalanced historical allocation, not CAD or recorded ledger performance.
+- Rolling volatility starts at zero and uses historical daily-decimal units. Keep it distinct from the full-window mean/volatility in the summary table. Do not annualize or convert displayed risk statistics to percentages.
+- Connect observed points with straight segments. Do not smooth a curve into unsupported intermediate extrema. Keep true values for geometry; round only displayed labels. Index labels may use two places and daily-volatility labels enough precision to distinguish the results, with raw values available in details.
+- The first 19 return observations have no rolling estimate, plus no estimate at the initial index point. Show a gap, not a zero line. A genuinely all-cash allocation has index 100 throughout and rolling volatility zero once its window exists.
+- Provide titles/descriptions and keyboard-readable date/value access with an accessible HTML equivalent. If series toggles, a date inspector or method disclosures are introduced, each is a real control covered by browser tests. The prototype's runtime is not a production dependency requirement.
+- Historical scenarios retain their own values/versions. Selection updates tables and both views together; invalid/non-READY selections must not inherit an old plot. A valid legacy READY result without history shows Historical chart unavailable and keeps its original tables/commit eligibility.
+- Labels explain observed trade-offs. Copper does not mean an improved result; the proposed line may have lower growth or higher volatility.
 
 Sources: [ONS chart labels](https://service-manual.ons.gov.uk/data-visualisation/build-specifications/chart-elements), [ONS axes and gridlines](https://service-manual.ons.gov.uk/data-visualisation/guidance/axes-and-gridlines), [W3C complex-image alternatives](https://www.w3.org/WAI/tutorials/images/complex/).
 
 ## Verification and course alignment
 
-The implementer must inspect the rendered masthead, form states, table, chart and receipt in Chromium. Include zero and nonzero chart values, long errors, stale-scenario labels, keyboard focus and a narrower stacked layout. This visual check adds to the required real-control/API/database behavior checks; a static brand study is not frontend verification.
+The implementer must inspect the rendered masthead, form states, tables, both history views and receipt in Chromium. Include favorable/increased-risk/all-cash comparisons, warm-up gaps, missing legacy history, long errors, stale-scenario labels, keyboard focus and a narrower stacked layout. This adds to the required real-control/API/database behavior checks; prototype screenshots and a static brand study are not application acceptance.
 
 Chapters 2-3: presentation consumes the authoritative response shapes and error catalog; it adapts those responses into readable tables/chart without changing their meaning. Chapter 5: display formatting remains presentation logic, while trade/risk rules and authorization stay in the existing layers. Chapter 7: the reviewed scenario/version stays explicit through approval and stale recovery. Chapter 8: demo persona labels do not grant permission; the backend authorizes every request. Locators and adaptations are registered in `_internal/course/course-references.md` and ADR-0003 through ADR-0006.
 
-The companion `_internal/frontend/brand-study.html` is a static visual specimen using the independent Group 1 BUY 1 B oracle. It has no live API connection or working application controls.
+The companion `_internal/frontend/brand-study.html` is an archived typography/palette specimen using the original Group 1 oracle and superseded bar layout. It has no live API connection or working controls; it is not the accepted history layout or numerical basis of the richer demo.

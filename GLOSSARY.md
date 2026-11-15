@@ -48,3 +48,12 @@ A client-chosen token, unique within a group, that identifies one commit request
 
 **Fixture**:
 A versioned JSON file of fictional securities with 61 aligned dated decimal-string CAD prices, from which scenarios and the final valuation date are derived.
+
+**Historical allocation comparison**:
+A scenario's comparison of current and proposed allocations over the same dated prices using fixed valuation-date weights. It describes hypothetical cost-free daily rebalancing with fractional analytical positions, rather than the recorded whole-share ledger or a forecast.
+
+**Growth index**:
+A scenario allocation's normalized historical value, beginning at 100 and compounding its fixed-weight daily returns; it is not a cash balance in CAD.
+
+**Rolling daily volatility**:
+The sample standard deviation of an allocation's latest 20 historical daily returns, unavailable until 20 observations exist. It differs from the scenario's full-window volatility.
