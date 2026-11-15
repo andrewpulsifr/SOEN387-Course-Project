@@ -13,6 +13,7 @@ from psycopg import sql
 import pytest
 
 from clearfolio.wsgi import build_app
+from contract import validate_response
 
 pytestmark = pytest.mark.dod10
 
@@ -58,7 +59,9 @@ def test_first_start_seeds_the_demo_state(empty_database, monkeypatch):
         assert conn.execute(
             "SELECT group_id, security_id, quantity FROM holdings"
         ).fetchall() == [(1, "A", 1)]
-    assert app.test_client().get("/health/ready").status_code == 200
+    response = app.test_client().get("/health/ready")
+    assert response.status_code == 200
+    validate_response("get", "/health/ready", response.status_code, response.get_json())
 
 
 @pytest.mark.dod7
