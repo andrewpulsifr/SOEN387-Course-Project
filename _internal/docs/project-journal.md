@@ -341,3 +341,28 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Stage:** 4
 - **Title:** Fixed I-0011 and I-0012 in the driver
 - **Body:** Fixed in 7c8f228. run-tickets.sh parks the attempt on interrupted/N (exit 30) when the log shows a usage limit and the run either exited nonzero or made no commit, and adds an interrupted/N note to the /implement prompt when that branch exists. tests/test_run_tickets.py covers pass, both limit cases, plain failure and both prompt cases with stub gh and claude.
+
+## X-0001 · ai-correction · 2026-11-15 00:25
+
+- **Stage:** 4
+- **Ticket:** #2
+- **Produced:** Scenario schema with if READY then results, but no else branch
+- **Fault:** A FAILED, QUEUED or RUNNING scenario could carry current/proposed results and still validate
+- **Fix SHA:** 1b7f80a
+- **Found by:** review-agent
+
+## X-0002 · ai-correction · 2026-11-15 00:25
+
+- **Stage:** 4
+- **Ticket:** #2
+- **Produced:** Idempotency-Key header schema with pattern ^[A-Za-z0-9_-]{1,128}$ and no matching rule
+- **Fault:** jsonschema uses re.search, where $ matches before a trailing newline, so 'abc\n' validates; the pattern text is fixed by D-0031
+- **Fix SHA:** 1b7f80a
+- **Found by:** review-agent
+
+## D-0037 · decision · 2026-11-15 00:25
+
+- **Stage:** 4
+- **Title:** Class alignment #2
+- **Decision:** Matches the pattern: one OpenAPI 3.1 file (contracts/clearfolio-openapi.yaml) with components/schemas and $ref, errors in the contract, and tests/contract.py schema_for(method, path, status) carrying components and validating with Draft202012Validator, as in listing 2.3. Departures: the helper also follows $ref into components/responses; per-status error responses narrow the shared Error code enum with allOf; OpenAPI validity is checked by structural tests plus check_schema rather than openapi-spec-validator.
+- **Reason:** Bearer scheme, 202 + Location, one Error schema with currentVersion only on STALE_PORTFOLIO (accepted design §2, D-0015); key pattern per D-0031; 409 key reuse per ADR-0005; no 405/413/415 per D-0029. openapi-spec-validator pulls in pydantic and ~10 transitive packages, too much for code the owner must explain. The one-off script became a reusable helper; the live sweep is #16.
