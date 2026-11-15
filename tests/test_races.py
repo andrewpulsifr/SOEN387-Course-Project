@@ -23,8 +23,26 @@ def test_production_composition_ignores_unsafe_config_and_environment(monkeypatc
 
 
 @pytest.mark.dod2
-def test_unsafe_control_over_http_preserves_demo_database(capsys):
+def test_unsafe_control_over_http_preserves_demo_database(fresh_db, monkeypatch, capsys):
+    import race_harness
+    from clearfolio.db.seed import seed
+
+    # The usual db-only Compose stack may have no demo tables yet. Use an
+    # independently seeded disposable stand-in so this check cannot be vacuous.
+    seed(fresh_db)
+
+    def demo_url(name):
+        assert name == "clearfolio"
+        return fresh_db
+
+    monkeypatch.setattr(race_harness, "database_url", demo_url)
+    before = race_harness.demo_snapshot()
+    assert len(before["users"]) == 8
+    assert len(before["memberships"]) == 6
+    assert len(before["portfolios"]) == 2
+    assert len(before["holdings"]) == 1
     result = run_unsafe_control()
+    assert race_harness.demo_snapshot() == before
     assert [response[0] for response in result["responses"]] == [201, 201]
     assert result["state"]["cashCents"] == 2000
     assert result["state"]["holdings"] == [("C", 8)]
