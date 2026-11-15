@@ -1,0 +1,23 @@
+"""HTTP translation for proposal drafting and reading."""
+
+from flask import Blueprint, current_app, g, jsonify, request
+
+from clearfolio.routes.auth import authenticated
+from clearfolio.validation import validate_proposal_request
+
+bp = Blueprint("proposals", __name__)
+
+
+@bp.post("/groups/<int:g_id>/proposals")
+@authenticated
+def draft(g_id):
+    body = request.get_json()
+    validate_proposal_request(body)
+    proposal = current_app.extensions["proposal_service"].draft(g_id, g.subject, body)
+    return jsonify(proposal), 201
+
+
+@bp.get("/groups/<int:g_id>/proposals/<int:p_id>")
+@authenticated
+def read(g_id, p_id):
+    return jsonify(current_app.extensions["proposal_service"].read(g_id, p_id, g.subject))

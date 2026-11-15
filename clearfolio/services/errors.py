@@ -7,3 +7,11 @@ class NotFound(Exception):
 
 class ServiceUnavailable(Exception):
     """Storage cannot currently serve a group operation."""
+
+
+class InvalidRequest(Exception):
+    """The request does not conform to the contract's JSON schema."""
+
+
+class InvalidTrade(Exception):
+    """Schema-valid terms do not describe a supported trade."""

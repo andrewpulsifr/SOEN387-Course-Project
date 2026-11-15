@@ -10,12 +10,13 @@ generic message: never a stack trace, exception name or file path.
 from flask import jsonify
 from werkzeug.exceptions import HTTPException
 
-from clearfolio.services.errors import NotFound, ServiceUnavailable
+from clearfolio.services.errors import InvalidRequest, InvalidTrade, NotFound, ServiceUnavailable
 
 # code -> (status, generic message)
 CATALOG = {
     "NOT_READY": (503, "The service is not ready."),
     "INVALID_REQUEST": (400, "The request is invalid."),
+    "INVALID_TRADE": (422, "The trade is invalid."),
     "UNAUTHORIZED": (401, "Authentication is required."),
     "FORBIDDEN": (403, "You are not allowed to do this."),
     "NOT_FOUND": (404, "Not found."),
@@ -48,6 +49,14 @@ def framework_code(status):
 
 
 def register(app):
+    @app.errorhandler(InvalidRequest)
+    def handle_invalid_request(error):
+        return error_response("INVALID_REQUEST")
+
+    @app.errorhandler(InvalidTrade)
+    def handle_invalid_trade(error):
+        return error_response("INVALID_TRADE")
+
     @app.errorhandler(NotFound)
     def handle_not_found(error):
         return error_response("NOT_FOUND")

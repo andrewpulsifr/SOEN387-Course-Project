@@ -617,3 +617,31 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Class alignment #9
 - **Decision:** Matches Chapter 5 section 5.5: clearfolio/risk.py computes each current or proposed view as pure domain code with no Flask or database imports. Valuation-date security and cash weights stay fixed across 60 aligned returns; the mean divides by 60 and sample variance by 59. Full-diff self-review against all six acceptance criteria and AGENTS.md found no defects. The prescribed post-commit external review could not initialize (I-0028), so the authorized self-review fallback was used.
 - **Reason:** Proposal section 9 and docs/risk-fixture-oracle.md are the risk authority because the course has no financial example, as accepted-design section 5 specifies. Literal oracle expectations verify both views within absolute 1e-12; tests also cover weights, constant C, cash-only risk, C independence, documented zero-value ValueError and pure imports. Test-first checks failed before implementation. All 240 tests passed, including eight new risk cases, with this clone isolated on port 55432 after I-0027. Cleanup follows the overnight override: remove local .env and this clone containers and volume; leave the other project untouched.
+
+## I-0029 · issue · 2026-11-15 01:15
+
+- **Stage:** 4
+- **Title:** Compose database port occupied
+- **Body:** docker compose up -d --wait db failed: Bind for 127.0.0.1:5432 failed: port is already allocated. The first proposal regression test reached the existing PostgreSQL using a disposable test database and failed as expected with 404 instead of 201. Use port 55432 for this clone and point the test database URL there; leave the existing port owner untouched.
+- **Ticket:** #10
+
+## I-0030 · issue · 2026-11-15 01:17
+
+- **Stage:** 4
+- **Title:** Docker builder activity directory is read-only in sandbox
+- **Body:** docker compose up -d --build --wait failed before building: failed to update builder last activity time, operation not permitted under the Docker buildx activity directory. Use BUILDX_CONFIG in the writable temporary directory for container verification.
+- **Ticket:** #10
+
+## I-0031 · issue · 2026-11-15 01:18
+
+- **Stage:** 4
+- **Title:** Requested review command cannot initialize
+- **Body:** codex exec review --base 29212c5713b208393babfe6c70acb062f1682131 -m gpt-6.1-sol -c model_reasoning_effort=high exited 1: failed to initialize in-process app-server client: Operation not permitted (os error 1). Per the owner override, perform the acceptance-criterion and AGENTS.md self-review alone.
+- **Ticket:** #10
+
+## I-0032 · issue · 2026-11-15 01:18
+
+- **Stage:** 4
+- **Title:** Git metadata writes restricted by sandbox
+- **Body:** git add and git commit failed before writing: Unable to create .git/index.lock: Operation not permitted. Request tool-level authorization for the explicitly required staging, commit and publish operations in this clone.
+- **Ticket:** #10

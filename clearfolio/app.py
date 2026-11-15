@@ -9,7 +9,10 @@ import os
 from flask import Flask
 
 from clearfolio.auth import TokenAuth
-from clearfolio.routes import errors, health, portfolio, request_log
+from clearfolio.db.proposals import PostgresProposalRepository
+from clearfolio.fixture import load_fixture
+from clearfolio.routes import errors, health, portfolio, proposals, request_log
+from clearfolio.services.proposals import ProposalService
 
 DEFAULT_MAX_CONTENT_LENGTH = 64 * 1024  # bytes; larger bodies get 400
 
@@ -24,9 +27,13 @@ def create_app(config=None):
     )
     app.config.update(config or {})
     app.extensions["token_auth"] = TokenAuth.from_environment()
+    app.extensions["proposal_service"] = ProposalService(
+        PostgresProposalRepository(app.config["DATABASE_URL"]), load_fixture(),
+    )
 
     request_log.register(app)
     errors.register(app)
     app.register_blueprint(health.bp)
     app.register_blueprint(portfolio.bp)
+    app.register_blueprint(proposals.bp)
     return app
