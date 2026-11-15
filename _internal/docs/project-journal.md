@@ -983,3 +983,19 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Stage 5 verification passed
 - **Decision:** All ten definition-of-done checks pass from a clean state (docker compose down -v, then scripts/check_dod.sh) at commit 094d51c: race cases, unsafe oversell, idempotent replay, 401/403/404, live conformance, risk oracle, migrations and restart durability, debug off, layering, clean Compose start.
 - **Reason:** Stage plan section 5, stage 5 requires a journal entry with the check results and the verified commit SHA.
+
+## X-0019 · ai-correction · 2026-11-15 10:40
+
+- **Stage:** 4
+- **Ticket:** #4
+- **Produced:** Layering self-test planted only clearfolio.postgres and clearfolio.data, neither of which exists; the real data layer clearfolio.db was in the forbidden list but never exercised
+- **Fault:** The #4 run skipped /code-review, so the self-test was not checked against the actual package layout
+- **Fix SHA:** 4d0db37
+- **Found by:** review-agent
+
+## D-0059 · decision · 2026-11-15 10:40
+
+- **Stage:** 5
+- **Title:** Post-hoc review of #4
+- **Decision:** Reviewed tests/test_layering.py against #4's criteria: one fix (real clearfolio.db planted cases, mutation-checked). Rejected: importlib.import_module and attribute access via a parent import are not detected; out of scope for an import-statement check and no route does either.
+- **Reason:** #4 closed without its code review running.
