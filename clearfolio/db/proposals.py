@@ -56,6 +56,32 @@ class ProposalSession:
     def portfolio(self, group_id):
         return load_portfolio(self.conn, group_id)
 
+    def claim_key(self, group_id, key, method, path, request_hash):
+        """Unique INSERT waits for an earlier claimant's commit or rollback."""
+        claimed = self.conn.execute(
+            "INSERT INTO idempotency_outcomes "
+            "(group_id, idempotency_key, method, path, request_hash) "
+            "VALUES (%s, %s, %s, %s, %s) "
+            "ON CONFLICT (group_id, idempotency_key) DO NOTHING RETURNING id",
+            (group_id, key, method, path, request_hash),
+        ).fetchone()
+        if claimed is not None:
+            return None
+        # READ COMMITTED takes a fresh snapshot after the blocking INSERT.
+        return self.conn.execute(
+            "SELECT method, path, request_hash, status_code = 409, response_body "
+            "FROM idempotency_outcomes "
+            "WHERE group_id = %s AND idempotency_key = %s",
+            (group_id, key),
+        ).fetchone()
+
+    def save_outcome(self, group_id, key, body, *, conflict=False):
+        self.conn.execute(
+            "UPDATE idempotency_outcomes SET status_code = %s, response_body = %s "
+            "WHERE group_id = %s AND idempotency_key = %s",
+            (409 if conflict else 201, Jsonb(body), group_id, key),
+        )
+
     def record_trade(self, group_id, proposal_id, scenario_id, trade, price, version):
         return self.conn.execute(
             "INSERT INTO ledger_transactions "

@@ -59,7 +59,9 @@ def test_buy_commit_persists_portfolio_proposal_and_one_complete_ledger_row(clie
             "price_cents, amount_cents, portfolio_version FROM ledger_transactions",
         ).fetchall() == [(body["transactionId"], 2, proposal, scenario, "BUY", "C", 8,
                          1000, 8000, 1)]
-        assert conn.execute("SELECT count(*) FROM idempotency_outcomes").fetchone()[0] == 0
+        assert conn.execute("SELECT status_code, response_body FROM idempotency_outcomes").fetchall() == [
+            (201, body),
+        ]
 
 
 @pytest.mark.dod4
@@ -94,6 +96,8 @@ def test_current_role_controls_commit_and_service_also_rejects_members(client, p
     with pytest.raises(Forbidden):
         client.application.extensions["proposal_service"].commit(
             1, proposal, "g1-member", {"scenarioId": scenario, "expectedVersion": 0},
+            key="direct", method="POST", path=f"/groups/1/proposals/{proposal}/commit",
+            raw_body=b"{}",
         )
 
 

@@ -21,10 +21,27 @@ class InvalidTrade(Exception):
     """Schema-valid terms do not describe a supported trade."""
 
 
+CONFLICT_MESSAGES = {
+    "IDEMPOTENCY_KEY_REUSED": "The idempotency key was used for a different request.",
+    "PROPOSAL_ALREADY_COMMITTED": "The proposal is already committed.",
+    "STALE_PORTFOLIO": "The portfolio version has changed.",
+    "SCENARIO_MISMATCH": "The scenario does not belong to this proposal.",
+    "SCENARIO_NOT_READY": "The scenario is not ready.",
+    "STALE_SCENARIO": "The scenario analyzed an older portfolio version.",
+    "INSUFFICIENT_CASH": "The portfolio has insufficient cash.",
+    "INSUFFICIENT_SHARES": "The portfolio has insufficient shares.",
+}
+
+
 class TradeConflict(Exception):
     """An authorized proposal cannot be analyzed or committed in its current state."""
 
-    def __init__(self, code, current_version=None):
+    def __init__(self, code, current_version=None, *, stored_body=None):
         self.code = code
         self.current_version = current_version
+        self.body = stored_body if stored_body is not None else {
+            "code": code, "message": CONFLICT_MESSAGES[code],
+        }
+        if stored_body is None and code == "STALE_PORTFOLIO":
+            self.body["currentVersion"] = current_version
         super().__init__(code)

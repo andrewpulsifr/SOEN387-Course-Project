@@ -775,3 +775,24 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Class alignment #13
 - **Decision:** Matches the inspected Chapter 7 reserve_unsafe load-check-save and race runner patterns: two real HTTP approvers execute READY-at-v0 BUY 8 C proposals on a freshly migrated disposable database. A test-only adapter injected through the composition root waits after service checks and before ledger identifier allocation, then saves stale absolute cash, holdings and version. Full-diff self-review against every acceptance criterion and AGENTS.md confirms two 201s, CAD160 ledger spending, CAD20 displayed cash, eight C at version 1, negative CAD60 ledger-implied cash, explicit bounded barrier failure, production-default adapter isolation, seeded demo-row preservation, standalone command and pytest coverage. The independent gpt-6.1-sol high-effort review found no actionable defects. One self-review test-coverage finding was fixed in fe51a4b and recorded separately.
 - **Reason:** docs/concurrency-evidence.md deliberately adapts seats and worker delays to cash overspending, a deterministic post-read barrier and ledger reconciliation; ADR-0003 keeps the production constraints and later lock/version protocol. Domain checks stay in the existing service and domain layers; routes are unchanged. Protected cases remain outside this ticket. No schema, dependency, acceptance criterion or blocking edge changed. The final host python3 -m pytest run passed all 390 tests using this clone isolated PostgreSQL instance on port 55432. The standalone command reproduced the oversell while real initialized demo rows stayed unchanged. docker compose down -v removed this clone container, volume and network; git clean removed .env. The pre-existing project container was left untouched.
+
+## I-0045 · issue · 2026-11-15 01:49
+
+- **Stage:** 4
+- **Title:** Compose database port occupied
+- **Body:** docker compose up -d --wait db failed: Bind for 127.0.0.1:5432 failed: port is already allocated. Use this clone on local port 55432 and set CLEARFOLIO_TEST_DATABASE_URL for validation; leave the existing listener untouched.
+- **Ticket:** #14
+
+## I-0046 · issue · 2026-11-15 01:54
+
+- **Stage:** 4
+- **Title:** Requested review command unavailable
+- **Body:** The requested codex exec review command exited 1: failed to initialize in-process app-server client: Operation not permitted (os error 1). Following the owner override, use the acceptance-criterion and AGENTS.md self-review alone.
+- **Ticket:** #14
+
+## I-0047 · issue · 2026-11-15 01:54
+
+- **Stage:** 4
+- **Title:** Git metadata requires sandbox authorization
+- **Body:** git add and git commit initially exited 128 because .git/index.lock creation was not permitted by the workspace sandbox. Staging succeeded through the authorized Git metadata permission; continue the ticket in this clone.
+- **Ticket:** #14

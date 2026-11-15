@@ -11,7 +11,8 @@ from flask import jsonify
 from werkzeug.exceptions import HTTPException
 
 from clearfolio.services.errors import (
-    Forbidden, InvalidRequest, InvalidTrade, NotFound, ServiceUnavailable, TradeConflict,
+    CONFLICT_MESSAGES, Forbidden, InvalidRequest, InvalidTrade, NotFound,
+    ServiceUnavailable, TradeConflict,
 )
 
 # code -> (status, generic message)
@@ -24,13 +25,7 @@ CATALOG = {
     "NOT_FOUND": (404, "Not found."),
     "INTERNAL_ERROR": (500, "Internal server error."),
     "SERVICE_UNAVAILABLE": (503, "The service is temporarily unavailable."),
-    "PROPOSAL_ALREADY_COMMITTED": (409, "The proposal is already committed."),
-    "STALE_PORTFOLIO": (409, "The portfolio version has changed."),
-    "SCENARIO_MISMATCH": (409, "The scenario does not belong to this proposal."),
-    "SCENARIO_NOT_READY": (409, "The scenario is not ready."),
-    "STALE_SCENARIO": (409, "The scenario analyzed an older portfolio version."),
-    "INSUFFICIENT_CASH": (409, "The portfolio has insufficient cash."),
-    "INSUFFICIENT_SHARES": (409, "The portfolio has insufficient shares."),
+    **{code: (409, message) for code, message in CONFLICT_MESSAGES.items()},
 }
 
 # Framework status -> catalog code. 405 is a known path with an unsupported
@@ -67,7 +62,7 @@ def register(app):
 
     @app.errorhandler(TradeConflict)
     def handle_trade_conflict(error):
-        return error_response(error.code, error.current_version)
+        return jsonify(error.body), 409
 
     @app.errorhandler(InvalidRequest)
     def handle_invalid_request(error):

@@ -1,5 +1,7 @@
 """Protocol-free proposal use cases through an injected repository (Ch. 5)."""
 
+from hashlib import sha256
+
 from clearfolio import risk
 from clearfolio.db.errors import DatabaseUnavailable
 from clearfolio.domain import InfeasibleTrade, Trade, apply_trade
@@ -101,45 +103,69 @@ class ProposalService:
         except DatabaseUnavailable:
             raise ServiceUnavailable() from None
 
-    def commit(self, group_id, proposal_id, subject, terms):
+    def commit(self, group_id, proposal_id, subject, terms, *, key, method, path, raw_body):
+        conflict = None
         try:
             with self.repository.session() as session:
                 # Recheck current role inside the command's unit of work as well.
                 self._authorize(session, group_id, subject, approver=True)
-                row = session.load(group_id, proposal_id)
-                if row is None:
-                    raise NotFound()
-                proposal = _proposal(row)
-                cash, version, positions = session.portfolio(group_id)
-                # Accepted design section 2, steps 5-8. Locking and key storage
-                # are added by #15 and #14; this command is sequential for now.
-                if proposal["state"] == "COMMITTED":
-                    raise TradeConflict("PROPOSAL_ALREADY_COMMITTED")
-                if terms["expectedVersion"] != version:
-                    raise TradeConflict("STALE_PORTFOLIO", current_version=version)
-                scenario = session.scenario_for_commit(group_id, terms["scenarioId"])
-                if scenario is None or scenario[0] != proposal_id:
-                    raise TradeConflict("SCENARIO_MISMATCH")
-                if scenario[1] != "READY":
-                    raise TradeConflict("SCENARIO_NOT_READY")
-                if scenario[2] != version:
-                    raise TradeConflict("STALE_SCENARIO")
-                trade = Trade(proposal["side"], proposal["securityId"], proposal["quantity"])
+                request_hash = sha256(raw_body).hexdigest()
+                stored = session.claim_key(group_id, key, method, path, request_hash)
+                if stored is not None:
+                    stored_method, stored_path, stored_hash, is_conflict, body = stored
+                    if (stored_method, stored_path, stored_hash) != (method, path, request_hash):
+                        raise TradeConflict("IDEMPOTENCY_KEY_REUSED")
+                    if is_conflict:
+                        raise TradeConflict(body["code"], body.get("currentVersion"),
+                                            stored_body=body)
+                    return body
                 try:
-                    new_cash, new_holdings = apply_trade(cash, dict(positions), trade, self.fixture)
-                except InfeasibleTrade as exc:
-                    raise TradeConflict(exc.outcome.value) from None
-                transaction_id = session.record_trade(
-                    group_id, proposal_id, terms["scenarioId"], trade,
-                    self.fixture.valuation_price_cents(trade.security_id), version + 1,
-                )
-                session.save_commit(group_id, proposal_id, new_cash, new_holdings, version + 1)
-                return {"transactionId": transaction_id, "proposalId": proposal_id,
-                        "portfolioVersion": version + 1, "cashCad": _money(new_cash),
-                        "holdings": [{"securityId": security, "quantity": new_holdings[security]}
-                                     for security in sorted(new_holdings)]}
+                    result = self._commit_trade(session, group_id, proposal_id, terms)
+                except TradeConflict as exc:
+                    # Business failures bind the key; raise only after the unit
+                    # of work commits their outcome. All other failures roll back.
+                    conflict = exc
+                    session.save_outcome(group_id, key, exc.body, conflict=True)
+                else:
+                    session.save_outcome(group_id, key, result)
+            if conflict is not None:
+                raise conflict
+            return result
         except DatabaseUnavailable:
             raise ServiceUnavailable() from None
+
+    def _commit_trade(self, session, group_id, proposal_id, terms):
+        row = session.load(group_id, proposal_id)
+        if row is None:
+            raise NotFound()
+        proposal = _proposal(row)
+        cash, version, positions = session.portfolio(group_id)
+        # Accepted design steps 5-8; portfolio locking belongs to #15.
+        if proposal["state"] == "COMMITTED":
+            raise TradeConflict("PROPOSAL_ALREADY_COMMITTED")
+        if terms["expectedVersion"] != version:
+            raise TradeConflict("STALE_PORTFOLIO", current_version=version)
+        scenario = session.scenario_for_commit(group_id, terms["scenarioId"])
+        if scenario is None or scenario[0] != proposal_id:
+            raise TradeConflict("SCENARIO_MISMATCH")
+        if scenario[1] != "READY":
+            raise TradeConflict("SCENARIO_NOT_READY")
+        if scenario[2] != version:
+            raise TradeConflict("STALE_SCENARIO")
+        trade = Trade(proposal["side"], proposal["securityId"], proposal["quantity"])
+        try:
+            new_cash, new_holdings = apply_trade(cash, dict(positions), trade, self.fixture)
+        except InfeasibleTrade as exc:
+            raise TradeConflict(exc.outcome.value) from None
+        transaction_id = session.record_trade(
+            group_id, proposal_id, terms["scenarioId"], trade,
+            self.fixture.valuation_price_cents(trade.security_id), version + 1,
+        )
+        session.save_commit(group_id, proposal_id, new_cash, new_holdings, version + 1)
+        return {"transactionId": transaction_id, "proposalId": proposal_id,
+                "portfolioVersion": version + 1, "cashCad": _money(new_cash),
+                "holdings": [{"securityId": security, "quantity": new_holdings[security]}
+                             for security in sorted(new_holdings)]}
 
     @staticmethod
     def _authorize(session, group_id, subject, approver=False):

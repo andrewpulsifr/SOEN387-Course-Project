@@ -33,5 +33,7 @@ def commit(g_id, p_id):
     result = service.commit(
         g_id, p_id, g.subject,
         {"scenarioId": int(body["scenarioId"]), "expectedVersion": int(body["expectedVersion"])},
+        key=request.headers["Idempotency-Key"], method=request.method,
+        path=request.path, raw_body=request.get_data(),
     )
     return jsonify(result), 201
