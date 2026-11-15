@@ -610,3 +610,10 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** External review cannot initialize
 - **Body:** The prescribed codex exec review command exited 1: failed to initialize in-process app-server client: Operation not permitted (os error 1). The permitted full-diff self-review fallback will cover every acceptance criterion and AGENTS.md.
 - **Ticket:** #9
+
+## D-0045 · decision · 2026-11-15 01:13
+
+- **Stage:** 4
+- **Title:** Class alignment #9
+- **Decision:** Matches Chapter 5 section 5.5: clearfolio/risk.py computes each current or proposed view as pure domain code with no Flask or database imports. Valuation-date security and cash weights stay fixed across 60 aligned returns; the mean divides by 60 and sample variance by 59. Full-diff self-review against all six acceptance criteria and AGENTS.md found no defects. The prescribed post-commit external review could not initialize (I-0028), so the authorized self-review fallback was used.
+- **Reason:** Proposal section 9 and docs/risk-fixture-oracle.md are the risk authority because the course has no financial example, as accepted-design section 5 specifies. Literal oracle expectations verify both views within absolute 1e-12; tests also cover weights, constant C, cash-only risk, C independence, documented zero-value ValueError and pure imports. Test-first checks failed before implementation. All 240 tests passed, including eight new risk cases, with this clone isolated on port 55432 after I-0027. Cleanup follows the overnight override: remove local .env and this clone containers and volume; leave the other project untouched.
