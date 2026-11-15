@@ -241,3 +241,34 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Spec published as issue #1
 - **Decision:** Published the milestone spec as issue #1 (ready-for-agent) from the accepted design, ADR-0001 to ADR-0006 and D-0005 to D-0027. Owner confirmed test seams: the HTTP seam over the composition-root app and a disposable Compose PostgreSQL database (also run as a live process for races, conformance and restart), plus pure risk/domain function tests; the repository seam only hosts the test-only unsafe adapter. Database-backed tests fail clearly, never skip, when PostgreSQL is unreachable.
 - **Reason:** to-spec synthesizes the grill outcome; a failing pure math test localizes formula faults, and skipping DB tests would let the driver push unverified tickets
+
+## D-0029 · decision · 2026-11-14 23:23
+
+- **Stage:** 3
+- **Title:** Framework HTTP errors mapped into the locked catalog
+- **Decision:** 405 wrong method returns 404 NOT_FOUND; 413 oversized body and 415 wrong content type return 400 INVALID_REQUEST. A catch-all in the skeleton renders every framework error in the envelope, so no status outside the contract is returned.
+- **Reason:** Owner chose to keep the locked error catalog (D-0015) unchanged rather than add 405/413/415 codes; review finding 6.
+
+## D-0030 · decision · 2026-11-14 23:23
+
+- **Stage:** 3
+- **Title:** When SERVICE_UNAVAILABLE (503) fires
+- **Decision:** Commit returns 503 SERVICE_UNAVAILABLE after the third deadlock retry, with the idempotency key left unbound. Any group operation returns 503 SERVICE_UNAVAILABLE when the database is unreachable.
+- **Reason:** The catalog listed 503 SERVICE_UNAVAILABLE with no trigger and retry exhaustion had no defined response; owner accepted review finding 7.
+- **ADR:** docs/adr/0003-portfolio-lock-and-version.md
+
+## D-0031 · decision · 2026-11-14 23:23
+
+- **Stage:** 3
+- **Title:** Idempotency-Key format locked
+- **Decision:** Idempotency-Key is 1-128 characters of [A-Za-z0-9_-], schema pattern ^[A-Za-z0-9_-]{1,128}$; anything else is 400 INVALID_REQUEST.
+- **Reason:** The design never fixed a format and tickets test malformed keys; owner accepted review finding 17.
+- **ADR:** docs/adr/0005-durable-idempotency-outcomes.md
+
+## D-0032 · decision · 2026-11-14 23:23
+
+- **Stage:** 3
+- **Title:** Stage 3 ticket order departs from the build order
+- **Decision:** 21 finer tickets. Scenario precedes commit, idempotency precedes the row lock, and pure fixture, trade and risk work is split out; the layering test moves to right after the skeleton. Spec #1 lost ready-for-agent so the driver cannot claim it.
+- **Reason:** Commit's check order and all race cases need a READY scenario; race case 3 needs the concurrent key claim before the lock tickets; owner asked for smaller reviewable tickets and chose an early layering guard (review findings 20 and 21).
+
