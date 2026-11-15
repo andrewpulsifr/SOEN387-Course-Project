@@ -710,3 +710,17 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Sandbox blocked Git index and review runtime
 - **Body:** git add and git commit could not create .git/index.lock (Operation not permitted); the prescribed codex exec review could not initialize its in-process app-server client (Operation not permitted). Request the filesystem access needed for the authorized commit and independent review. The full suite passed 384 tests on this clone database at port 55432.
 - **Ticket:** #12
+
+## I-0039 · issue · 2026-11-15 01:37
+
+- **Stage:** 4
+- **Title:** Independent review sandbox could not run database tests
+- **Body:** The prescribed review process started after the implementation commit but its python3 -m pytest run reported 5 failed, 241 passed and 138 errors because PostgreSQL at 127.0.0.1:5432 was unreachable in its sandbox; its environment lacked the host test database override. The host full suite already passed 384 tests with CLEARFOLIO_TEST_DATABASE_URL pointing to this clone at port 55432. Retain the static independent review and use host validation as the test evidence.
+- **Ticket:** #12
+
+## D-0048 · decision · 2026-11-15 01:38
+
+- **Stage:** 4
+- **Title:** Class alignment #12
+- **Decision:** Matches EncoreService.reserve orchestration and Assignment 2 unit_of_work: current membership and approver authorization in the service, pure domain feasibility, and ledger, cash, holdings, proposal state and version written atomically. Explicit READ COMMITTED is set before command queries. Full-diff self-review against every ticket acceptance criterion and AGENTS.md confirms the BUY 8 C result, unchanged draft terms/version, complete ledger row, 401/403/404 precedence, key/schema validation, all seven ordered 409 outcomes, older READY scenario acceptance, refresh and reapproval, committed-proposal analysis rejection, and rollback after all writes. The prescribed gpt-6.1-sol high-effort independent review completed with no actionable defects; self-review also found none.
+- **Reason:** ADR-0004 deliberately uses current database roles; accepted design section 2 supplies check order; ADR-0006 permits refreshed analysis and any qualifying READY scenario. Key storage, row locks and race safety remain deferred to #14 and #15 as required. No schema, dependency, acceptance criterion, blocking edge or unrelated label changed. The host python3 -m pytest run passed all 384 tests, including 55 new commit cases, using this clone database on port 55432; review sandbox test limitations are logged separately. Per the overnight override, docker compose down -v removed this clone container, volume and network, and git clean removed .env before commits. The pre-existing project container was left untouched.
