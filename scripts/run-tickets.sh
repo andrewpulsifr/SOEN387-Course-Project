@@ -105,6 +105,12 @@ if [ "$MODE" = retry ]; then
 
 This is a retry. The earlier attempt is on branch failed/$N and its failing output is in a comment on issue #$N. Read both before starting."
 fi
+# Work parked by a usage limit or tool error: point the new run at it.
+if git rev-parse --verify --quiet "refs/heads/interrupted/$N" >/dev/null; then
+  PROMPT="$PROMPT
+
+An earlier attempt stopped on a usage limit or tool error. Its work is on branch interrupted/$N (see git diff main...interrupted/$N). Read it before starting and reuse what is sound."
+fi
 
 mkdir -p "$LOG_DIR"
 LOG="$LOG_DIR/$N.log"
@@ -129,7 +135,9 @@ release_claim() {
 }
 
 # Usage limit or tool error: stop the queue, keep the work, free the ticket.
-if [ "$CLAUDE_RC" -ne 0 ] && grep -qiE 'usage limit|rate limit|limit reached|out of (extra )?usage|credit balance' "$LOG"; then
+# A limit can end the run with status 0, so a run that made no commit counts too.
+if grep -qiE 'usage limit|rate limit|limit reached|out of (extra )?usage|credit balance' "$LOG" \
+   && { [ "$CLAUDE_RC" -ne 0 ] || [ "$(git rev-parse HEAD)" = "$START_SHA" ]; }; then
   park_attempt "interrupted/$N"; release_claim
   die "usage limit hit on #$N (work kept on interrupted/$N)"
 fi
