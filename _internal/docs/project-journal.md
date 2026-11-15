@@ -47,3 +47,190 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Stage 1 Drive ingestion complete
 - **Decision:** Ingested the four milestone PDFs into the SOEN387 Drive collection: three added to 00-course-admin/project with receipts, the (4) outline linked as an exact existing copy; catalog.md gained a dated intake section
 - **Reason:** Owner approved the Drive writes. Each write went plan, fresh Opus review, prewrite, create, readback, receipt. The project route needed a reviewed register-route first because config had no verified record for it. create_file could not read the runtime staging path, so byte-identical copies (hash checked) in the scratchpad were uploaded. catalog.md was appended through the Drive for desktop mirror because the connector cannot edit file content; the original bytes were verified unchanged and Drive keeps the prior revisions.
+
+## D-0005 · decision · 2026-11-14 19:07
+
+- **Stage:** 2
+- **Title:** Record the locked Flask stack
+- **Decision:** Recorded the existing Flask, PostgreSQL and Docker Compose choice in ADR-0001; the stack remains closed in the grill.
+- **Reason:** Stage plan section 3 selects the understood Assignment 2 structure over the proposal FastAPI choice.
+- **ADR:** docs/adr/0001-flask-stack.md
+
+## D-0006 · decision · 2026-11-14 19:07
+
+- **Stage:** 2
+- **Title:** Record the locked scenario implementation
+- **Decision:** Recorded synchronous fixture analysis behind the unchanged 202 status-resource contract in ADR-0002; recorded established domain terms in GLOSSARY.md.
+- **Reason:** Stage plan section 3 defers the worker, outbox and separate provider while preserving the published interaction.
+- **ADR:** docs/adr/0002-synchronous-scenario-analysis.md
+
+## I-0004 · issue · 2026-11-14 19:07
+
+- **Stage:** 2
+- **Title:** Course source checks refine the grill inputs
+- **Body:** Inspected the cited notes and reference code. Chapter 3 teaches stored success and error replay plus stated retention; request identity and stored-failure policy remain open. Assignment 2 REPEATABLE_READ applies to snapshot reads, not its command unit of work. Chapter 7 reference idempotency is outside the command transaction; the Assignment 2 atomic pattern is needed for the same-key race. Updated docs/course-references.md with those distinctions. Proposal section 9 already fixes mean divisor 60 and variance/covariance divisor 59.
+
+## D-0007 · decision · 2026-11-14 19:33
+
+- **Stage:** 2
+- **Title:** Round 1: layer boundaries and module layout
+- **Decision:** Accepted clearfolio app composition root, routes, services, pure domain and risk modules, repository seam, PostgreSQL adapter, auth and validation. Services return protocol-free outcomes; routes translate HTTP. An AST check covers forbidden database imports including aliases and relative imports.
+- **Reason:** Owner accepted Q1; this adapts Assignment 2 to Chapter 5 protocol-free services and the locked three-layer rule.
+
+## D-0008 · decision · 2026-11-14 19:33
+
+- **Stage:** 2
+- **Title:** Round 1: portfolio lock and version semantics
+- **Decision:** Accepted READ COMMITTED commit transactions, row locking plus expected-version validation, atomic state and idempotency writes, and whole-transaction retries at most three times for recognized serialization/deadlock aborts.
+- **Reason:** Owner accepted Q3; the lock protects the commit transaction and the version protects approval across requests.
+- **ADR:** docs/adr/0003-portfolio-lock-and-version.md
+
+## D-0009 · decision · 2026-11-14 19:33
+
+- **Stage:** 2
+- **Title:** Round 1: token identity and database authorization
+- **Decision:** Accepted HS256 with a random environment secret of at least 32 bytes, required sub/iss/aud/iat/exp, one-hour CLI tokens, and current database membership/role checks on protected operations and replay.
+- **Reason:** Owner accepted Q2; one service shares minting and verification authority while authorization reflects current group membership.
+- **ADR:** docs/adr/0004-token-identity-and-database-authorization.md
+
+## D-0010 · decision · 2026-11-14 19:33
+
+- **Stage:** 2
+- **Title:** Round 1: exact request identity and durable replay
+- **Decision:** Accepted group-scoped keys identifying method, proposal path and raw body bytes, excluding token bytes. Store authorized business successes/failures atomically; exclude malformed, authentication, authorization, hidden-resource and infrastructure failures. Reauthorize replay for any current group approver; retain keys for database lifetime; repaired requests use new keys.
+- **Reason:** Owner accepted Q5; replay freezes the original status/body and key reuse with a different request returns 409.
+- **ADR:** docs/adr/0005-durable-idempotency-outcomes.md
+
+## D-0011 · decision · 2026-11-14 19:33
+
+- **Stage:** 2
+- **Title:** Round 1: deterministic unprotected oversell
+- **Decision:** Accepted a test-only harness running the real HTTP service with an unsafe persistence adapter and isolated database. A post-read barrier lets two CAD80 commits read CAD100 before stale writes; two ledger debits total CAD160 while displayed cash is CAD20. Nonnegative database constraints remain.
+- **Reason:** Owner accepted Q4; ledger reconciliation exposes the lost update deterministically even when nonnegative checks pass.
+
+## D-0012 · decision · 2026-11-14 19:33
+
+- **Stage:** 2
+- **Title:** Round 1: fixtures and arithmetic
+- **Decision:** Accepted positive whole shares, integer-cent ledger arithmetic, versioned JSON fixtures with explicit dates and decimal-string CAD prices, final aligned fixture date for valuation and execution, and independently derived rational expected values for owner review. Mean divisor60 and variance/covariance divisor59 follow the proposal.
+- **Reason:** Owner accepted Q6; exact money arithmetic and shared valuation prices keep scenario and commit consistent.
+
+## D-0013 · decision · 2026-11-14 19:33
+
+- **Stage:** 2
+- **Title:** Round 1: milestone health endpoints
+- **Decision:** Accepted /health/live for process liveness and /health/ready for database access plus completed migrations, returning 503 until ready; database checks go through services.
+- **Reason:** Owner accepted Q7; this retains the proposal health promise and follows the inspected Chapter 11 reference code.
+
+## I-0005 · issue · 2026-11-14 19:33
+
+- **Stage:** 2
+- **Title:** Correct the 202 course attribution
+- **Body:** Direct inspection of Chapter 2 and Chapter 3 notes and the reference listings found no standalone 202/Location/status-resource teaching or example. Chapter 3 section3.5 discusses stateful operations and workflows. The proposal PDF p3 section6 supplies the 202/status-URL requirement. Corrected docs/course-references.md and ADR-0002; header and body details remain a contract completion.
+
+## D-0014 · decision · 2026-11-14 19:37
+
+- **Stage:** 2
+- **Title:** Independent risk oracle derived
+- **Decision:** Recorded docs/risk-fixture-oracle.md using 61 alternating A/B prices, exact rational 60-return means and sample covariance, and current/proposed portfolio mean and volatility. Recomputed the derivation independently with Fraction and 50-digit Decimal arithmetic without importing production code.
+- **Reason:** Implements the independent expected-value derivation accepted in Q6; the owner reviews the derivation during the walkthrough.
+
+## D-0015 · decision · 2026-11-14 19:57
+
+- **Stage:** 2
+- **Title:** Round 2: error catalog and commit precedence
+- **Decision:** Accepted one error envelope with code/message and currentVersion only for version conflicts. Codes: 400 INVALID_REQUEST; 401 UNAUTHORIZED; 403 FORBIDDEN; 404 NOT_FOUND; 409 PROPOSAL_ALREADY_COMMITTED, STALE_PORTFOLIO, SCENARIO_MISMATCH, SCENARIO_NOT_READY, STALE_SCENARIO, INSUFFICIENT_CASH, INSUFFICIENT_SHARES, IDEMPOTENCY_KEY_REUSED; 422 INVALID_TRADE; 500 INTERNAL_ERROR; 503 NOT_READY or SERVICE_UNAVAILABLE. Authenticate/authorize, validate, claim/replay key, lock portfolio, reload/check proposal resolved state, check expected version, scenario relationship/state/version, then cash/shares and atomic writes. Roll back a fresh key placeholder for excluded failures.
+- **Reason:** Owner approved Q8. Stable codes identify recovery; replay precedes mutable business-state checks and committed-before-stale precedence distinguishes the race cases.
+
+## D-0016 · decision · 2026-11-14 19:57
+
+- **Stage:** 2
+- **Title:** Round 2: scenario lifecycle and GitHub freshness comparison
+- **Decision:** Accepted preserved proposal trade terms/draft version, multiple READY scenarios with preserved inputs/results, any linked current-version READY scenario eligible, deterministic latest summary and historical reads, read-only REPEATABLE READ input snapshots with calculation after release, and 202 scenarioId/statusUrl plus matching Location and first-poll READY. Drafts reserve no resources; infeasible analysis returns 409 and committed proposals reject new analysis. GitHub review supports explicit fresh scenario/review/new-key commit rather than automatic acceptance or a queue.
+- **Reason:** Owner approved Q9 with a requested GitHub comparison. Official docs distinguish behind/conflicting, configurable freshness/review checks and queue validation. Global cash/weights make fresh portfolio review appropriate; existing six operations suffice.
+- **ADR:** docs/adr/0006-refresh-analysis-and-approval.md
+
+## D-0017 · decision · 2026-11-14 19:57
+
+- **Stage:** 2
+- **Title:** Round 2: two migrations and non-destructive startup seed
+- **Decision:** Accepted migration1 users(subject), groups, member/approver memberships, portfolios, holdings, proposals and ledger transactions; migration2 scenarios, durable idempotency outcomes and scenario foreign keys. Keep nonnegative balances, positive quantities, group-consistent relationships, unique memberships/holdings and group/key uniqueness. Apply both migrations under the migration protocol before atomic first-start seeding or serving. Eight subjects represent member, two approvers and outsider per group; outsiders have no membership. Preserve existing state on restart; fail clearly on unexpected partial initialization.
+- **Reason:** Owner accepted Q10 except the one-transaction-per-proposal schema restriction. Users close the proposal migration-list omission and startup adapts Assignment 2 without destructive reseeding.
+
+## D-0018 · decision · 2026-11-14 19:57
+
+- **Stage:** 2
+- **Title:** Round 2: allow future proposal-to-many transaction association
+- **Decision:** Each ledger transaction has its own primary key and a non-unique group-consistent proposal foreign key; do not add UNIQUE(proposal_id). The milestone service still resolves a proposal once: acquire the portfolio lock, reload DRAFT state, create one ledger transaction and mark COMMITTED atomically. Distinct-key later commits return 409 and same-key requests replay. Future multiple-transaction execution semantics are deferred.
+- **Reason:** Owner explicitly loosened Q10 cardinality for future support while requesting a minimum current model. Chapter6 section6.5 p11 and the reference reservation-to-event FK demonstrate the mapping. This deliberately adapts proposal p3 section5 and relies on the guarded service path for the current one-execution invariant.
+
+## D-0019 · decision · 2026-11-14 19:57
+
+- **Stage:** 2
+- **Title:** Round 2: simple historical risk comparison
+- **Decision:** Accepted Q11 recommendation under the simplicity condition. Risk is daily historical portfolio volatility; diversification is expressed through holdings/weights and current/proposed volatility, with no additional score. Calculate 60 fixed-weight portfolio returns, their mean and sample standard deviation; this is algebraically identical to w-prime Sigma w and uses no CAPM or fitted factors. Record finite daily-decimal verification against the independent oracle with absolute tolerance 1e-12.
+- **Reason:** The proposal section9 defines a fixed-weight historical comparison. Direct weighted-return arithmetic satisfies the accepted condition and the published formula without adding a financial model.
+
+## D-0020 · decision · 2026-11-14 20:05
+
+- **Stage:** 2
+- **Title:** Round 3: exact concurrency cases accepted
+- **Decision:** Owner accepted Q12. Each protected case uses fresh disposable state with CAD100 cash, no shares, version0, and BUY8 C at CAD10 with READY version0 scenarios. Two proposals/different keys yield one201 and one409 STALE_PORTFOLIO currentVersion1; one proposal/two keys yields one201 and one409 PROPOSAL_ALREADY_COMMITTED; same group/path/raw body/key yields two identical stored201 results. Each ends cash20, C8, version1, one ledger transaction; durable key outcomes are2,2,1. The unsafe two-proposal control accepts both trades and records160 spending while stale writes leave cash20. Recorded full evidence design in docs/concurrency-evidence.md and updated the brief and oracle.
+- **Reason:** Completes the remaining section6 open decision without reopening locked scope; winner identity is nondeterministic but response sets and durable invariants are fixed.
+
+## D-0021 · decision · 2026-11-14 20:06
+
+- **Stage:** 2
+- **Title:** Grill design frontier exhausted
+- **Decision:** All ten open-design topics in stage-plan section6 now have accepted answers across Q1-Q12, including the explicit future one-to-many schema adaptation. Saved six ADRs, GLOSSARY.md, the milestone brief, concurrency evidence and independent risk oracle; updated course locators against the original notes. Final shared-understanding confirmation remains the handoff checkpoint before the owner invokes /to-spec in this chat.
+- **Reason:** The grill has no remaining independent design question. The next owner-invoked skill synthesizes the accepted design and proposes its test seams; this journal entry does not start the spec or implementation.
+
+## D-0022 · decision · 2026-11-14 20:14
+
+- **Stage:** 2
+- **Title:** Retain proposal transaction uniqueness until future expansion
+- **Decision:** Supersedes D-0018 and the non-unique-schema portion of D-0021: retain UNIQUE(proposal_id) on ledger transactions for the milestone, alongside independent transaction IDs, group-consistent relationships, the portfolio lock and post-lock proposal state check. Add an explicit note that a future migration will remove proposal uniqueness when multiple transactions per proposal are supported. Updated the glossary, brief, concurrency evidence, course references and ADR-0003.
+- **Reason:** Owner clarified: keep uniqueness now and defer its removal for future multiple-transaction support. The accepted race outcomes and idempotency-key uniqueness remain in force.
+- **ADR:** docs/adr/0003-portfolio-lock-and-version.md
+
+## I-0006 · issue · 2026-11-14 22:30
+
+- **Stage:** 2
+- **Title:** Stage 2 grill ran in Codex
+- **Body:** The stage plan assigns the Stage 2 grill to Claude on Opus with Codex as fallback only; the grill ran in Codex. A gap review in Claude then closed the undecided items and wrote docs/accepted-design.md.
+
+## D-0023 · decision · 2026-11-14 22:30
+
+- **Stage:** 2
+- **Title:** Gap review B1: seeded group state
+- **Decision:** Group 1 starts with one A and CAD100 at version 0, matching docs/risk-fixture-oracle.md; group 2 starts with CAD100 and no shares.
+- **Reason:** Owner accepted B1; the demo scenario reproduces the oracle.
+
+## D-0024 · decision · 2026-11-14 22:30
+
+- **Stage:** 2
+- **Title:** Gap review B2: where protected races run
+- **Decision:** The three protected race cases run in the same test-only harness as the unsafe control, starting the real HTTP service against a disposable database in the Compose PostgreSQL instance and re-creating state per case; the demo database is never touched.
+- **Reason:** Owner accepted B2; each case needs fresh CAD100 / version 0 state.
+
+## D-0025 · decision · 2026-11-14 22:30
+
+- **Stage:** 2
+- **Title:** Gap review B3: minimal structured logs
+- **Decision:** Build one JSON log line per request with a request id echoed in a response header; never log tokens.
+- **Reason:** Owner accepted B3; covers the outline's structured-log item at minimal scope.
+
+## D-0026 · decision · 2026-11-14 22:30
+
+- **Stage:** 2
+- **Title:** Gap review B4: narrow retry to deadlock
+- **Decision:** Retry the commit transaction at most three times for deadlock (SQLSTATE 40P01) only; serialization failures cannot occur under READ COMMITTED.
+- **Reason:** Owner accepted B4; every code path is explainable.
+- **ADR:** docs/adr/0003-portfolio-lock-and-version.md
+
+## D-0027 · decision · 2026-11-14 22:30
+
+- **Stage:** 2
+- **Title:** Gap review B5-B9: error and edge-case rules
+- **Decision:** B5 missing or malformed Idempotency-Key is 400 INVALID_REQUEST, nothing stored. B6 400 for schema failures, 422 INVALID_TRADE for schema-valid untradable requests. B7 scenario creation returns 409 INSUFFICIENT_CASH/INSUFFICIENT_SHARES or PROPOSAL_ALREADY_COMMITTED. B8 valid token with unknown sub gets 404 NOT_FOUND on group resources. B9 zero-value portfolio scenario is unreachable because feasibility runs before calculation; a test asserts the ordering.
+- **Reason:** Owner accepted B5 to B9; recorded in docs/accepted-design.md sections 2 and 3.
