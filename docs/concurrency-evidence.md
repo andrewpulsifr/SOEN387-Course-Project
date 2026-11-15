@@ -1,6 +1,6 @@
 # Accepted concurrency evidence
 
-These are the race cases accepted in grill Q12 and required by `_internal/docs/stage-plan.md` section 4. The unsafe control is executable with `python3 tests/run_races.py` and under pytest (`tests/test_races.py`, `dod2`). The protected cases remain specifications for later tickets.
+These are the race cases accepted in grill Q12 and required by `_internal/docs/stage-plan.md` section 4. All four cases are executable with `python3 tests/run_races.py` and under pytest (`tests/test_races.py`, protected `dod1`, unsafe `dod2`). The command prints every response and final state and exits nonzero if any expectation fails. Protected cases use the production PostgreSQL adapter; only the unsafe control injects a test adapter.
 
 ## Course basis and adaptation
 
@@ -25,6 +25,8 @@ The two callers are the group's two current approvers. Winner identity is nondet
 Every protected case ends with CAD20 cash, eight C, portfolio version 1 and exactly one ledger transaction. In the first case only the winning proposal is COMMITTED; the other remains DRAFT. In the other cases the single proposal is COMMITTED. Balance and holdings changes must agree with the ledger, not merely remain nonnegative.
 
 Keep `UNIQUE(proposal_id)` as a database backstop for one ledger transaction per proposal during the milestone. The service must also acquire the portfolio lock and then reload/check proposal state before execution. A future migration will remove this uniqueness constraint when multiple transactions per proposal are supported. For same-key retries, resolve the existing outcome before mutable proposal/version checks, after current authorization.
+
+`tests/test_commit_concurrency.py` also holds one commit at its first trade write and observes the second waiting on PostgreSQL's `FOR UPDATE`, then checks its post-lock decision. Injected SQLSTATE 40P01 aborts after all command writes prove whole-transaction retry, rollback and the three-attempt limit. Exhaustion returns 503 with the key unbound; the same key then succeeds. SQLSTATE 40001, connection errors and constraint errors are not retried. Commit transactions explicitly use READ COMMITTED (ADR-0003; D-0026 and D-0030).
 
 ## Unsafe demonstration
 

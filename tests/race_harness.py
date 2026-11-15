@@ -1,6 +1,9 @@
-"""Isolated HTTP unsafe control with durable ledger reconciliation."""
+"""Isolated HTTP protected races and unsafe control with ledger reconciliation."""
 
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
+import json
+from threading import Barrier
 
 import psycopg
 from psycopg import sql
@@ -17,10 +20,10 @@ def require(condition, message):
         raise AssertionError(message)
 
 
-def prepare_case(url):
-    """Two independent READY-at-v0 proposals, created through real routes."""
+def prepare_case(url, count=2):
+    """Independent READY-at-v0 proposals, created through real routes."""
     cases = []
-    for _ in range(2):
+    for _ in range(count):
         status, proposal = request_json(url, "/groups/2/proposals", "g2-member",
                                        {"side": "BUY", "securityId": "C", "quantity": 8})
         require(status == 201, f"Draft failed: HTTP {status} {proposal}")
@@ -54,9 +57,99 @@ def read_state(conninfo):
         proposals = conn.execute(
             "SELECT id, state FROM proposals WHERE group_id = 2 ORDER BY id",
         ).fetchall()
+        outcomes = conn.execute(
+            "SELECT idempotency_key, status_code, response_body FROM idempotency_outcomes "
+            "WHERE group_id = 2 ORDER BY idempotency_key",
+        ).fetchall()
     implied = 10000 + sum(row[7] if row[3] == "SELL" else -row[7] for row in ledger)
+    implied_holdings = Counter()
+    for row in ledger:
+        implied_holdings[row[4]] += row[5] if row[3] == "BUY" else -row[5]
     return {"cashCents": cash, "version": version, "holdings": holdings,
-            "ledger": ledger, "ledgerImpliedCashCents": implied, "proposals": proposals}
+            "ledger": ledger, "ledgerImpliedCashCents": implied, "proposals": proposals,
+            "ledgerImpliedHoldings": sorted((s, q) for s, q in implied_holdings.items() if q),
+            "keyOutcomes": outcomes}
+
+
+def run_protected_case(number):
+    require(number in (1, 2, 3), f"Unknown protected case: {number}")
+    before = demo_snapshot()
+    print(f"Protected case {number}", flush=True)
+    try:
+        with disposable_database() as conninfo:
+            migrate(conninfo)
+            seed(conninfo)
+            with live_server(conninfo) as url:
+                cases = prepare_case(url, count=2 if number == 1 else 1)
+                initial = read_state(conninfo)
+                require(initial["cashCents"] == 10000 and initial["holdings"] == []
+                        and initial["version"] == 0 and initial["ledger"] == []
+                        and initial["keyOutcomes"] == [], f"Unexpected initial state: {initial}")
+                requests = cases if number == 1 else [cases[0], cases[0]]
+                keys = ["shared", "shared"] if number == 3 else ["race-1", "race-2"]
+                # Encode once per proposal: cases 2 and 3 send identical raw bytes.
+                bodies = {case["proposal"]: json.dumps(case["body"]).encode() for case in cases}
+                barrier = Barrier(2, timeout=5)
+
+                def send(index):
+                    case = requests[index]
+                    barrier.wait()
+                    return request_json(url, case["path"], f"g2-approver{index + 1}",
+                                        bodies[case["proposal"]], keys[index])
+
+                with ThreadPoolExecutor(max_workers=2) as pool:
+                    futures = [pool.submit(send, index) for index in range(2)]
+                    responses = [future.result(timeout=15) for future in futures]
+                for index, (status, body) in enumerate(responses, 1):
+                    print(f"Approver {index}: HTTP {status} {body}", flush=True)
+                state = read_state(conninfo)
+                print(f"Final state: {state}", flush=True)
+                require(sorted(status for status, _ in responses)
+                        == ([201, 201] if number == 3 else [201, 409]),
+                        f"Unexpected protected responses: {responses}")
+                for status, body in responses:
+                    validate_response("post", "/groups/{g}/proposals/{p}/commit", status, body)
+                    if status == 409:
+                        code = "STALE_PORTFOLIO" if number == 1 else "PROPOSAL_ALREADY_COMMITTED"
+                        require(body["code"] == code, f"Expected {code}: {body}")
+                        if number == 1:
+                            require(body.get("currentVersion") == 1, f"Wrong current version: {body}")
+                if number == 3:
+                    require(responses[0] == responses[1], "Same-key responses differ")
+                require(state["cashCents"] == state["ledgerImpliedCashCents"] == 2000
+                        and state["holdings"] == state["ledgerImpliedHoldings"] == [("C", 8)]
+                        and state["version"] == 1 and len(state["ledger"]) == 1,
+                        f"Portfolio and ledger do not reconcile: {state}")
+                ledger = state["ledger"][0]
+                require(ledger[3:] == ("BUY", "C", 8, 1000, 8000, 1),
+                        f"Wrong ledger trade: {ledger}")
+                for case, (status, body) in zip(requests, responses):
+                    if status == 201:
+                        require((ledger[1], ledger[2]) == (case["proposal"], case["scenario"])
+                                and body == {"transactionId": ledger[0],
+                                             "proposalId": case["proposal"], "portfolioVersion": 1,
+                                             "cashCad": "20.00",
+                                             "holdings": [{"securityId": "C", "quantity": 8}]},
+                                f"Success does not match the ledger: {body}")
+                require(state["proposals"] == [
+                    (case["proposal"], "COMMITTED" if case["proposal"] == ledger[1] else "DRAFT")
+                    for case in cases
+                ], f"Wrong proposal states: {state['proposals']}")
+                require(len(state["keyOutcomes"]) == (1 if number == 3 else 2)
+                        and {key: (status, body) for key, status, body in state["keyOutcomes"]}
+                        == dict(zip(keys, responses)), "Stored key outcomes do not match responses")
+                status, displayed = request_json(url, "/groups/2/portfolio", "g2-member")
+                print(f"Portfolio: HTTP {status} {displayed}", flush=True)
+                require(status == 200 and displayed == {
+                    "groupId": 2, "cashCad": "20.00", "version": 1,
+                    "holdings": [{"securityId": "C", "quantity": 8}],
+                }, f"Unexpected displayed portfolio: HTTP {status} {displayed}")
+                print(f"Protected case {number} passed", flush=True)
+                return {"responses": responses, "state": state}
+    finally:
+        require(demo_snapshot() == before, "Demo database changed during the harness run")
+        print("Demo seed rows unchanged" + (" (demo not initialized)" if not before else ""),
+              flush=True)
 
 
 def demo_snapshot():

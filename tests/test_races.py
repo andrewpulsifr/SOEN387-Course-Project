@@ -92,12 +92,33 @@ def test_live_launcher_also_uses_production_adapter(fresh_db):
 
 
 @pytest.mark.dod2
+@pytest.mark.dod1
 def test_documented_race_command():
     result = subprocess.run([sys.executable, "tests/run_races.py"], text=True,
                             capture_output=True, timeout=40)
     assert result.returncode == 0, result.stdout + result.stderr
     assert "Unsafe control reproduced" in result.stdout
     assert "Demo seed rows unchanged" in result.stdout
+    for number in (1, 2, 3):
+        assert f"Protected case {number} passed" in result.stdout
+
+
+@pytest.mark.dod1
+@pytest.mark.parametrize("number", [1, 2, 3])
+def test_protected_race_over_http(number, capsys):
+    from race_harness import run_protected_case
+
+    result = run_protected_case(number)
+    state = result["state"]
+    assert state["cashCents"] == state["ledgerImpliedCashCents"] == 2000
+    assert state["holdings"] == state["ledgerImpliedHoldings"] == [("C", 8)]
+    assert state["version"] == 1
+    assert len(state["ledger"]) == 1
+    assert len(state["keyOutcomes"]) == (1 if number == 3 else 2)
+    output = capsys.readouterr().out
+    assert f"Protected case {number} passed" in output
+    assert "Approver 1: HTTP" in output and "Approver 2: HTTP" in output
+    assert "Final state:" in output and "Demo seed rows unchanged" in output
 
 
 def test_race_command_exits_nonzero_when_an_expectation_fails(monkeypatch, capsys):
@@ -110,3 +131,16 @@ def test_race_command_exits_nonzero_when_an_expectation_fails(monkeypatch, capsy
     monkeypatch.setattr(race_harness, "run_unsafe_control", failed_control)
     assert main() == 1
     assert "Race harness FAILED: Lost update was not reproduced" in capsys.readouterr().err
+
+
+def test_race_command_exits_nonzero_when_a_protected_case_fails(monkeypatch, capsys):
+    import race_harness
+    from run_races import main
+
+    def failed_case(number):
+        raise AssertionError(f"Protected case {number} failed")
+
+    monkeypatch.setattr(race_harness, "run_unsafe_control", lambda: None)
+    monkeypatch.setattr(race_harness, "run_protected_case", failed_case)
+    assert main() == 1
+    assert "Race harness FAILED: Protected case 1 failed" in capsys.readouterr().err

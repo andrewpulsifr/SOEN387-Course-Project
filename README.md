@@ -104,7 +104,7 @@ from the API's container database URL). Tests that prove a definition-of-done
 item carry a marker `dod1` to `dod10`, so one item can be run alone, for example
 `python3 -m pytest -m dod8`. Markers are strict: an unregistered marker is an error.
 
-## Reproduce the unsafe oversell
+## Reproduce the concurrency cases
 
 With the Compose database running and host dependencies installed, run:
 
@@ -112,9 +112,10 @@ With the Compose database running and host dependencies installed, run:
 python3 tests/run_races.py
 ```
 
-This Chapter 7 lost-update control starts the real Flask routes in a separate,
-threaded HTTP server on an ephemeral localhost port. It creates and later drops
-a disposable `clearfolio_test_*` database in the Compose PostgreSQL instance.
+This Chapter 7 harness runs the unsafe lost-update control and three protected
+races through real Flask routes in a separate, threaded HTTP server on an
+ephemeral localhost port. Each case creates and later drops its own disposable
+`clearfolio_test_*` database in the Compose PostgreSQL instance.
 The demo database is read only to compare its rows before and after the run;
 its data is never reset. `CLEARFOLIO_TEST_DATABASE_URL` selects a different
 host/port in the same way as pytest. No `.env` values are loaded by the harness.
@@ -126,11 +127,16 @@ then saves stale absolute values without the lock/version protocol. It is
 injected directly through the app factory; production configuration cannot
 select it. Database constraints remain enabled.
 
-The command prints both responses, holdings, version, ledger rows and cash
-reconciliation. It succeeds only for two 201s, two CAD80 ledger trades,
+The unsafe control succeeds only for two 201s, two CAD80 ledger trades,
 displayed CAD20, eight C at version 1, and ledger-implied cash of -CAD60.
 A missing barrier peer raises an explicit timeout error and fails the run.
-The same checks also run under `python3 -m pytest` (`dod2`), including the
-single-request timeout and unchanged demo rows. The live launcher also
-supports the production adapter for later evidence cases. See
+
+The protected cases use the production adapter: two proposals and different
+keys produce 201 plus 409 `STALE_PORTFOLIO`; one proposal and two keys produce
+201 plus 409 `PROPOSAL_ALREADY_COMMITTED`; the same raw body and key produce
+two identical 201s. Every protected case ends with CAD20, eight C, version 1
+and one ledger trade, with balances reconciling to the ledger. The command
+prints every response and final state, and fails if any expectation fails.
+These checks also run under `python3 -m pytest` (protected `dod1`, unsafe `dod2`),
+including the single-request timeout and unchanged demo rows. See
 `docs/concurrency-evidence.md` for the course basis and accepted outcomes.

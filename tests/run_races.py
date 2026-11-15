@@ -15,10 +15,12 @@ def main():
     # Share exactly the pytest identity and database setup for spawned servers.
     import conftest  # noqa: F401
     import pytest
-    from race_harness import run_unsafe_control
+    from race_harness import run_protected_case, run_unsafe_control
 
     try:
         run_unsafe_control()
+        for number in (1, 2, 3):
+            run_protected_case(number)
     except (Exception, pytest.fail.Exception) as error:
         print(f"Race harness FAILED: {error}", file=sys.stderr, flush=True)
         return 1
