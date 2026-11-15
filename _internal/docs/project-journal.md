@@ -279,3 +279,9 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Decision:** Ticket runs follow docs/agents/class-alignment.md: a 'Class alignment' issue comment before coding (sources opened or not, pattern, application, adaptation) and a 'Class alignment #N' journal entry after /code-review. scripts/run-tickets.sh fails a ticket missing either. A pre-flight checks the 33 cited sources against docs/agents/course-sources.sha256 and only warns. A source that cannot be opened is noted and never blocks. Adapted from Assignment 2's checklist; delegate handoff, locator re-audit, skill hashing and the fingerprint helper were dropped.
 - **Reason:** Unattended overnight runs need a check the agent cannot skip; owner ruled that a missing class source must never stop work, and that nothing may bypass any /implement step.
 
+## D-0034 · decision · 2026-11-14 23:35
+
+- **Stage:** 3
+- **Title:** Ticket set trimmed to 19 for token and time
+- **Decision:** Merged skeleton with Compose/README and token verification with portfolio read; the layering test stays its own early ticket per D-0032. model:sonnet with stated reasons on the layering test, restart run, Swagger UI and DoD script. The test fixture clones a migrated template database. Ticket runs no longer read the whole stage plan; AGENTS.md test command is python3 -m pytest. Every ticket keeps /code-review.
+- **Reason:** Fewer fixed per-run costs without dropping any graded check; owner approved the merges and Sonnet labels and kept full review on every ticket.

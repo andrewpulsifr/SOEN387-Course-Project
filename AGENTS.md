@@ -1,6 +1,6 @@
 # Shared Paper Portfolio (ClearFolio)
 
-SOEN 387 Phase 2 milestone service. Demo: Mon Nov 16, 4:20 PM. Read `_internal/docs/stage-plan.md` for locked decisions, definition of done and the driver protocol.
+SOEN 387 Phase 2 milestone service. Demo: Mon Nov 16, 4:20 PM. `_internal/docs/stage-plan.md` holds locked decisions, definition of done and the driver protocol. In a ticket run the ticket body is self-contained: do not read the stage plan, except section 4 if a criterion needs it.
 
 ## Stack and layout
 
