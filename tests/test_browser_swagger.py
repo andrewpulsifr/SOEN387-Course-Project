@@ -61,14 +61,15 @@ def persisted_state(url):
 
 
 @pytest.fixture
-def origin(fresh_db):
+def seeded_origin(fresh_db):
+    """Origin of the production app in a separate process on the seeded database."""
     seed(fresh_db)
     with live_server(fresh_db) as url:
         yield url
 
 
 @pytest.fixture
-def evidence(page, origin):
+def evidence(page, seeded_origin):
     """Record console errors, failed requests and every request's origin."""
     seen = {"console_errors": [], "failed": [], "origins": set()}
     page.on("console", lambda m: m.type == "error" and seen["console_errors"].append(m.text))
@@ -76,6 +77,13 @@ def evidence(page, origin):
     page.on("request", lambda r: seen["origins"].add(
         "{0.scheme}://{0.netloc}".format(urlsplit(r.url))))
     return seen
+
+
+def click_and_capture(page, button, url):
+    """Click a control and return the actual HTTP response it caused for url."""
+    with page.expect_response(lambda r: r.url == url) as info:
+        button.click()
+    return info.value
 
 
 def live_response(page):
@@ -102,33 +110,40 @@ def token_only_inside_masked_curl(page, token):
     )
 
 
-def browser_storage_holds(page, token):
-    return page.evaluate(
+def assert_token_not_stored(page, token):
+    # The result is bound first so a failure report never prints the token.
+    stored = page.evaluate(
         """token => [localStorage, sessionStorage].some(store =>
             Object.keys(store).some(k => (store.getItem(k) || '').includes(token)))""",
         token,
     )
+    assert not stored, "token written to browser storage"
 
 
 @pytest.mark.browser
 def test_swagger_controls_read_the_seeded_portfolio_without_changing_it(
-    page, origin, evidence, fresh_db, browser_name, pytestconfig, tmp_path,
+    page, seeded_origin, evidence, fresh_db, browser_name, pytestconfig, tmp_path,
 ):
     assert browser_name == "chromium", "ticket #22 requires Chromium"
     for option in CAPTURE_OPTIONS:
         # Traces, videos and failure screenshots would capture the bearer token.
         assert pytestconfig.getoption(option) == "off", f"--{option} must stay off"
     token = TokenAuth.from_environment().mint("g1-member")  # memory only
+    read_url = seeded_origin + "/groups/1/portfolio"
     before = persisted_state(fresh_db)
     assert before == {"cash_cents": 10000, "version": 0, "holdings": [("A", 1)], "ledger": []}
 
-    page.goto(origin + "/docs")
+    page.goto(seeded_origin + "/docs")
     operation = page.locator(OPERATION)
-
-    # SW-01: expand the operation disclosure.
-    operation.locator(".opblock-summary").click()
     try_out = operation.get_by_role("button", name="Try it out")
+
+    # SW-01: expand the collapsed operation disclosure.
+    expect(operation.locator(".opblock-summary")).to_be_visible()
+    expect(try_out).to_have_count(0)
+    operation.locator(".opblock-summary").click()
     expect(try_out).to_be_enabled()
+    for code in ("200", "401", "404", "500", "503"):
+        expect(operation.locator(f"tr.response[data-code='{code}']")).to_be_visible()
 
     # SW-02: Try it out makes the group input editable and shows Execute.
     try_out.click()
@@ -142,13 +157,12 @@ def test_swagger_controls_read_the_seeded_portfolio_without_changing_it(
     page.on("request", lambda r: "/groups/" in r.url and requests.append(r.url))
     execute.click()
     expect(group_input).to_have_class("invalid")
+    expect(group_input).to_have_attribute("title", "Required field is not provided")
     assert requests == [], "an invalid form must not send a request"
 
     # SW-04 (expected error demo): no authorization -> 401 with the Error schema.
     group_input.fill("1")
-    with page.expect_response(lambda r: r.url == origin + "/groups/1/portfolio") as info:
-        execute.click()
-    response = info.value
+    response = click_and_capture(page, execute, read_url)
     expect(group_input).not_to_have_class("invalid")  # recovered from SW-03
     assert response.status == 401
     validate_response("get", "/groups/{g}/portfolio", 401, response.json())
@@ -163,17 +177,14 @@ def test_swagger_controls_read_the_seeded_portfolio_without_changing_it(
     dialog.get_by_role("textbox", name="auth-bearer-value").fill(token)
     dialog.get_by_role("button", name="Apply credentials").click()
     expect(dialog.get_by_role("heading", name="Authorized")).to_be_visible()
+    expect(dialog.locator("code", has_text="******")).to_be_visible()
     expect(dialog.get_by_role("button", name="Remove authorization")).to_be_visible()
     dialog.get_by_role("button", name="Close", exact=True).click()
     expect(dialog).to_be_hidden()
-    # Results are bound first so a failure report never prints the token.
-    stored = browser_storage_holds(page, token)
-    assert not stored, "token written to browser storage"
+    assert_token_not_stored(page, token)
 
     # SW-06: Execute with authorization performs the real authenticated read.
-    with page.expect_response(lambda r: r.url == origin + "/groups/1/portfolio") as info:
-        execute.click()
-    response = info.value
+    response = click_and_capture(page, execute, read_url)
     sent = hmac.compare_digest(
         response.request.header_value("authorization") or "", "Bearer " + token)
     assert sent, "bearer header not sent"
@@ -199,17 +210,19 @@ def test_swagger_controls_read_the_seeded_portfolio_without_changing_it(
     shot = tmp_path / "swagger-baseline.png"
     page.screenshot(path=shot, full_page=True, mask=[page.locator(".curl-command")])
     assert shot.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
-    stored = browser_storage_holds(page, token)
-    assert not stored, "token written to browser storage"
+    assert_token_not_stored(page, token)
 
     # Console and network: same-origin only, nothing failed, only the planned 401.
-    assert evidence["origins"] == {origin}
+    assert evidence["origins"] == {seeded_origin}
     assert evidence["failed"] == []
     assert all(EXPECTED_CONSOLE_ERROR in text for text in evidence["console_errors"]), \
         evidence["console_errors"]
 
 
+# Sequential page state: one case executes all six rows, step by step above.
 EXECUTED_ROWS = {
     row: test_swagger_controls_read_the_seeded_portfolio_without_changing_it
     for row in ("SW-01", "SW-02", "SW-03", "SW-04", "SW-05", "SW-06")
 }
+
+
