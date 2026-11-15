@@ -11,6 +11,8 @@ import time
 
 import jwt
 
+TOKEN_LIFETIME_SECONDS = 3600
+
 
 class InvalidToken(ValueError):
     """The caller has not supplied a verifiable identity."""
@@ -35,14 +37,14 @@ class TokenAuth:
             settings.append(value)
         return cls(secret, *settings)
 
-    def mint(self, subject):
+    def mint(self, subject, now=None):
         """Development helper only; no HTTP endpoint exposes signing authority."""
         if not isinstance(subject, str) or not subject:
             raise ValueError("Subject must be a nonempty string.")
-        now = int(time.time())
+        now = int(time.time()) if now is None else int(now)
         return jwt.encode(
             {"sub": subject, "iss": self.issuer, "aud": self.audience,
-             "iat": now, "exp": now + 3600},
+             "iat": now, "exp": now + TOKEN_LIFETIME_SECONDS},
             self.secret, algorithm="HS256",
         )
 

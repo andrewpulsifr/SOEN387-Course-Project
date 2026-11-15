@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ClearFolio · Shared Paper Portfolio</title>
+  <link rel="icon" type="image/svg+xml" href="/frontend/folio-mark.svg">
+  <link rel="stylesheet" href="/frontend/workspace.css">
+  <script src="/frontend/workspace.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand">
+      <img class="mark" src="/frontend/folio-mark.svg" alt="" width="36" height="36">
+      <div>
+        <p class="wordmark">ClearFolio</p>
+        <p class="descriptor">Shared Paper Portfolio</p>
+      </div>
+    </div>
+    <form class="context" id="context" aria-label="Demo context">
+      <div class="field">
+        <label for="group">Group</label>
+        <select id="group" name="group">
+          <option value="1">Group 1</option>
+          <option value="2">Group 2</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="profile">Profile</label>
+        <select id="profile" name="profile">
+          <option value="">Unauthenticated (no token)</option>
+        </select>
+      </div>
+    </form>
+    <a class="docs-link" id="api-docs" href="/docs" target="_blank" rel="noopener">API docs</a>
+  </header>
+
+  <main class="sheet">
+    <section class="credentials" id="credentials" aria-labelledby="credentials-heading">
+      <h2 id="credentials-heading">Demo credentials</h2>
+      <p id="credentials-status" role="status">Loading demo profiles…</p>
+      <p class="note">Profile labels describe the seeded personas only. The service checks every
+        request's signed token and the group's current membership in the database.</p>
+    </section>
+
+    <section class="portfolio" id="portfolio" aria-labelledby="portfolio-heading" aria-busy="false">
+      <div class="section-head">
+        <h1 id="portfolio-heading">Group 1 portfolio</h1>
+        <button type="button" class="secondary" id="refresh-portfolio">Refresh portfolio</button>
+      </div>
+      <p id="portfolio-status" role="status" aria-live="polite"></p>
+      <div id="portfolio-error" class="error" role="alert" hidden>
+        <h2 class="error-heading" id="portfolio-error-heading"></h2>
+        <p id="portfolio-error-text"></p>
+      </div>
+      <div id="portfolio-view" hidden>
+        <dl class="figures">
+          <div><dt>Cash</dt><dd class="num" id="portfolio-cash"></dd></div>
+          <div><dt>Portfolio version</dt><dd class="num" id="portfolio-version"></dd></div>
+        </dl>
+        <h2>Holdings</h2>
+        <table class="holdings" id="holdings">
+          <caption class="visually-hidden">Holdings by security</caption>
+          <thead><tr><th scope="col">Security</th><th scope="col" class="num">Quantity</th></tr></thead>
+          <tbody id="holdings-body"></tbody>
+        </table>
+        <p id="no-holdings" hidden>No holdings. This group holds cash only.</p>
+      </div>
+    </section>
+
+    <section class="details" aria-labelledby="details-heading">
+      <h2 id="details-heading" class="visually-hidden">Request details</h2>
+      <details id="request-details">
+        <summary>Request and result details</summary>
+        <p id="details-empty">No request sent yet.</p>
+        <dl class="audit" id="details-list" hidden>
+          <div><dt>Request</dt><dd id="detail-request"></dd></div>
+          <div><dt>Identity</dt><dd id="detail-identity"></dd></div>
+          <div><dt>Authorization</dt><dd id="detail-authorization"></dd></div>
+          <div><dt>Status</dt><dd id="detail-status"></dd></div>
+          <div><dt>Request ID</dt><dd id="detail-request-id"></dd></div>
+          <div><dt>Response body</dt><dd><pre id="detail-body"></pre></dd></div>
+        </dl>
+      </details>
+    </section>
+  </main>
+</body>
+</html>

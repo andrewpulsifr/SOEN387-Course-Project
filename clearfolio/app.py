@@ -11,7 +11,10 @@ from flask import Flask
 from clearfolio.auth import TokenAuth
 from clearfolio.db.proposals import PostgresProposalRepository
 from clearfolio.fixture import DEFAULT_FIXTURE_NAME, select_fixture
-from clearfolio.routes import docs, errors, health, portfolio, proposals, request_log, scenarios
+from clearfolio.routes import (
+    docs, errors, health, portfolio, proposals, request_log, scenarios, workspace,
+)
+from clearfolio.services.demo import prepare_demo_credentials
 from clearfolio.services.proposals import ProposalService
 
 DEFAULT_MAX_CONTENT_LENGTH = 64 * 1024  # bytes; larger bodies get 400
@@ -27,9 +30,16 @@ def create_app(config=None, *, proposal_repository_factory=PostgresProposalRepos
         DATABASE_URL=os.environ.get("CLEARFOLIO_DATABASE_URL"),
         # One immutable packaged fixture per process; unsupported names fail here.
         PRICE_FIXTURE=os.environ.get("CLEARFOLIO_PRICE_FIXTURE", DEFAULT_FIXTURE_NAME),
+        # Explicit, default-off local demo; only "1" enables it.
+        DEMO_MODE=os.environ.get("CLEARFOLIO_DEMO_MODE") == "1",
+        DEMO_LAUNCH_ID=os.environ.get("CLEARFOLIO_DEMO_LAUNCH_ID", ""),
     )
     app.config.update(config or {})
     app.extensions["token_auth"] = TokenAuth.from_environment()
+    if app.config["DEMO_MODE"]:
+        # Prepared once per process at startup and held only in memory.
+        app.extensions["demo_credentials"] = prepare_demo_credentials(
+            app.extensions["token_auth"], app.config["DEMO_LAUNCH_ID"])
     app.extensions["proposal_service"] = ProposalService(
         proposal_repository_factory(app.config["DATABASE_URL"]),
         select_fixture(app.config["PRICE_FIXTURE"]),
@@ -42,4 +52,5 @@ def create_app(config=None, *, proposal_repository_factory=PostgresProposalRepos
     app.register_blueprint(portfolio.bp)
     app.register_blueprint(proposals.bp)
     app.register_blueprint(scenarios.bp)
+    app.register_blueprint(workspace.bp)
     return app
