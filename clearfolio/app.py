@@ -1,0 +1,28 @@
+"""Composition root: builds the Flask app and wires its parts.
+
+Ch. 5's `app.py` builds one module-level app; here a factory does it so each
+test builds an isolated app and configuration comes from the environment.
+"""
+
+import os
+
+from flask import Flask
+
+from clearfolio.routes import errors, health, request_log
+
+DEFAULT_MAX_CONTENT_LENGTH = 64 * 1024  # bytes; larger bodies get 400
+
+
+def create_app(config=None):
+    app = Flask(__name__)
+    app.config.update(
+        DEBUG=os.environ.get("CLEARFOLIO_DEBUG") == "1",
+        MAX_CONTENT_LENGTH=DEFAULT_MAX_CONTENT_LENGTH,
+        PROPAGATE_EXCEPTIONS=False,
+    )
+    app.config.update(config or {})
+
+    request_log.register(app)
+    errors.register(app)
+    app.register_blueprint(health.bp)
+    return app

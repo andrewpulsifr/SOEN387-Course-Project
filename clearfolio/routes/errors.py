@@ -1,0 +1,57 @@
+"""One error envelope for every failure (accepted design §2, D-0015, D-0029).
+
+Ch. 5's `STATUS` table makes the interface own the translation from error
+code to HTTP status. This module extends it the other way: every framework
+HTTP error is folded onto the contract's locked catalog, so no status outside
+the contract is ever returned. The body is always `{"code", "message"}` with a
+generic message: never a stack trace, exception name or file path.
+"""
+
+from flask import jsonify
+from werkzeug.exceptions import HTTPException
+
+# code -> (status, generic message)
+CATALOG = {
+    "INVALID_REQUEST": (400, "The request is invalid."),
+    "UNAUTHORIZED": (401, "Authentication is required."),
+    "FORBIDDEN": (403, "You are not allowed to do this."),
+    "NOT_FOUND": (404, "Not found."),
+    "INTERNAL_ERROR": (500, "Internal server error."),
+    "SERVICE_UNAVAILABLE": (503, "The service is temporarily unavailable."),
+}
+
+# Framework status -> catalog code. 405 is a known path with an unsupported
+# method, which the contract reports as NOT_FOUND; 413 and 415 are request
+# shape failures, so INVALID_REQUEST.
+FRAMEWORK_STATUS = {
+    401: "UNAUTHORIZED",
+    403: "FORBIDDEN",
+    404: "NOT_FOUND",
+    405: "NOT_FOUND",
+    410: "NOT_FOUND",
+    503: "SERVICE_UNAVAILABLE",
+}
+
+
+def error_response(code, message=None):
+    status, default_message = CATALOG[code]
+    return jsonify({"code": code, "message": message or default_message}), status
+
+
+def framework_code(status):
+    """Nearest catalog code for a framework HTTP status."""
+    if status in FRAMEWORK_STATUS:
+        return FRAMEWORK_STATUS[status]
+    return "INVALID_REQUEST" if status < 500 else "INTERNAL_ERROR"
+
+
+def register(app):
+    @app.errorhandler(HTTPException)
+    def handle_http_error(error):
+        return error_response(framework_code(error.code or 500))
+
+    @app.errorhandler(Exception)
+    def handle_unexpected(error):
+        # The detail goes to the server log only, never to the client.
+        app.logger.error("Unhandled exception", exc_info=error)
+        return error_response("INTERNAL_ERROR")

@@ -1,0 +1,79 @@
+"""Static checks on the Compose stack and committed environment (ticket #3).
+
+Course: Assignment 2's compose.yaml (postgres:17, pg_isready healthcheck,
+named volume, port on 127.0.0.1 only), extended with an API service that
+waits for database health and reads its secrets from the environment.
+The live `docker compose up` check is run by hand and by `scripts/check_dod.sh`.
+"""
+
+import re
+from pathlib import Path
+
+import pytest
+import yaml
+
+REPO = Path(__file__).resolve().parent.parent
+SECRET_KEYS = [
+    "CLEARFOLIO_TOKEN_SECRET",
+    "CLEARFOLIO_TOKEN_ISSUER",
+    "CLEARFOLIO_TOKEN_AUDIENCE",
+    "CLEARFOLIO_DATABASE_URL",
+]
+
+
+@pytest.fixture(scope="module")
+def compose():
+    return yaml.safe_load((REPO / "compose.yaml").read_text(encoding="utf-8"))
+
+
+def env_example():
+    pairs = {}
+    for line in (REPO / ".env.example").read_text(encoding="utf-8").splitlines():
+        if line.strip() and not line.lstrip().startswith("#"):
+            key, _, value = line.partition("=")
+            pairs[key.strip()] = value.strip()
+    return pairs
+
+
+@pytest.mark.dod10
+def test_database_is_postgres_17_with_healthcheck_volume_and_local_port(compose):
+    db = compose["services"]["db"]
+    assert db["image"] == "postgres:17"
+    assert "pg_isready" in " ".join(db["healthcheck"]["test"])
+    [volume] = db["volumes"]
+    name = volume.split(":")[0]
+    assert name in compose["volumes"]
+    assert all(str(port).startswith("127.0.0.1:") for port in db["ports"])
+
+
+@pytest.mark.dod10
+def test_api_waits_for_database_health_and_binds_localhost(compose):
+    api = compose["services"]["api"]
+    assert api["build"]
+    assert api["depends_on"]["db"]["condition"] == "service_healthy"
+    [port] = api["ports"]
+    assert port.startswith("127.0.0.1:")
+    assert "${API_PORT" in port
+    assert ":5000" not in port
+
+
+def test_api_reads_secrets_from_the_environment_not_literals(compose):
+    env = compose["services"]["api"]["environment"]
+    for key in SECRET_KEYS:
+        assert re.fullmatch(r"\$\{" + key + r":\?[^}]*\}", env[key]), key
+    assert env.get("CLEARFOLIO_DEBUG", "0") == "0"
+
+
+def test_env_example_holds_every_key_with_dev_only_values():
+    pairs = env_example()
+    assert pairs["API_PORT"] == "8000"
+    for key in SECRET_KEYS:
+        assert pairs[key], key
+    assert "dev-only" in pairs["CLEARFOLIO_TOKEN_SECRET"]
+
+
+def test_dev_token_secret_appears_in_no_source_file():
+    secret = env_example()["CLEARFOLIO_TOKEN_SECRET"]
+    sources = [*REPO.glob("clearfolio/**/*.py"), REPO / "compose.yaml", REPO / "Dockerfile"]
+    for path in sources:
+        assert secret not in path.read_text(encoding="utf-8"), path

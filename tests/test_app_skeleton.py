@@ -1,0 +1,198 @@
+"""HTTP-seam tests for the Flask skeleton (ticket #3).
+
+Course: Ch. 5 §5.3 (the interface is a translator and owns the error-catalog
+table), Ch. 11 (liveness checks nothing external), Ch. 3 §3.6 / Ch. 2 (errors
+are part of the contract). Every response is validated with the contract
+helper.
+"""
+
+import io
+import json
+import logging
+import re
+
+import pytest
+from flask import request
+
+from clearfolio.app import create_app
+from clearfolio.routes.request_log import REQUEST_LOGGER
+from contract import validate_response
+
+INTERNAL_DETAIL = "boom-detail in /srv/clearfolio/secret_module.py"
+
+# Fragments that would reveal internals if an error body echoed them.
+LEAK_MARKERS = [
+    "Traceback", ".py", 'File "', "/srv/", "boom-detail",
+    "RuntimeError", "Exception", "BadRequest", "NotFound", "MethodNotAllowed",
+    "UnsupportedMediaType", "RequestEntityTooLarge", "JSONDecodeError", "werkzeug",
+]
+
+
+@pytest.fixture
+def app():
+    app = create_app({"MAX_CONTENT_LENGTH": 1024})
+
+    # Test-only routes: a POST that parses JSON the way every POST route will,
+    # and a route that fails with an unhandled exception.
+    @app.post("/test/echo")
+    def echo():
+        return {"received": request.get_json()}, 200
+
+    @app.get("/test/explode")
+    def explode():
+        raise RuntimeError(INTERNAL_DETAIL)
+
+    return app
+
+
+@pytest.fixture
+def client(app):
+    return app.test_client()
+
+
+@pytest.mark.dod5
+def test_health_live_returns_200_matching_contract(client):
+    response = client.get("/health/live")
+    assert response.status_code == 200
+    validate_response("get", "/health/live", 200, response.get_json())
+
+
+def assert_error(response, status, code):
+    """The body is the contract's envelope and leaks nothing internal."""
+    assert response.status_code == status
+    assert response.mimetype == "application/json"
+    body = response.get_json()
+    assert body["code"] == code
+    text = response.get_data(as_text=True)
+    for marker in LEAK_MARKERS:
+        assert marker not in text, marker
+    return body
+
+
+@pytest.mark.dod8
+def test_unknown_route_is_404_not_found(client):
+    body = assert_error(client.get("/no/such/route"), 404, "NOT_FOUND")
+    validate_response("get", "/groups/{g}/portfolio", 404, body)
+
+
+@pytest.mark.dod8
+def test_malformed_json_on_post_is_400_invalid_request(client):
+    response = client.post("/test/echo", data="{not json", content_type="application/json")
+    body = assert_error(response, 400, "INVALID_REQUEST")
+    validate_response("post", "/groups/{g}/proposals", 400, body)
+
+
+@pytest.mark.dod8
+def test_unhandled_exception_is_500_internal_error_without_stack_trace(client):
+    body = assert_error(client.get("/test/explode"), 500, "INTERNAL_ERROR")
+    validate_response("post", "/groups/{g}/proposals", 500, body)
+
+
+@pytest.mark.dod8
+def test_wrong_method_is_404_not_found(client):
+    body = assert_error(client.post("/health/live"), 404, "NOT_FOUND")
+    validate_response("get", "/groups/{g}/portfolio", 404, body)
+
+
+@pytest.mark.dod8
+def test_body_over_size_limit_is_400_invalid_request(client):
+    payload = '{"pad": "' + "x" * 2048 + '"}'
+    response = client.post("/test/echo", data=payload, content_type="application/json")
+    body = assert_error(response, 400, "INVALID_REQUEST")
+    validate_response("post", "/groups/{g}/proposals", 400, body)
+
+
+@pytest.mark.dod8
+def test_non_json_content_type_on_post_is_400_invalid_request(client):
+    response = client.post("/test/echo", data='{"a": 1}', content_type="text/plain")
+    body = assert_error(response, 400, "INVALID_REQUEST")
+    validate_response("post", "/groups/{g}/proposals", 400, body)
+
+
+@pytest.mark.dod8
+def test_debug_is_off_by_default():
+    app = create_app()
+    assert app.debug is False
+    assert app.config["DEBUG"] is False
+
+
+def test_debug_is_on_only_when_explicitly_configured(monkeypatch):
+    assert create_app({"DEBUG": True}).debug is True
+    monkeypatch.setenv("CLEARFOLIO_DEBUG", "1")
+    assert create_app().debug is True
+    monkeypatch.setenv("CLEARFOLIO_DEBUG", "true-ish")
+    assert create_app().debug is False
+
+
+@pytest.mark.dod8
+def test_debug_on_still_returns_the_envelope_without_stack_trace():
+    app = create_app({"DEBUG": True})
+
+    @app.get("/test/explode")
+    def explode():
+        raise RuntimeError(INTERNAL_DETAIL)
+
+    assert_error(app.test_client().get("/test/explode"), 500, "INTERNAL_ERROR")
+
+
+@pytest.fixture
+def log_lines():
+    """Capture what the request logger writes, one entry per line."""
+    stream = io.StringIO()
+    handler = logging.StreamHandler(stream)
+    handler.setFormatter(logging.Formatter("%(message)s"))
+    logger = logging.getLogger(REQUEST_LOGGER)
+    logger.addHandler(handler)
+    try:
+        yield lambda: [line for line in stream.getvalue().splitlines() if line]
+    finally:
+        logger.removeHandler(handler)
+
+
+TOKEN = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1MSJ9.c2lnbmF0dXJl"
+
+
+def test_every_response_has_a_request_id_logged_on_exactly_one_json_line(client, log_lines):
+    responses = [
+        client.get("/health/live", headers={"Authorization": f"Bearer {TOKEN}"}),
+        client.get("/no/such/route", headers={"Authorization": f"Bearer {TOKEN}"}),
+        client.post("/test/echo", data="{bad", content_type="application/json",
+                    headers={"Authorization": f"Bearer {TOKEN}"}),
+        client.get("/test/explode"),
+        client.post("/health/live"),
+    ]
+    lines = log_lines()
+    assert len(lines) == len(responses)
+    entries = [json.loads(line) for line in lines]
+    ids = [r.headers.get("X-Request-ID") for r in responses]
+    assert all(ids) and len(set(ids)) == len(ids)
+    for request_id, response in zip(ids, responses):
+        matching = [e for e in entries if e["requestId"] == request_id]
+        assert len(matching) == 1
+        assert matching[0]["status"] == response.status_code
+    output = "\n".join(lines)
+    assert TOKEN not in output
+    assert "Bearer" not in output
+    assert "Authorization" not in output
+
+
+def test_incoming_request_id_is_echoed_and_unsafe_one_replaced(client):
+    response = client.get("/health/live", headers={"X-Request-ID": "abc-123"})
+    assert response.headers["X-Request-ID"] == "abc-123"
+    for unsafe in ['bad id "quoted"', "x" * 65]:
+        response = client.get("/health/live", headers={"X-Request-ID": unsafe})
+        assert response.headers["X-Request-ID"] != unsafe
+        assert re.fullmatch(r"[A-Za-z0-9-]{1,64}", response.headers["X-Request-ID"])
+
+
+def test_query_string_is_not_logged(client, log_lines):
+    client.get(f"/health/live?access_token={TOKEN}")
+    [line] = log_lines()
+    assert TOKEN not in line
+    assert json.loads(line)["path"] == "/health/live"
+
+
+def test_valid_json_post_still_reaches_the_route(client):
+    response = client.post("/test/echo", json={"a": 1})
+    assert response.status_code == 200
+    assert response.get_json() == {"received": {"a": 1}}

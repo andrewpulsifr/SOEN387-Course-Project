@@ -1,0 +1,39 @@
+# ClearFolio: PostgreSQL plus the API. Based on Assignment 2's compose file.
+# The database login is a fixed development value for this throwaway
+# container, so its port is published on 127.0.0.1 only. The named volume
+# keeps data between restarts. The API reads its token settings and database
+# URL from .env (copy .env.example first) and starts only once the database
+# healthcheck passes.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: clearfolio
+      POSTGRES_PASSWORD: clearfolio
+      POSTGRES_DB: clearfolio
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    volumes:
+      - clearfolio-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clearfolio -d clearfolio"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      CLEARFOLIO_TOKEN_SECRET: "${CLEARFOLIO_TOKEN_SECRET:?set it in .env (cp -n .env.example .env)}"
+      CLEARFOLIO_TOKEN_ISSUER: "${CLEARFOLIO_TOKEN_ISSUER:?set it in .env (cp -n .env.example .env)}"
+      CLEARFOLIO_TOKEN_AUDIENCE: "${CLEARFOLIO_TOKEN_AUDIENCE:?set it in .env (cp -n .env.example .env)}"
+      CLEARFOLIO_DATABASE_URL: "${CLEARFOLIO_DATABASE_URL:?set it in .env (cp -n .env.example .env)}"
+      CLEARFOLIO_DEBUG: "0"
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+
+volumes:
+  clearfolio-postgres:
