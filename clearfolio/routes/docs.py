@@ -32,6 +32,7 @@ PAGE = """<!DOCTYPE html>
     window.ui = SwaggerUIBundle({
       url: "/openapi.yaml",
       dom_id: "#swagger-ui",
+      validatorUrl: null,
       persistAuthorization: true
     });
   </script>

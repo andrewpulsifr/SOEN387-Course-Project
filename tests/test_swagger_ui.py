@@ -68,6 +68,11 @@ def test_page_loads_the_served_contract(client):
     assert "/openapi.yaml" in text
 
 
+def test_page_turns_off_the_online_validator_badge(client):
+    # Swagger UI 4.x otherwise requests validator.swagger.io for non-localhost hosts.
+    assert "validatorUrl: null" in client.get(PAGE).get_data(as_text=True)
+
+
 def test_every_referenced_asset_is_served(client):
     urls = page_assets(client)
     assert any(url.endswith(".js") for url in urls)
