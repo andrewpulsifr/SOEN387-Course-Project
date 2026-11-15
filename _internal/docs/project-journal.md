@@ -1024,3 +1024,50 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Milestone demo doc and curl fallback
 - **Decision:** Added docs/milestone-demo.md (opening deferral sentence, 5-minute talk outline, demo script from clean start to idempotent replay, likely questions from the ADRs and journal, pre-flight list) and scripts/demo_curl.sh. The curl fallback ran end to end on an isolated Compose project (-p cfverify, ports 8011/5443, removed afterwards); tests/run_races.py takes about 3 seconds. The demo starts the stack without --build so it works with Wi-Fi off.
 - **Reason:** Stage plan section 5, stage 7. The owner's Wi-Fi-off rehearsal and the milestone tag remain.
+
+## D-0062 · decision · 2026-11-15 10:59
+
+- **Title:** Minimal frontend discovery baseline
+- **Decision:** Reviewed the existing service spec, contract, accepted design, ADRs, glossary and implementation for a new frontend grill. Baseline python3 -m pytest passed all 534 tests in 58.99 seconds. No demo data was reset or changed; no frontend scope decision has been accepted yet.
+- **Reason:** The new spec must explicitly revise the custom-client deferral, preserve the six-operation contract and stale-approval/idempotency semantics, and require a provisioned browser verification path because browser automation is not configured for the current headless driver.
+
+## D-0063 · decision · 2026-11-15 12:36
+
+- **Title:** Minimal frontend grill round 1
+- **Decision:** Owner chose Q1 A: app workflow, authorization failures, commit replay and stale-analysis recovery in the frontend; deterministic concurrency races remain in the existing terminal harness. Q2 A: use the existing six domain operations, remember created/opened proposals locally and allow opening by ID, with no claim to server-wide proposal history. Q3 B: a local launch command automatically prepares demo identities. Q4 A: a clean workspace with portfolio summary, trade form, side-by-side scenario comparison, explicit commit and expandable request/error details.
+- **Reason:** Owner answers in the frontend grill. This explicitly revises the prior custom-client deferral; the remaining service, contract, authorization, synchronous-scenario and concurrency decisions stay in force. Token handoff, exact controls and browser-verification details remain open.
+
+## D-0064 · decision · 2026-11-15 12:42
+
+- **Title:** Minimal frontend grill round 2
+- **Decision:** Owner accepted Q5 through Q10: same-origin Flask page with plain locally bundled HTML/CSS/JavaScript; explicitly enabled host-loopback demo mode supplying short-lived tokens for seeded identities without exposing the signing secret or bypassing backend authorization; separate persistent demo Compose project with an explicit --fresh reset limited to that project; independent per-tab identity and opened proposal IDs across reloads without persistent token storage; member commit attempts and unauthenticated/outsider profiles exercise real 403/401/404 responses; explicit Commit, exact Retry/replay last commit and Analyze again controls, with fresh review after stale conflicts and outcome-unknown handling after ambiguous commit responses.
+- **Reason:** Owner accepted every recommendation in grill round 2. Normal startup remains outside demo mode; automatic HTTP login/minting, silent approval, additional domain operations and resets of the existing project database remain outside the accepted frontend scope.
+
+## D-0065 · decision · 2026-11-15 12:51
+
+- **Title:** Minimal frontend grill visual and verification choices
+- **Decision:** Owner accepted Q13: fresh demo defaults to Group 1 member with BUY 1 B prefilled. Q15: Chromium-only browser verification. Owner revised Q12 to tables plus a chart and Q14 to custom ClearFolio branding with one chart option. Q11 remains open pending comparison with GitHub proposal/review workflow; chart type and branding details remain open.
+- **Reason:** Owner answers in round 3 of the frontend grill. Research the GitHub workflow against the six-operation API and use ask-matt to identify real installed frontend-verification skills before proposing the remaining decisions.
+
+## D-0066 · decision · 2026-11-15 12:52
+
+- **Title:** Frontend workflow and verification research
+- **Decision:** GitHub PR documentation supports proposing one cohesive proposal detail with a saved trade summary, current-versus-proposed comparison, advisory next-action summary, final explicit commit area and receipt; no new backend statuses or separate approval are needed. ask-matt audit found no installed skill that guarantees all frontend controls. The fitting implementation route is implement/tdd at a real Chromium-to-HTTP-to-disposable-PostgreSQL seam, an audit-tests review of behavioral proof, and code-review Standards plus Spec. browser-automation explicitly excludes E2E testing; playwright-pro and webapp-testing are not installed, and senior-qa is a React/Next.js-oriented reference whose generated stubs are not proof.
+- **Reason:** Research requested by the owner during Q11 and the ask-matt check. Sources: https://docs.github.com/en/pull-requests/get-started/about-pull-requests and https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches ; local ask-matt, tdd, senior-qa, audit-tests, diagnosing-bugs and code-review skills were inspected. The improved flow, exact chart and branding remain proposals awaiting owner decisions.
+
+## D-0067 · decision · 2026-11-15 12:59
+
+- **Title:** Frontend flow and chart accepted
+- **Decision:** Owner accepted revised Q11: one proposal-centered flow with saved trade summary, scenario comparison, advisory next-step summary, explicit commit area and receipt. Owner accepted Q16: one horizontal bar chart comparing current and proposed daily volatility using returned scenario values, a zero baseline and explicit daily-decimal/text labels. Owner delegated Q17 branding research and final palette/identity choice to this session.
+- **Reason:** Owner answers after GitHub workflow and ask-matt research. Branding will be chosen from primary-source research and documented for the implementing agent; no further preference question is needed to choose the visual direction.
+
+## D-0068 · decision · 2026-11-15 13:08
+
+- **Title:** ClearFolio brand direction chosen
+- **Decision:** Under the owner-delegated Q17 choice, use a paper-and-ink working-sheet identity: Paper #F4F0E6, Surface #FFFDFA, Ink #24271F, Muted #62665B, Pine #304B3C, Copper #A74B30 and decorative Rule #C9C9B9. Use a ClearFolio serif wordmark, Shared Paper Portfolio descriptor, system sans controls and tabular figures, with an optional original offset-folio mark. Current volatility is Pine, Proposed is Copper, both directly labelled as historical daily decimals. Recorded the researched identity and contrast rules in docs/brand-guidelines.md and the consolidated grill outcome/browser-verification contract in docs/frontend-design.md; docs/design/clearfolio-brand-study.html is a static specimen, not app implementation or verification.
+- **Reason:** Owner requested researched branding and delegated the final choice. Primary references are Pentagram Coller Capital, Ragged Edge Papier, Linear interface refresh and Notion brand-campaign explanation. WCAG sRGB calculations verify the principal text/button pairs at 4.5:1 or higher; the brand guide cites W3C and ONS rules. No new ADR is needed for this easily reversible visual choice. Final shared-understanding confirmation is pending before the spec/ticket stage.
+
+## I-0063 · issue · 2026-11-15 13:08
+
+- **Title:** Brand study local-file preview blocked
+- **Body:** The browser computer-use tool rejected file:/// navigation to the local docs/design/clearfolio-brand-study.html specimen because its URL policy allows only http/https and explicitly forbids workaround attempts. No proxy, alternate browser or indirect preview was attempted. The static study remains saved but visually unverified. Branding research, documented scope and independent contrast calculations were completed without relying on that preview.
