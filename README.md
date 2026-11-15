@@ -184,6 +184,24 @@ These checks also run under `python3 -m pytest` (protected `dod1`, unsafe `dod2`
 including the single-request timeout and unchanged demo rows. See
 `docs/concurrency-evidence.md` for the course basis and accepted outcomes.
 
+## Check the definition of done
+
+With Docker running and host dependencies installed, run:
+
+```sh
+python3 scripts/check_dod.py
+```
+
+(`scripts/check_dod.sh` is a one-line wrapper for the same command.) It copies
+`.env.example` to `.env` if `.env` is absent, runs `docker compose down -v`
+and `docker compose up -d --build --wait`, waits for `/health/ready`, then runs
+the ten stage-plan checks in order through `python3 -m pytest -m dodN` and the
+standalone harnesses (`tests/run_conformance.py`, `scripts/run_restart.py`).
+It prints PASS or FAIL per check, a summary table and the verified commit SHA,
+exits non-zero if any check fails, and leaves the stack up and healthy. It is
+not collected by `python3 -m pytest`. To replace a check's command, pass
+`--override N=command`; with `--no-compose` the Compose start is skipped.
+
 ## Check restart durability
 
 With the full Compose stack running and host dependencies installed, run:
