@@ -11,7 +11,7 @@ from flask import Flask
 from clearfolio.auth import TokenAuth
 from clearfolio.db.proposals import PostgresProposalRepository
 from clearfolio.fixture import load_fixture
-from clearfolio.routes import errors, health, portfolio, proposals, request_log
+from clearfolio.routes import errors, health, portfolio, proposals, request_log, scenarios
 from clearfolio.services.proposals import ProposalService
 
 DEFAULT_MAX_CONTENT_LENGTH = 64 * 1024  # bytes; larger bodies get 400
@@ -36,4 +36,5 @@ def create_app(config=None):
     app.register_blueprint(health.bp)
     app.register_blueprint(portfolio.bp)
     app.register_blueprint(proposals.bp)
+    app.register_blueprint(scenarios.bp)
     return app

@@ -652,3 +652,10 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Class alignment #10
 - **Decision:** Matches the Chapter 5 service pattern: proposal routes translate HTTP, ProposalService authorizes current membership and orchestrates an injected PostgreSQL repository, and protocol-free exceptions map to the contract error catalog. The OpenAPI request schema drives validation. Full-diff self-review against every acceptance criterion and AGENTS.md found no defects: BUY 1 B and infeasible SELL 5 A persist DRAFT version 0 without changing cash or holdings; malformed terms give 400, unknown securities give 422, reads preserve terms/version with empty scenarios and null latest summary, and authentication and group isolation hold. The prescribed review command also failed after the implementation commit with I-0031, so the authorized self-review fallback applies.
 - **Reason:** Accepted design section 1 and D-0027 B6 deliberately adapt EncoreService.reserve to injected persistence and the 400 versus 422 split. Quantities beyond the existing BIGINT storage range are schema-valid but unsupported trades (422), while integral JSON numbers are normalized to whole shares. No feasibility check, scenario implementation or migration change was added. Test-first creation failed with 404 before implementation; all 293 tests now pass, including 53 proposal cases, using this clone database on port 55432. Compose build/start and 20 real HTTP responses passed contract validation. Cleanup follows the overnight override: remove local .env, this clone containers and its volume, leaving the other project untouched.
+
+## I-0033 · issue · 2026-11-15 01:21
+
+- **Stage:** 4
+- **Title:** Compose database port already allocated
+- **Body:** docker compose up -d --wait db failed: Bind for 127.0.0.1:5432 failed: port is already allocated. Use port 55432 for this clone through its disposable .env and CLEARFOLIO_TEST_DATABASE_URL in the test runner; leave existing containers untouched.
+- **Ticket:** #11

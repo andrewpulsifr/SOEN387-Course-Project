@@ -10,7 +10,9 @@ generic message: never a stack trace, exception name or file path.
 from flask import jsonify
 from werkzeug.exceptions import HTTPException
 
-from clearfolio.services.errors import InvalidRequest, InvalidTrade, NotFound, ServiceUnavailable
+from clearfolio.services.errors import (
+    InvalidRequest, InvalidTrade, NotFound, ServiceUnavailable, TradeConflict,
+)
 
 # code -> (status, generic message)
 CATALOG = {
@@ -22,6 +24,9 @@ CATALOG = {
     "NOT_FOUND": (404, "Not found."),
     "INTERNAL_ERROR": (500, "Internal server error."),
     "SERVICE_UNAVAILABLE": (503, "The service is temporarily unavailable."),
+    "PROPOSAL_ALREADY_COMMITTED": (409, "The proposal is already committed."),
+    "INSUFFICIENT_CASH": (409, "The portfolio has insufficient cash."),
+    "INSUFFICIENT_SHARES": (409, "The portfolio has insufficient shares."),
 }
 
 # Framework status -> catalog code. 405 is a known path with an unsupported
@@ -49,6 +54,10 @@ def framework_code(status):
 
 
 def register(app):
+    @app.errorhandler(TradeConflict)
+    def handle_trade_conflict(error):
+        return error_response(error.code)
+
     @app.errorhandler(InvalidRequest)
     def handle_invalid_request(error):
         return error_response("INVALID_REQUEST")

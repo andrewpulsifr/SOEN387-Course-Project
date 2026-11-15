@@ -11,11 +11,11 @@ from clearfolio.services.errors import InvalidRequest
 CONTRACT_PATH = Path(__file__).resolve().parent.parent / "contracts" / "clearfolio-openapi.yaml"
 
 
-@lru_cache(maxsize=1)
-def proposal_validator():
+@lru_cache(maxsize=2)
+def request_validator(path):
     with CONTRACT_PATH.open(encoding="utf-8") as handle:
         contract = yaml.safe_load(handle)
-    schema = contract["paths"]["/groups/{g}/proposals"]["post"]["requestBody"]["content"][
+    schema = contract["paths"][path]["post"]["requestBody"]["content"][
         "application/json"
     ]["schema"]
     return Draft202012Validator({**schema, "components": contract["components"]})
@@ -23,6 +23,13 @@ def proposal_validator():
 
 def validate_proposal_request(body):
     try:
-        proposal_validator().validate(body)
+        request_validator("/groups/{g}/proposals").validate(body)
+    except ValidationError:
+        raise InvalidRequest() from None
+
+
+def validate_scenario_request(body):
+    try:
+        request_validator("/groups/{g}/proposals/{p}/scenarios").validate(body)
     except ValidationError:
         raise InvalidRequest() from None

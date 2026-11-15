@@ -1,7 +1,9 @@
 """Protocol-free proposal use cases through an injected repository (Ch. 5)."""
 
+from clearfolio import risk
 from clearfolio.db.errors import DatabaseUnavailable
-from clearfolio.services.errors import InvalidTrade, NotFound, ServiceUnavailable
+from clearfolio.domain import InfeasibleTrade, Trade, apply_trade
+from clearfolio.services.errors import InvalidTrade, NotFound, ServiceUnavailable, TradeConflict
 
 
 class ProposalService:
@@ -32,7 +34,60 @@ class ProposalService:
                 row = session.load(group_id, proposal_id)
                 if row is None:
                     raise NotFound()
-                return _proposal(row)
+                return _proposal(row, session.scenario_summaries(group_id, proposal_id))
+        except DatabaseUnavailable:
+            raise ServiceUnavailable() from None
+
+    def request_scenario(self, group_id, proposal_id, subject):
+        try:
+            with self.repository.session(read_only=True) as session:
+                self._authorize(session, group_id, subject)
+                row = session.load(group_id, proposal_id)
+                if row is None:
+                    raise NotFound()
+                proposal = _proposal(row)
+                if proposal["state"] == "COMMITTED":
+                    raise TradeConflict("PROPOSAL_ALREADY_COMMITTED")
+                portfolio = session.portfolio(group_id)
+                if portfolio is None:
+                    raise NotFound()
+                cash, version, positions = portfolio
+                holdings = dict(positions)
+
+            # No database snapshot remains open while applying rules or calculating.
+            trade = Trade(proposal["side"], proposal["securityId"], proposal["quantity"])
+            try:
+                new_cash, new_holdings = apply_trade(cash, holdings, trade, self.fixture)
+            except InfeasibleTrade as exc:
+                raise TradeConflict(exc.outcome.value) from None
+            results = {
+                "proposalId": proposal_id, "status": "READY", "portfolioVersion": version,
+                "valuationDate": self.fixture.valuation_date.isoformat(),
+                "dateRange": {"start": self.fixture.dates[0].isoformat(),
+                              "end": self.fixture.dates[-1].isoformat()},
+                "fixtureVersion": self.fixture.version, "calculationVersion": "fixed-weight-v1",
+                "observationCount": len(self.fixture.dates) - 1,
+                "units": "daily decimal historical observations",
+                "current": _portfolio_view(cash, holdings, self.fixture),
+                "proposed": _portfolio_view(new_cash, new_holdings, self.fixture),
+            }
+            inputs = {"cashCents": cash, "holdings": holdings,
+                      "side": trade.side, "securityId": trade.security_id,
+                      "quantity": trade.quantity}
+            with self.repository.session() as session:
+                scenario_id = session.save_scenario(group_id, proposal_id, version, inputs, results)
+            return {"scenarioId": scenario_id, "statusUrl": _status_url(group_id, scenario_id)}
+        except DatabaseUnavailable:
+            raise ServiceUnavailable() from None
+
+    def read_scenario(self, group_id, scenario_id, subject):
+        try:
+            with self.repository.session(read_only=True) as session:
+                self._authorize(session, group_id, subject)
+                result = session.scenario(group_id, scenario_id)
+                if result is None:
+                    raise NotFound()
+                return {"scenarioId": scenario_id, **result}
         except DatabaseUnavailable:
             raise ServiceUnavailable() from None
 
@@ -42,8 +97,34 @@ class ProposalService:
             raise NotFound()
 
 
-def _proposal(row):
+def _proposal(row, scenarios=()):
     proposal_id, group_id, side, security_id, quantity, state, draft_version = row
+    summaries = [{"scenarioId": scenario_id, "status": status, "portfolioVersion": version,
+                  "statusUrl": _status_url(group_id, scenario_id)}
+                 for scenario_id, status, version in scenarios]
     return {"proposalId": proposal_id, "groupId": group_id, "side": side,
             "securityId": security_id, "quantity": quantity, "state": state,
-            "draftVersion": draft_version, "scenarios": [], "latestScenario": None}
+            "draftVersion": draft_version, "scenarios": summaries,
+            "latestScenario": summaries[0] if summaries else None}
+
+
+def _status_url(group_id, scenario_id):
+    return f"/groups/{group_id}/scenarios/{scenario_id}"
+
+
+def _money(cents):
+    return f"{cents // 100}.{cents % 100:02d}"
+
+
+def _portfolio_view(cash, holdings, fixture):
+    metrics = risk.calculate_risk(cash, holdings, fixture)
+    values = {security: quantity * fixture.valuation_price_cents(security)
+              for security, quantity in holdings.items()}
+    return {
+        "totalValueCad": _money(cash + sum(values.values())), "cashCad": _money(cash),
+        "cashWeight": metrics.cash_weight,
+        "holdings": [{"securityId": security, "quantity": holdings[security],
+                      "valueCad": _money(values[security]), "weight": metrics.weights[security]}
+                     for security in sorted(holdings)],
+        "meanDailyReturn": metrics.mean_daily_return, "volatility": metrics.volatility,
+    }

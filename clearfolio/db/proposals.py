@@ -3,9 +3,10 @@
 from contextlib import contextmanager
 
 import psycopg
+from psycopg.types.json import Jsonb
 
 from clearfolio.db.errors import DatabaseUnavailable
-from clearfolio.db.portfolio import membership_role, read_group
+from clearfolio.db.portfolio import load_portfolio, membership_role, read_group
 
 PROPOSAL_COLUMNS = "id, group_id, side, security_id, quantity, state, draft_version"
 
@@ -50,3 +51,28 @@ class ProposalSession:
             "SELECT " + PROPOSAL_COLUMNS + " FROM proposals WHERE group_id = %s AND id = %s",
             (group_id, proposal_id),
         ).fetchone()
+
+    def portfolio(self, group_id):
+        return load_portfolio(self.conn, group_id)
+
+    def save_scenario(self, group_id, proposal_id, version, inputs, results):
+        return self.conn.execute(
+            "INSERT INTO scenarios (group_id, proposal_id, status, portfolio_version, inputs, results) "
+            "VALUES (%s, %s, 'READY', %s, %s, %s) RETURNING id",
+            (group_id, proposal_id, version, Jsonb(inputs), Jsonb(results)),
+        ).fetchone()[0]
+
+    def scenario(self, group_id, scenario_id):
+        row = self.conn.execute(
+            "SELECT results FROM scenarios WHERE group_id = %s AND id = %s",
+            (group_id, scenario_id),
+        ).fetchone()
+        return row[0] if row else None
+
+    def scenario_summaries(self, group_id, proposal_id):
+        # Timestamp ties are broken by the unique id, including repeated reads.
+        return self.conn.execute(
+            "SELECT id, status, portfolio_version FROM scenarios "
+            "WHERE group_id = %s AND proposal_id = %s ORDER BY created_at DESC, id DESC",
+            (group_id, proposal_id),
+        ).fetchall()
