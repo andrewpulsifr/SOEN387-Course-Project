@@ -1071,3 +1071,23 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 
 - **Title:** Brand study local-file preview blocked
 - **Body:** The browser computer-use tool rejected file:/// navigation to the local docs/design/clearfolio-brand-study.html specimen because its URL policy allows only http/https and explicitly forbids workaround attempts. No proxy, alternate browser or indirect preview was attempted. The static study remains saved but visually unverified. Branding research, documented scope and independent contrast calculations were completed without relying on that preview.
+
+## I-0064 · issue · 2026-11-15 13:18
+
+- **Stage:** 6
+- **Title:** Documentation validation required sandbox network access
+- **Body:** Initial dependency download could not resolve the host in the sandbox; the pinned renderer and its license were downloaded with scoped network access. Local HTTP preview binding was denied, and the in-app browser disallowed file URLs; no browser workaround was attempted. The first full pytest run could not connect to localhost PostgreSQL because sandbox sockets were denied (15 failed, 262 passed, 257 setup errors); rerun with local network access requested.
+
+## D-0069 · decision · 2026-11-15 13:27
+
+- **Stage:** 6
+- **Title:** Organize learning documentation editions
+- **Decision:** Keep editable walkthrough and demo Markdown in docs/learning with generated offline browser and Word editions, an index, and design notes. Preserve the old documentation paths as entry links. Create the separate local learning-docs-toolkit Git repository at bbfff5f with evidence, patterns, templates, shared reader assets, and export tools; no remote is configured.
+- **Reason:** The owner selected a separate local repository and browser, Markdown, and local Word formats. Purpose-first chunks, nearby state and sources, optional detail, resumption cues, and retrieval checks apply the cited guidance while distinguishing ADHD models from general learning research. All 534 tests pass with localhost access; reader DOM checks pass, all 30 questions and exact code blocks survive Word export, both Word accessibility audits have no findings, and all 25 rendered pages were inspected. The in-app browser blocked local HTML preview; visual browser QA remains a limitation.
+
+## D-0070 · decision · 2026-11-15 13:27
+
+- **Stage:** 7
+- **Title:** Separate the live demo cue sheet from preparation
+- **Decision:** Keep the required operation order and all core commit, race and authorization evidence. Separate online pre-flight, offline rehearsal, the live sequence, recovery and likely questions. Repeat roles, IDs, exact commit body and key at the action; label destructive demo resets. Budget five minutes of talk, seven minutes of demonstration and three minutes of questions as rehearsal targets.
+- **Reason:** The previous action estimates left little question time. Explicit state and expected results reduce backtracking during presentation; rehearsal must still confirm the timing. The existing curl fallback is unchanged and starts from a deliberately clean seed; the race command remains unfiltered so failures stay visible.
