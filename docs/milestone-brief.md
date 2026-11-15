@@ -1,6 +1,6 @@
 # ClearFolio milestone brief
 
-The course outline's milestone row reads: "A running service over its published contract: the domain and data layers, the contended resource protected under concurrency, and authentication working. Short progress demo." Source authority is registered in `_internal/course/sources.md`; the requirement extraction is in `docs/requirements.md`; the accepted design is in `docs/accepted-design.md`.
+The course outline's milestone row reads: "A running service over its published contract: the domain and data layers, the contended resource protected under concurrency, and authentication working. Short progress demo." The requirement extraction is in `docs/requirements.md`; the accepted design is in `docs/accepted-design.md`. <!-- Source register: _internal/course/sources.md -->
 
 ## Deferred to Week 12
 
@@ -23,7 +23,7 @@ Ledger transactions have independent IDs and a group-consistent proposal foreign
 
 ## Evidence required before the walkthrough
 
-All ten checks in `_internal/docs/stage-plan.md` section 4 remain required: the three protected races; deterministic unprotected oversell; replay and key-reuse behavior; authentication and group isolation; live HTTP schema conformance; independently derived mean and volatility; two ordered migrations and restart durability; debug-off JSON errors; the route-import architecture test; and a clean Compose start.
+All ten definition-of-done checks remain required: the three protected races; deterministic unprotected oversell; replay and key-reuse behavior; authentication and group isolation; live HTTP schema conformance; independently derived mean and volatility; two ordered migrations and restart durability; debug-off JSON errors; the route-import architecture test; and a clean Compose start.
 
 Two groups each have a member, two approvers and an outsider identity without group membership. Group 1 starts with one A, CAD100 and version 0, matching the risk oracle; group 2 starts with CAD100 and no shares. Both migrations finish before an atomic first-start seed and serving traffic. Restarts preserve state. Liveness checks the process; readiness checks database access and the current migration.
 

@@ -1,6 +1,6 @@
 """Definition-of-done gate: python3 scripts/check_dod.py (Docker must be running).
 
-Starts from a clean Compose state, runs the ten stage-plan section 4 checks
+Starts from a clean Compose state, runs the ten definition-of-done checks
 through existing pytest markers and harnesses (no new test logic), prints PASS
 or FAIL for each, and exits non-zero if any fails. Ends with the stack up.
 

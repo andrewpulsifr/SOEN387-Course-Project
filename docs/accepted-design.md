@@ -1,8 +1,8 @@
 # Accepted design
 
-Spec-ready statement of the Stage 2 grill decisions. Journal entries (`_internal/docs/project-journal.md`) are cited as D-nnnn. Locked scope is in `_internal/docs/stage-plan.md` section 3; this file does not reopen it. Owner answers B1 to B9 (journal D-0023 to D-0027) are folded into the sections below.
+Spec-ready statement of the design decisions behind the milestone service. The stack and milestone scope were fixed before these decisions and are not reopened here: Flask, PostgreSQL and Docker Compose, with the six contract operations. The owner's follow-up answers are folded into the sections below. <!-- Journal: _internal/docs/project-journal.md, cited as D-nnnn in comments. Locked scope: _internal/docs/stage-plan.md section 3. Owner answers B1-B9 = D-0023 to D-0027. -->
 
-## 1. Module layout and layering check (D-0007)
+## 1. Module layout and layering check <!-- D-0007 -->
 
 Package `clearfolio`:
 
@@ -19,7 +19,7 @@ Package `clearfolio`:
 
 Layering test: a pytest test parses every module under `routes` with `ast`, walks `Import` and `ImportFrom` nodes (including aliases, `import x as y`, and relative imports resolved against the package), and fails if any resolves to `postgres`, the database driver or `psycopg*`. A test also proves the check detects a planted violation.
 
-## 2. Error envelope and catalog (D-0015)
+## 2. Error envelope and catalog <!-- D-0015 -->
 
 One JSON shape for every error: `{"code": "...", "message": "..."}`. `currentVersion` is added only on version conflicts (`STALE_PORTFOLIO`). Never a stack trace; debug is off.
 
@@ -36,12 +36,12 @@ One JSON shape for every error: `{"code": "...", "message": "..."}`. `currentVer
 
 Boundaries from the owner's answers:
 
-- **400 vs 422 (B6, D-0027).** 400 `INVALID_REQUEST` when the body fails the JSON schema: unparseable, missing field, wrong type, quantity below 1. 422 `INVALID_TRADE` when schema-valid but not a tradable request, such as an unknown `securityId`.
-- **Idempotency-Key header (B5, D-0027).** Missing or malformed on commit returns 400 `INVALID_REQUEST`; nothing is stored.
-- **Unknown subject (B8, D-0027).** A valid token whose `sub` is not in `users` gets 404 `NOT_FOUND` on group resources, the same as any outsider. The token itself is valid, so this is not 401.
-- **Scenario creation (B7, D-0027).** An infeasible trade returns 409 `INSUFFICIENT_CASH` or `INSUFFICIENT_SHARES`; a committed proposal returns 409 `PROPOSAL_ALREADY_COMMITTED`.
+- **400 vs 422.** 400 `INVALID_REQUEST` when the body fails the JSON schema: unparseable, missing field, wrong type, quantity below 1. 422 `INVALID_TRADE` when schema-valid but not a tradable request, such as an unknown `securityId`. <!-- B6, D-0027 -->
+- **Idempotency-Key header.** Missing or malformed on commit returns 400 `INVALID_REQUEST`; nothing is stored. <!-- B5, D-0027 -->
+- **Unknown subject.** A valid token whose `sub` is not in `users` gets 404 `NOT_FOUND` on group resources, the same as any outsider. The token itself is valid, so this is not 401. <!-- B8, D-0027 -->
+- **Scenario creation.** An infeasible trade returns 409 `INSUFFICIENT_CASH` or `INSUFFICIENT_SHARES`; a committed proposal returns 409 `PROPOSAL_ALREADY_COMMITTED`. <!-- B7, D-0027 -->
 
-### Commit check precedence (D-0015)
+### Commit check precedence <!-- D-0015 -->
 
 1. Authenticate (401), then authorize against current database membership and role (404 outsider or unknown subject, 403 non-approver).
 2. Validate request and `Idempotency-Key` (400, 422).
@@ -54,7 +54,7 @@ Boundaries from the owner's answers:
 
 Authorized business failures are stored with the key (ADR-0005). A fresh key placeholder is rolled back for excluded failures (400, 401, 403, 404, 5xx). Committed-before-stale ordering is what separates the race cases: the two-proposal loser sees `STALE_PORTFOLIO`; the two-key loser sees `PROPOSAL_ALREADY_COMMITTED`.
 
-## 3. Scenario lifecycle (D-0016, ADR-0006)
+## 3. Scenario lifecycle (ADR-0006) <!-- D-0016 -->
 
 - Proposal keeps its trade terms and original draft version. Drafts reserve no cash or shares.
 - A proposal may have several READY scenarios; each preserves its inputs and results. Any same-proposal READY scenario at the current version may qualify for commit. The latest-summary read is deterministic; historical scenarios stay readable.
@@ -63,18 +63,18 @@ Authorized business failures are stored with the key (ADR-0005). A fresh key pla
 - Infeasible trade returns 409; a committed proposal rejects new analysis (see B7 above).
 - A stale approver requests a fresh scenario, reviews it and commits with a new key. No automatic acceptance and no queue.
 - **Status enum.** The contract keeps the full scenario status enum (QUEUED, RUNNING, READY, FAILED) so Week 12 changes no schema. This follows from the locked 202 decision. The milestone only ever produces READY.
-- **Zero-value portfolio (B9, D-0027).** Weights divide by total value, which cannot be zero at scenario time: fixture prices are positive and the feasibility check runs before calculation, so an empty portfolio always gets 409 first. A test asserts that ordering.
+- **Zero-value portfolio.** Weights divide by total value, which cannot be zero at scenario time: fixture prices are positive and the feasibility check runs before calculation, so an empty portfolio always gets 409 first. A test asserts that ordering. <!-- B9, D-0027 -->
 
-## 4. Migrations, startup order and seed (D-0017, D-0022 supersedes D-0018)
+## 4. Migrations, startup order and seed <!-- D-0017, D-0022 supersedes D-0018 -->
 
 - **Migration 1:** `users(subject)`, groups, member and approver memberships, portfolios, holdings, proposals, ledger transactions. Constraints: nonnegative cash and holdings, positive quantities, group-consistent relationships, unique memberships and holdings, `UNIQUE(proposal_id)` on ledger transactions.
 - **Migration 2:** scenarios, durable idempotency outcomes with `UNIQUE(group_id, idempotency_key)`, scenario foreign keys.
-- `UNIQUE(proposal_id)` stays for the milestone alongside independent transaction IDs (D-0022). A future migration removes it when multiple transactions per proposal are supported. D-0018's non-unique variant is superseded.
+- `UNIQUE(proposal_id)` stays for the milestone alongside independent transaction IDs. A future migration removes it when multiple transactions per proposal are supported. An earlier non-unique variant is superseded. <!-- D-0022; superseded variant: D-0018 -->
 - **Startup order:** apply both migrations under the migration protocol, then run the atomic first-start seed, then serve. Restart preserves state. Unexpected partial initialization fails clearly instead of reseeding. Seed is never destructive.
 - **Seed identities:** eight subjects. Per group: one member, two approvers and one outsider; outsiders have no membership.
-- **Seed state (B1, D-0023).** Group 1: one A and CAD100, version 0, matching `docs/risk-fixture-oracle.md` so the demo scenario reproduces the oracle. Group 2: CAD100, no shares.
+- **Seed state.** Group 1: one A and CAD100, version 0, matching `docs/risk-fixture-oracle.md` so the demo scenario reproduces the oracle. Group 2: CAD100, no shares. <!-- B1, D-0023 -->
 
-## 5. Fixtures and arithmetic (D-0012, D-0019)
+## 5. Fixtures and arithmetic <!-- D-0012, D-0019 -->
 
 - Versioned JSON fixtures with explicit dates and decimal-string CAD prices. 61 aligned prices per security give 60 simple returns.
 - Whole shares only, positive quantities. Money is integer cents in the ledger.
@@ -84,19 +84,19 @@ Authorized business failures are stored with the key (ADR-0005). A fresh key pla
 - Expected values come from `docs/risk-fixture-oracle.md` (exact rationals, independent of production code); absolute tolerance 1e-12.
 - Fixture securities: A, B (oracle) and C at constant CAD10 (concurrency cases).
 
-## 6. Health endpoints (D-0013)
+## 6. Health endpoints <!-- D-0013 -->
 
 - `GET /health/live`: process liveness, 200.
 - `GET /health/ready`: database access plus both migrations completed; 200, otherwise 503 `NOT_READY`. Database checks go through services.
 
-## 7. Locking and retry (D-0008, ADR-0003, B4)
+## 7. Locking and retry (ADR-0003) <!-- D-0008, B4 -->
 
-Commit runs in an explicit READ COMMITTED transaction with the portfolio row lock and the expected-version check, writing state and idempotency outcome atomically. Retry the whole transaction at most three times, **only on deadlock (SQLSTATE 40P01)** (B4, D-0026). Serialization failures cannot occur under READ COMMITTED, so they are not retried.
+Commit runs in an explicit READ COMMITTED transaction with the portfolio row lock and the expected-version check, writing state and idempotency outcome atomically. Retry the whole transaction at most three times, **only on deadlock (SQLSTATE 40P01)**. Serialization failures cannot occur under READ COMMITTED, so they are not retried. <!-- B4, D-0026 -->
 
-## 8. Race and unsafe evidence harness (D-0011, D-0020, B2)
+## 8. Race and unsafe evidence harness <!-- D-0011, D-0020, B2 -->
 
-One test-only harness starts the real HTTP service against a disposable database inside the Compose PostgreSQL instance and re-creates fresh state (CAD100, no shares, version 0) per case. It runs both the unsafe control and the three protected cases. The demo database is never touched (B2, D-0024). Details: `docs/concurrency-evidence.md`.
+One test-only harness starts the real HTTP service against a disposable database inside the Compose PostgreSQL instance and re-creates fresh state (CAD100, no shares, version 0) per case. It runs both the unsafe control and the three protected cases. The demo database is never touched. Details: `docs/concurrency-evidence.md`. <!-- B2, D-0024 -->
 
-## 9. Logging (B3, D-0025)
+## 9. Logging <!-- B3, D-0025 -->
 
 One JSON log line per request containing a request id. The id is echoed in a response header (`X-Request-ID`). Tokens and secrets are never logged. This covers the outline's structured-log-with-correlation-id item at minimal scope.

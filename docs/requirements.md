@@ -1,6 +1,6 @@
 # Requirements
 
-Extracted 2026-11-14 from the four milestone PDFs (`_internal/course/sources.md`). Quotes are short; everything else is paraphrase. Section numbers refer to the current outline, `SOEN387_CourseProject_2026 (4).pdf`.
+Extracted 2026-11-14 from the four milestone PDFs: the current course project outline, the Phase 2 milestone booking page, and the Shared Paper Portfolio proposal and pitch (the proposal wins where they differ). <!-- Source register: _internal/course/sources.md --> Quotes are short; everything else is paraphrase. Section numbers refer to the current outline, `SOEN387_CourseProject_2026 (4).pdf`.
 
 ## 1. The milestone
 
@@ -26,7 +26,7 @@ Each property names its chapter. **Bold** marks what the milestone covers.
 5. Foreign-service integration: async, retry-safe, compensation (ch. 9). **Deferred.**
 6. **Idempotent, evolvable operations**: idempotency keys, documented error model, at least one backward-compatible change during the term (ch. 3).
 7. **Durable persistence**: real database with migrations (ch. 6-7).
-8. Deployable, observable artifact: env config, container, health checks, structured logs with correlation id (ch. 10-11). **Covered at minimal scope**: health checks (D-0013) and one JSON log line per request with a request id (D-0025); no job ids.
+8. Deployable, observable artifact: env config, container, health checks, structured logs with correlation id (ch. 10-11). **Covered at minimal scope**: health checks and one JSON log line per request with a request id; no job ids. <!-- D-0013, D-0025 -->
 9. Basic stability measure: rate limit, timeout/retry, circuit breaker or cache (ch. 12). Deferred.
 
 ## 4. Technical requirements (outline section 4)
@@ -116,14 +116,14 @@ Consequences for the contract: `POST .../scenarios` still returns 202 with a sta
 
 ## 9. Differences between the proposal and the locked plan
 
-For the grill to record, not reopen (`_internal/docs/stage-plan.md` section 3):
+These differences were fixed in the milestone plan before design began; the design records them and does not reopen them. <!-- _internal/docs/stage-plan.md section 3 -->
 
 | Proposal says | Locked plan |
 | --- | --- |
 | FastAPI | Flask (needs an ADR) |
 | Compose starts API, database, mock provider, worker | API and database only |
 | Scenario computed by a worker from a mock provider | Computed synchronously from fixture prices in the repo |
-| Migration 2 adds scenarios, outbox jobs, idempotency records | Outbox moves to Week 12; decided in D-0017 (see `docs/accepted-design.md` section 4) |
-| `/health/live`, `/health/ready` | In the milestone (D-0013) |
+| Migration 2 adds scenarios, outbox jobs, idempotency records | Outbox moves to Week 12 (see `docs/accepted-design.md` section 4) <!-- D-0017 --> |
+| `/health/live`, `/health/ready` | In the milestone <!-- D-0013 --> |
 | Structured logs with request and job ids | Minimal: one JSON line per request with a request id echoed in a response header; no job ids; tokens never logged |
 | Web client | Swagger UI served from the OpenAPI file |

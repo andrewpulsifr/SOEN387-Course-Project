@@ -1,10 +1,10 @@
 # Accepted concurrency evidence
 
-These are the race cases accepted in grill Q12 and required by `_internal/docs/stage-plan.md` section 4. All four cases are executable with `python3 tests/run_races.py` and under pytest (`tests/test_races.py`, protected `dod1`, unsafe `dod2`). The command prints every response and final state and exits nonzero if any expectation fails. Protected cases use the production PostgreSQL adapter; only the unsafe control injects a test adapter.
+These are the accepted race cases required by the milestone definition of done. <!-- Grill Q12; _internal/docs/stage-plan.md section 4 --> All four cases are executable with `python3 tests/run_races.py` and under pytest (`tests/test_races.py`, protected `dod1`, unsafe `dod2`). The command prints every response and final state and exits nonzero if any expectation fails. Protected cases use the production PostgreSQL adapter; only the unsafe control injects a test adapter.
 
 ## Course basis and adaptation
 
-Chapter 7 PDF p6 teaches: "SELECT ... FOR UPDATE reads the row and locks it until the transaction ends." `<Ref>/chapter7/service.py` lines 49-64 implements the protected transaction. Pages 7-8 explain versions spanning transactions; ClearFolio uses the expected version to reject approval of an obsolete scenario in addition to serializing commits. The source aliases are defined in `_internal/course/course-references.md`.
+Chapter 7 PDF p6 teaches: "SELECT ... FOR UPDATE reads the row and locks it until the transaction ends." `<Ref>/chapter7/service.py` lines 49-64 implements the protected transaction. Pages 7-8 explain versions spanning transactions; ClearFolio uses the expected version to reject approval of an obsolete scenario in addition to serializing commits. `<Ref>` is the course's reference code base and `<A2>` is the author's Assignment 2 service. <!-- Aliases: _internal/course/course-references.md -->
 
 The unsafe lost-update example on p4 can violate the business invariant without violating the row's nonnegative CHECK. ClearFolio therefore checks ledger reconciliation as well as the displayed balance. `<Ref>/chapter7/race.py` uses concurrent workers and delay; the accepted unsafe harness adds a deterministic post-read barrier.
 
@@ -26,7 +26,7 @@ Every protected case ends with CAD20 cash, eight C, portfolio version 1 and exac
 
 Keep `UNIQUE(proposal_id)` as a database backstop for one ledger transaction per proposal during the milestone. The service must also acquire the portfolio lock and then reload/check proposal state before execution. A future migration will remove this uniqueness constraint when multiple transactions per proposal are supported. For same-key retries, resolve the existing outcome before mutable proposal/version checks, after current authorization.
 
-`tests/test_commit_concurrency.py` also holds one commit at its first trade write and observes the second waiting on PostgreSQL's `FOR UPDATE`, then checks its post-lock decision. Injected SQLSTATE 40P01 aborts after all command writes prove whole-transaction retry, rollback and the three-attempt limit. Exhaustion returns 503 with the key unbound; the same key then succeeds. SQLSTATE 40001, connection errors and constraint errors are not retried. Commit transactions explicitly use READ COMMITTED (ADR-0003; D-0026 and D-0030).
+`tests/test_commit_concurrency.py` also holds one commit at its first trade write and observes the second waiting on PostgreSQL's `FOR UPDATE`, then checks its post-lock decision. Injected SQLSTATE 40P01 aborts after all command writes prove whole-transaction retry, rollback and the three-attempt limit. Exhaustion returns 503 with the key unbound; the same key then succeeds. SQLSTATE 40001, connection errors and constraint errors are not retried. Commit transactions explicitly use READ COMMITTED (ADR-0003). <!-- D-0026, D-0030 -->
 
 ## Unsafe demonstration
 

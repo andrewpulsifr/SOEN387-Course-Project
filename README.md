@@ -195,7 +195,7 @@ python3 scripts/check_dod.py
 (`scripts/check_dod.sh` is a one-line wrapper for the same command.) It copies
 `.env.example` to `.env` if `.env` is absent, runs `docker compose down -v`
 and `docker compose up -d --build --wait`, waits for `/health/ready`, then runs
-the ten stage-plan checks in order through `python3 -m pytest -m dodN` and the
+the ten definition-of-done checks in order through `python3 -m pytest -m dodN` and the
 standalone harnesses (`tests/run_conformance.py`, `scripts/run_restart.py`).
 It prints PASS or FAIL per check, a summary table and the verified commit SHA,
 exits non-zero if any check fails, and leaves the stack up and healthy. It is
