@@ -14,7 +14,7 @@ SOEN 387 Phase 2 milestone service. Demo: Mon Nov 16, 4:20 PM. `_internal/docs/s
 
 Headless runs (`claude -p`) cannot prefix a command with `VAR=value` or use `export`: set environment in `conftest.py` or inside the script. Plain `rm`, `mv` and `touch` are refused: use `git rm`, `git mv`, `git clean -f <path>` for an untracked file, and the Write tool to create files.
 
-Headless Bash also refuses `for` loops and `$(...)` inside quotes, a pipe into `grep` or `head`, and `cd <dir> && <git or pip command>`. Run one simple command per call, from the repo root, and use the Read and Grep tools to read and search files.
+Headless Bash also refuses `for` loops and `$(...)` inside quotes, a pipe into `grep` or `head`, and `cd <dir> && <git or pip command>`. A `python3 - <<'EOF'` heredoc that contains braces next to quotes is refused too: change files with the Edit and Write tools. Run one simple command per call, from the repo root. Read files with the Read tool and search them with `git grep` (headless runs have no Grep tool).
 
 ## Commit rules
 
