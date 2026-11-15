@@ -752,3 +752,26 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Review command unavailable
 - **Body:** The required codex exec review --base 73418985e787d0cbc1e02606a6227201733c2d06 -m gpt-6.1-sol -c model_reasoning_effort=high exited 1: failed to initialize in-process app-server client: Operation not permitted (os error 1). Per the owner override, perform the acceptance-criterion and AGENTS.md self-review alone.
 - **Ticket:** #13
+
+## X-0014 · ai-correction · 2026-11-15 01:46
+
+- **Stage:** 4
+- **Ticket:** #13
+- **Produced:** The demo-preservation test compared the ambient demo database, which could be empty in the documented database-only test setup.
+- **Fault:** A passing empty snapshot did not exercise preservation of actual seed rows. Self-review added an independently seeded disposable demo stand-in and explicit before/after checks for users, memberships, portfolios and holdings.
+- **Fix SHA:** fe51a4bece77d1f22859a13b4729fd8c929779ce
+- **Found by:** review-agent
+
+## I-0044 · issue · 2026-11-15 01:46
+
+- **Stage:** 4
+- **Title:** Independent review sandbox database access
+- **Body:** After the implementation commit, the required gpt-6.1-sol high-effort review ran successfully through the approved execution path and reported no actionable defects. Its database-backed tests could not connect to PostgreSQL because its nested sandbox denied sockets; 33 non-database checks passed. The host full suite passed 390 tests on this clone database at port 55432; host race checks also passed after the populated-demo test correction.
+- **Ticket:** #13
+
+## D-0049 · decision · 2026-11-15 01:47
+
+- **Stage:** 4
+- **Title:** Class alignment #13
+- **Decision:** Matches the inspected Chapter 7 reserve_unsafe load-check-save and race runner patterns: two real HTTP approvers execute READY-at-v0 BUY 8 C proposals on a freshly migrated disposable database. A test-only adapter injected through the composition root waits after service checks and before ledger identifier allocation, then saves stale absolute cash, holdings and version. Full-diff self-review against every acceptance criterion and AGENTS.md confirms two 201s, CAD160 ledger spending, CAD20 displayed cash, eight C at version 1, negative CAD60 ledger-implied cash, explicit bounded barrier failure, production-default adapter isolation, seeded demo-row preservation, standalone command and pytest coverage. The independent gpt-6.1-sol high-effort review found no actionable defects. One self-review test-coverage finding was fixed in fe51a4b and recorded separately.
+- **Reason:** docs/concurrency-evidence.md deliberately adapts seats and worker delays to cash overspending, a deterministic post-read barrier and ledger reconciliation; ADR-0003 keeps the production constraints and later lock/version protocol. Domain checks stay in the existing service and domain layers; routes are unchanged. Protected cases remain outside this ticket. No schema, dependency, acceptance criterion or blocking edge changed. The final host python3 -m pytest run passed all 390 tests using this clone isolated PostgreSQL instance on port 55432. The standalone command reproduced the oversell while real initialized demo rows stayed unchanged. docker compose down -v removed this clone container, volume and network; git clean removed .env. The pre-existing project container was left untouched.
