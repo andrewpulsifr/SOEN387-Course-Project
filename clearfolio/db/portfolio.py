@@ -4,15 +4,20 @@ from contextlib import contextmanager
 
 import psycopg
 
+from clearfolio.db.errors import DatabaseUnavailable
+
 
 @contextmanager
 def read_group(conninfo):
     # One snapshot keeps membership, cash, version and holdings consistent.
-    with psycopg.connect(
-        conninfo, connect_timeout=3, options="-c statement_timeout=3000",
-    ) as conn:
-        conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
-        yield conn
+    try:
+        with psycopg.connect(
+            conninfo, connect_timeout=3, options="-c statement_timeout=3000",
+        ) as conn:
+            conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+            yield conn
+    except (psycopg.OperationalError, psycopg.InterfaceError):
+        raise DatabaseUnavailable() from None
 
 
 def membership_role(conn, group_id, subject):

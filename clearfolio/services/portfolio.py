@@ -2,8 +2,7 @@
 
 from decimal import Decimal
 
-import psycopg
-
+from clearfolio.db.errors import DatabaseUnavailable
 from clearfolio.db.portfolio import load_portfolio, membership_role, read_group
 from clearfolio.services.errors import NotFound, ServiceUnavailable
 
@@ -25,5 +24,5 @@ def read_portfolio(conninfo, group_id, subject):
                 "holdings": [{"securityId": security, "quantity": quantity}
                              for security, quantity in holdings],
             }
-    except (psycopg.OperationalError, psycopg.InterfaceError):
+    except DatabaseUnavailable:
         raise ServiceUnavailable() from None
