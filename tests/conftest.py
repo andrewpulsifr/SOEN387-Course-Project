@@ -14,3 +14,6 @@ TEST_ENV = {
 }
 os.environ.update(TEST_ENV)
 os.environ.pop("CLEARFOLIO_DEBUG", None)
+
+# Database fixtures (ticket #5); imported after the environment is set.
+from dbfixtures import db_template, empty_database, fresh_db  # noqa: E402,F401
