@@ -400,6 +400,13 @@ def test_helper_accepts_valid_bodies(method, path, status, body):
      {**READY_SCENARIO, "history": {**HISTORY, "points": [
          {k: v for k, v in history_point("2026-09-01").items() if k != "proposed"},
          history_point("2026-09-02")]}}),
+    # the first point is the base date: growth exactly 100, no rolling value yet
+    ("get", "/groups/{g}/scenarios/{s}", 200,
+     {**READY_SCENARIO, "history": {**HISTORY, "points": [
+         history_point("2026-09-01", current=101.0), history_point("2026-09-02")]}}),
+    ("get", "/groups/{g}/scenarios/{s}", 200,
+     {**READY_SCENARIO, "history": {**HISTORY, "points": [
+         history_point("2026-09-01", proposed_vol=0.0), history_point("2026-09-02")]}}),
     # history belongs only to READY results
     ("get", "/groups/{g}/scenarios/{s}", 200,
      {**READY_WITH_HISTORY, "status": "FAILED", "current": None, "proposed": None}),

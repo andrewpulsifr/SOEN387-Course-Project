@@ -659,7 +659,22 @@ components:
             Ordered by date: the first price date (growth 100, no rolling
             value) and then one point per return date. Rolling values are null
             until 20 returns exist.
+          prefixItems:
+            - $ref: "#/components/schemas/HistoryBasePoint"
           items: { $ref: "#/components/schemas/HistoryPoint" }
+
+    HistoryBasePoint:
+      description: The first price date, before any return exists.
+      allOf:
+        - $ref: "#/components/schemas/HistoryPoint"
+        - properties:
+            current: { $ref: "#/components/schemas/HistoryBaseValue" }
+            proposed: { $ref: "#/components/schemas/HistoryBaseValue" }
+
+    HistoryBaseValue:
+      properties:
+        growthIndex: { const: 100 }
+        rollingVolatility: { type: "null" }
 
     HistoryPoint:
       type: object
