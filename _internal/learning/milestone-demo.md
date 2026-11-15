@@ -13,7 +13,7 @@
 
 ## 1 Prepare before presenting
 
-**Key idea:** build and install while online. The live start uses existing images and never adds `--build`.
+> **Key idea:** build and install while online. The live start uses existing images and never adds `--build`.
 
 ### Online preparation
 
@@ -34,6 +34,8 @@ docker compose pull db
 ```
 
 - [ ] Run the complete done-check runner. **This resets the Compose demo volume** and uses `--build`; use it during preparation.
+
+> **Consequence:** `check_dod.py` resets the Compose demo volume. Run it during preparation, before preserving any live demo state.
 
 ```sh
 python3 scripts/check_dod.py
@@ -102,7 +104,9 @@ IDs below assume this exact sequence on a clean seed. If a response returns anot
 
 ### Step 1 Start clean target 0 to 45 seconds
 
-**Do in the terminal:** reset the disposable demo volume, then start from images built during preparation. **`down -v` deletes the demo database.**
+**Do in the terminal:** reset the disposable demo volume, then start from images built during preparation.
+
+> **Consequence:** `down -v` deletes the demo database.
 
 ```sh
 docker compose down -v
@@ -110,7 +114,9 @@ docker compose up -d --wait
 curl -s http://127.0.0.1:8000/health/ready
 ```
 
-**Expect:** readiness 200. **Say:** “Compose waits for PostgreSQL; startup applies two migrations and seeds before serving.”
+> **Expect:** readiness 200.
+
+**Say:** “Compose waits for PostgreSQL; startup applies two migrations and seeds before serving.”
 
 ### Step 2 Show the seed target 45 to 65 seconds
 
@@ -118,7 +124,7 @@ curl -s http://127.0.0.1:8000/health/ready
 docker compose exec -T db psql -U clearfolio -d clearfolio -c "SELECT version, name FROM schema_migrations ORDER BY version" -c "SELECT m.group_id, u.subject, m.role FROM users u LEFT JOIN memberships m ON m.user_id = u.id ORDER BY u.id"
 ```
 
-**Expect:** two migrations; one member and two approvers per group; outsiders have no membership. Group 1 starts with CAD100, one A, version 0. See [`seed.py`](../../clearfolio/db/seed.py#L44).
+> **Expect:** two migrations; one member and two approvers per group; outsiders have no membership. Group 1 starts with CAD100, one A, version 0. See [`seed.py`](../../clearfolio/db/seed.py#L44).
 
 ### Step 3 Mint tokens target 65 to 95 seconds
 
@@ -138,7 +144,7 @@ docker compose exec -T api python3 -m clearfolio.auth g2-member
 
 **Do:** `GET /groups/1/portfolio`.
 
-**Expect:** 200, `cashCad: "100.00"`, one A, `version: 0`.
+> **Expect:** 200, `cashCad: "100.00"`, one A, `version: 0`.
 
 ### Step 5 Draft target 115 to 135 seconds
 
@@ -148,13 +154,15 @@ docker compose exec -T api python3 -m clearfolio.auth g2-member
 {"side":"BUY","securityId":"B","quantity":1}
 ```
 
-**Expect:** 201, proposal `1`, DRAFT, `draftVersion: 0`. **Say:** “A draft reserves nothing.”
+> **Expect:** 201, proposal `1`, DRAFT, `draftVersion: 0`.
+
+**Say:** “A draft reserves nothing.”
 
 ### Step 6 Analyze target 135 to 175 seconds
 
 **Role:** `g1-member`; proposal `1`. **Do:** `POST /groups/1/proposals/1/scenarios`, body `{}`.
 
-**Expect:** 202 with `scenarioId: 1`, a `statusUrl`, and the matching `Location` header. Follow the returned URL with GET; the first poll is READY at portfolio version 0.
+> **Expect:** 202 with `scenarioId: 1`, a `statusUrl`, and the matching `Location` header. Follow the returned URL with GET; the first poll is READY at portfolio version 0.
 
 | Metric | Current | Proposed |
 | --- | --- | --- |
@@ -171,13 +179,13 @@ docker compose exec -T api python3 -m clearfolio.auth g2-member
 {"scenarioId":1,"expectedVersion":0}
 ```
 
-**Expect:** 403 `FORBIDDEN`; no new key outcome stored.
+> **Expect:** 403 `FORBIDDEN`; no new key outcome stored.
 
 **Switch role:** log out in Swagger, then authorize as `g1-approver1`. Send the same path, key, and exact body bytes.
 
-**Expect:** 201, transaction `1`, portfolio version `1`, `cashCad: "0.00"`, one A and one B. GET the portfolio: still version 1.
+> **Expect:** 201, transaction `1`, portfolio version `1`, `cashCad: "0.00"`, one A and one B. GET the portfolio: still version 1.
 
-**Keep this original body and key for step 10.** Replay compares exact body bytes, including whitespace.
+> **Warning:** keep this original body and key for step 10. Replay compares exact body bytes, including whitespace.
 
 ### Step 8 Show all four races target 220 to 280 seconds
 
@@ -187,7 +195,7 @@ docker compose exec -T api python3 -m clearfolio.auth g2-member
 python3 tests/run_races.py
 ```
 
-**Expect:** the command exits successfully. The previous measured run took about three seconds; use the rest of this minute to explain the output. Each case has a disposable database; demo rows are checked for preservation.
+> **Expect:** the command exits successfully. The previous measured run took about three seconds; use the rest of this minute to explain the output. Each case has a disposable database; demo rows are checked for preservation.
 
 | Case | Point to |
 | --- | --- |
@@ -206,13 +214,17 @@ python3 tests/run_races.py
 curl -s -w ' %{http_code}\n' http://127.0.0.1:8000/groups/1/portfolio
 ```
 
-**Expect:** 401. **Forged identity:** mint a token with another secret, then use it:
+> **Expect:** 401.
+
+**Forged identity:** mint a token with another secret, then use it:
 
 ```sh
 docker compose exec -T -e CLEARFOLIO_TOKEN_SECRET=forged-secret-that-is-at-least-32-bytes-long api python3 -m clearfolio.auth g1-approver1
 ```
 
-Paste that output in Swagger and GET group 1 portfolio. **Expect:** 401. It has a real subject but an invalid signature.
+Paste that output in Swagger and GET group 1 portfolio.
+
+> **Expect:** 401. It has a real subject but an invalid signature.
 
 **Wrong audience:** mint a correctly signed token intended for another service:
 
@@ -220,9 +232,13 @@ Paste that output in Swagger and GET group 1 portfolio. **Expect:** 401. It has 
 docker compose exec -T -e CLEARFOLIO_TOKEN_AUDIENCE=another-service api python3 -m clearfolio.auth g1-approver1
 ```
 
-Authorize with that output and GET group 1 portfolio. **Expect:** 401.
+Authorize with that output and GET group 1 portfolio.
 
-**Wrong group:** authorize as `g2-member` and GET group 1 portfolio. **Expect:** 404. The member-without-approval 403 was shown in step 7.
+> **Expect:** 401.
+
+**Wrong group:** authorize as `g2-member` and GET group 1 portfolio.
+
+> **Expect:** 404. The member-without-approval 403 was shown in step 7.
 
 **Next role:** restore `g1-approver1` for replay. Expired-token examples are in the fallback and automated auth tests; show them if asked.
 
@@ -236,9 +252,11 @@ Authorize with that output and GET group 1 portfolio. **Expect:** 401.
 {"scenarioId":1,"expectedVersion":0}
 ```
 
-**Expect:** the original 201, transaction `1`. GET the portfolio: still version `1`, with no second trade.
+> **Expect:** the original 201, transaction `1`. GET the portfolio: still version `1`, with no second trade.
 
-Change only `expectedVersion` to `1`, keeping the same key. **Expect:** 409 `IDEMPOTENCY_KEY_REUSED`.
+Change only `expectedVersion` to `1`, keeping the same key.
+
+> **Expect:** 409 `IDEMPOTENCY_KEY_REUSED`.
 
 **Optional if ahead:** original body with new key `demo-commit-2` returns 409 `PROPOSAL_ALREADY_COMMITTED`. A proposal with `side: "HOLD"` and `quantity: 0` returns 400 in the shared JSON envelope.
 
@@ -246,7 +264,9 @@ Change only `expectedVersion` to `1`, keeping the same key. **Expect:** 409 `IDE
 
 ## 4 Recover without guessing the state
 
-**If Swagger is unavailable:** the fallback repeats the mutating flow, so first deliberately reset the disposable demo. This deletes the current demo trades and starts again; it does not resume step 7.
+**If Swagger is unavailable:** the fallback repeats the mutating flow, so first deliberately reset the disposable demo.
+
+> **Consequence:** This deletes the current demo trades and starts again; it does not resume step 7.
 
 ```sh
 docker compose down -v
@@ -254,7 +274,7 @@ docker compose up -d --wait
 sh scripts/demo_curl.sh
 ```
 
-**Expect:** requests, statuses, and bodies for the portfolio, draft, scenario, commit, replay, and error cases. It also covers forged, wrong-audience, and expired tokens. It requires `jq`. It does not run the races; run `python3 tests/run_races.py` separately. The fallback's replay uses the same stored body variable to preserve exact bytes.
+> **Expect:** requests, statuses, and bodies for the portfolio, draft, scenario, commit, replay, and error cases. It also covers forged, wrong-audience, and expired tokens. It requires `jq`. It does not run the races; run `python3 tests/run_races.py` separately. The fallback's replay uses the same stored body variable to preserve exact bytes.
 
 **If interrupted mid-flow:** GET the portfolio and check its version. Check the proposal's state and use the IDs returned earlier. If it is COMMITTED and the original key/body are available, continue with replay. If the state is uncertain, use the deliberate clean restart above rather than guessing IDs.
 

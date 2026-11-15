@@ -2,7 +2,7 @@
 
 **Goal:** explain a commit from the request header to the ledger row, then identify where to change its behavior.
 
-**The gist:** a member proposes a trade; a scenario describes its effect at one portfolio version; an approver commits it. The service checks permission and freshness, then stores the trade and its replay result in one transaction.
+> **Key idea:** a member proposes a trade; a scenario describes its effect at one portfolio version; an approver commits it. The service checks permission and freshness, then stores the trade and its replay result in one transaction.
 
 **Code snapshot:** `40bad73`, reviewed 15 November 2026. Source links name functions as well as lines so you can find them after an edit. Browser source panels contain a build-time snapshot; rebuild after changing code.
 
@@ -19,7 +19,7 @@ These are estimates, not targets. Stop after any checkpoint. On return, use the 
 
 ## 1 Follow one real commit
 
-**Key idea:** the HTTP layer translates the request; the service owns the decision and transaction; the data layer executes SQL.
+> **Key idea:** the HTTP layer translates the request; the service owns the decision and transaction; the data layer executes SQL.
 
 ```text
 Request → authentication → route → service → data layer → ledger
@@ -39,7 +39,7 @@ Content-Type: application/json
 {"scenarioId": 1, "expectedVersion": 0}
 ```
 
-**Expect:** 201, `transactionId: 1`, `portfolioVersion: 1`, `cashCad: "0.00"`, and one A plus one B. One ledger row is stored. These IDs assume a clean seed and this first trade; an existing database may have different IDs.
+> **Expect:** 201, `transactionId: 1`, `portfolioVersion: 1`, `cashCad: "0.00"`, and one A plus one B. One ledger row is stored. These IDs assume a clean seed and this first trade; an existing database may have different IDs.
 
 ### Checkpoint 1 Authenticate before entering the route
 
@@ -134,7 +134,7 @@ The route returns the service's dict as JSON with 201. A `TradeConflict` is tran
 
 </details>
 
-**Check:** the client times out after the transaction commits and sends exactly the same request. Does a second ledger row appear?
+> **Check:** the client times out after the transaction commits and sends exactly the same request. Does a second ledger row appear?
 
 <details>
 <summary>Check your explanation</summary>
@@ -149,7 +149,7 @@ No. After current authorization succeeds, the existing key returns the original 
 
 ## 2 Find where a rejected request stops
 
-**Key idea:** authentication asks who the caller is; authorization asks whether that caller can access this group and perform this action.
+> **Key idea:** authentication asks who the caller is; authorization asks whether that caller can access this group and perform this action.
 
 | Request | Stops at | Client sees | New key bound |
 | --- | --- | --- | --- |
@@ -180,7 +180,7 @@ See [`FRAMEWORK_STATUS`](../../clearfolio/routes/errors.py#L34), [ADR 0004](../.
 
 </details>
 
-**Check:** a valid member sends a malformed commit body. Which status wins?
+> **Check:** a valid member sends a malformed commit body. Which status wins?
 
 <details>
 <summary>Check your prediction</summary>
@@ -195,7 +195,7 @@ See [`FRAMEWORK_STATUS`](../../clearfolio/routes/errors.py#L34), [ADR 0004](../.
 
 ## 3 Match each protection to its failure
 
-**Key idea:** the lock protects concurrent decisions; the version protects approval across time; the key protects a repeated request.
+> **Key idea:** the lock protects concurrent decisions; the version protects approval across time; the key protects a repeated request.
 
 | Mechanism | Concrete failure | What prevents it |
 | --- | --- | --- |
@@ -255,7 +255,7 @@ The current implementation does not retry serialization failures (40001). Changi
 
 </details>
 
-**Check:** why does the two-proposal loser return `STALE_PORTFOLIO` rather than `INSUFFICIENT_CASH`?
+> **Check:** why does the two-proposal loser return `STALE_PORTFOLIO` rather than `INSUFFICIENT_CASH`?
 
 <details>
 <summary>Check your explanation</summary>
@@ -270,7 +270,7 @@ After the lock wait, it sees version 1. The version comparison runs before trade
 
 ## 4 Find the layer that owns a change
 
-**Key idea:** follow the responsibility, then open the file. Routes never import the database layer.
+> **Key idea:** follow the responsibility, then open the file. Routes never import the database layer.
 
 | Responsibility | Open | What belongs here |
 | --- | --- | --- |
@@ -296,7 +296,7 @@ Course anchors: Chapters 5–6 for layers and service-owned transactions, Chapte
 
 </details>
 
-**Check:** you add a portfolio response field. Which layers need attention?
+> **Check:** you add a portfolio response field. Which layers need attention?
 
 <details>
 <summary>Check your answer</summary>
@@ -311,7 +311,7 @@ Start with the contract and response test, retrieve the field in the data layer,
 
 ## 5 Practice one change
 
-**Prepare:** use a clean throwaway checkout or scratch copy. Do not run these experiments over uncommitted work. They deliberately change behavior and should not be merged into the milestone.
+> **Warning:** use a clean throwaway checkout or scratch copy. Do not run these experiments over uncommitted work. They deliberately change behavior and should not be merged into the milestone.
 
 The failure counts below were observed on the original stage 6 scratch runs, recorded at `40bad73`. They are useful warnings about affected callers, not guaranteed counts after future edits.
 

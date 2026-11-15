@@ -11,6 +11,8 @@ Open the `.html` files directly in a browser; they do not need a server or Wi-Fi
 
 Word expands the optional details and answer keys. Its headings work with Word's Navigation Pane. All editions contain the same source text; only the reading controls differ.
 
+The navy bands mark major sections; lighter bands mark checkpoints, drills, and question groups. Blue **Key idea** callouts identify the main explanation, green **Check** or **Expect** callouts identify practice and expected results, and amber **Warning** or **Consequence** callouts identify something to account for before acting. Green means an expected result, including an expected rejection; it does not mean every response is a success. These meanings are always written in text.
+
 ## Keep versions aligned
 
 The source code baseline is `40bad73`. The Markdown is the editable source; browser and Word files are derived editions. Code shown inside a browser source panel is a snapshot taken at build time. Rebuild after changing code or documentation.
