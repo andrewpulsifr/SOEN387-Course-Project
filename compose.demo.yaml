@@ -1,0 +1,49 @@
+# ClearFolio local demo: a dedicated Compose project, separate from compose.yaml.
+# Start it with `python3 scripts/demo.py`, which supplies every ${...} value
+# below; the ordinary project's .env is never read for them or rewritten.
+# Its own named volume keeps demo data between launches; only
+# `python3 scripts/demo.py --fresh` deletes it. Both ports are published on
+# 127.0.0.1 only, so the credential-bearing demo page stays on host loopback.
+name: clearfolio-demo
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: clearfolio
+      POSTGRES_PASSWORD: clearfolio
+      POSTGRES_DB: clearfolio
+    ports:
+      - "127.0.0.1:${CLEARFOLIO_DEMO_DB_PORT:-55387}:5432"
+    volumes:
+      - demo-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clearfolio -d clearfolio"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  api:
+    # Built once by `python3 scripts/demo.py --prepare` (online); launches reuse it offline.
+    image: clearfolio-demo-api:local
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # A fresh random secret per launch, held only in the launcher's process
+      # environment: rerunning the launcher replaces every demo token.
+      CLEARFOLIO_TOKEN_SECRET: "${CLEARFOLIO_DEMO_TOKEN_SECRET:?start the demo with python3 scripts/demo.py}"
+      CLEARFOLIO_TOKEN_ISSUER: clearfolio-demo
+      CLEARFOLIO_TOKEN_AUDIENCE: clearfolio-demo-api
+      CLEARFOLIO_DATABASE_URL: postgresql://clearfolio:clearfolio@db:5432/clearfolio
+      CLEARFOLIO_DEBUG: "0"
+      # Fixed for this persistent project, so every saved scenario shares one fixture.
+      CLEARFOLIO_PRICE_FIXTURE: prices-demo-v2
+      CLEARFOLIO_DEMO_MODE: "1"
+      CLEARFOLIO_DEMO_LAUNCH_ID: "${CLEARFOLIO_DEMO_LAUNCH_ID:?start the demo with python3 scripts/demo.py}"
+    ports:
+      - "127.0.0.1:${CLEARFOLIO_DEMO_API_PORT:-8387}:8000"
+
+volumes:
+  demo-postgres:

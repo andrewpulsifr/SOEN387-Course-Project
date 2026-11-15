@@ -23,12 +23,12 @@ Code is layered: routes (HTTP only) → services (domain logic) → data layer (
 - `GET /health/live` (process) and `GET /health/ready` (database and migrations)
 - One JSON log line per request with a request id, echoed in the `X-Request-ID` header; tokens are never logged
 - Swagger UI as the test front end
+- The ClearFolio workspace: a plain HTML/CSS/JavaScript client in `frontend/`, served at `/` by the same service, with an isolated demo launcher
 
 ## Deferred to Week 12
 
 - Async worker and transactional outbox (scenarios are computed synchronously for now)
 - Separately deployed mock price provider
-- Custom client (Swagger UI is used instead)
 - QUEUED, RUNNING and FAILED scenario states are in the contract but only READY is produced
 - Stability measure (rate limit, timeout and retry, circuit breaker or cache)
 
@@ -108,6 +108,77 @@ To call a protected operation:
 2. Click **Authorize**, paste the token into the `bearerAuth` value box (without the `Bearer ` prefix) and click **Authorize**, then **Close**.
 3. Use **Try it out** on an operation, such as `GET /groups/{g}/portfolio` with `g` = 1.
 
+## Demo workspace
+
+The workspace is a small branded page for the demo: pick a group and a
+seeded profile independently and read that group's live portfolio (cash in
+CAD, holdings, portfolio version), with a request-details disclosure and a
+link to the API docs. The proposal form arrives in the next slice; its
+initial default is BUY 1 B.
+
+### Frontend and backend
+
+| Directory | Holds | Never holds |
+| --- | --- | --- |
+| `frontend/` | The workspace page (`index.html`), its stylesheet, its script and the folio mark. Plain files, no build step, served from the same origin. | SQL, the signing secret, token minting, financial calculations or permission rules |
+| `clearfolio/` | HTTP routes, services, domain and risk calculations, persistence, and demo credential preparation (`services/demo.py`) | Workspace markup or application JavaScript |
+
+`clearfolio/routes/workspace.py` only sends the frontend files (`/` and
+`/frontend/...`) and, in demo mode, the demo bootstrap. The page calls the
+documented operations; the service decides every 401, 403 and 404.
+
+### Launch
+
+Online, once (builds the demo image from this checkout and pulls
+`postgres:17` if missing; the browser for tests is installed separately, see
+below):
+
+```sh
+python3 scripts/demo.py --prepare
+```
+
+Then, offline, for every rehearsal:
+
+```sh
+python3 scripts/demo.py               # start or resume, then open the browser
+python3 scripts/demo.py --no-open     # same, print the address only
+python3 scripts/demo.py --fresh       # reset the demo's data to the seed first
+python3 scripts/demo.py --api-port 9387 --db-port 56387
+```
+
+The launcher never rebuilds or downloads during a normal launch. It runs
+the separate Compose project `clearfolio-demo` from `compose.demo.yaml`, with
+its own volume, on `127.0.0.1:8387` (API) and `127.0.0.1:55387` (database) by
+default. A normal launch keeps the demo's data; `--fresh` deletes only that
+project's containers and volume. Neither touches the ordinary `compose.yaml`
+project or reads or rewrites `.env`. The demo always uses the
+`prices-demo-v2` fixture. The launcher reads the API's published port from
+Compose, waits for `/health/ready`, and opens the page only when the demo
+bootstrap reports this launch's id, so another healthy service on that port
+is never opened. A port already in use is reported as a conflict.
+
+### Demo profiles and credentials
+
+Demo mode is on only in the demo project (`CLEARFOLIO_DEMO_MODE=1`); ordinary
+startup leaves it off and `/demo/bootstrap` answers 404. At startup the demo
+API signs one-hour tokens for the eight seeded subjects and keeps them in
+memory. The page fetches them from `/demo/bootstrap` (no-store, and only for a
+loopback host) and keeps them in page memory, never in browser storage.
+Only the chosen group and profile name are kept, per tab, in session storage.
+There is no endpoint that mints a token for a chosen subject, and the signing
+secret never leaves the server.
+
+The profile selector offers Unauthenticated (no token) plus the eight seeded
+subjects; a fresh tab opens as `g1-member` on Group 1. The group and profile
+selectors are independent, so a cross-group read shows the real 404 and
+Unauthenticated shows the real 401. Role labels only describe the seeded
+personas; every request is authorized from current database membership.
+
+Each launch uses a new random signing secret, so rerunning the launcher
+replaces every token while keeping the data. When the page says the
+credentials expired (after one hour), or a profile gets a 401 "credential
+rejected", rerun `python3 scripts/demo.py` and reload the page.
+
 ## Run the tests
 
 ```sh
@@ -128,10 +199,13 @@ once). The service image still installs only `requirements.txt`.
 Browser tests carry the strict `browser` marker. Run them alone with
 `python3 -m pytest -m browser --browser chromium`; plain `python3 -m pytest`
 runs them too. They are never skipped: a missing package, a missing Chromium or
-an unusable browser fails the run. Each one drives real Swagger UI controls in
-headless Chromium against the service in a separate local process and a
-disposable database, then checks the response against the contract and the
-database with SQL. `docs/control-inventory.md` lists every control and the
+an unusable browser fails the run. Each one drives real Swagger UI or
+workspace controls in headless Chromium against the service in a separate
+local process and a disposable database, then checks the response against the
+contract and the database with SQL. The launcher case
+(`tests/test_demo_launcher.py`) needs Docker: it builds the demo image from the
+checkout, runs `scripts/demo.py` against a disposable `clearfolio-demo-test-*`
+project on free ports, and removes that project and its volume afterwards. `docs/control-inventory.md` lists every control and the
 test that executes it. Keep pytest-playwright's `--tracing`, `--video` and
 `--screenshot` options off: those captures would contain the bearer token, so
 the tests fail if they are turned on.

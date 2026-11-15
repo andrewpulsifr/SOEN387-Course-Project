@@ -107,7 +107,7 @@ Said in the first sentence of the demo. Deferred to Week 12:
 - async worker
 - outbox
 - separately deployed mock price provider
-- custom client (Swagger UI serves as the test front end)
+- custom client (Swagger UI serves as the test front end); later superseded: a minimal same-origin workspace in `frontend/` is now built alongside Swagger UI
 - stability measure (ch. 12)
 - the backward-compatible optional metric unit field (not due at the milestone)
 - QUEUED, RUNNING and FAILED scenario states, provider failure and retry: in the contract, not demonstrated

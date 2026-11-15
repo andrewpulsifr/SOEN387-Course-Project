@@ -55,13 +55,57 @@ Swagger UI renders the token, after asserting the token appears nowhere else.
 Seed as above; the live service runs with `PRICE_FIXTURE=prices-demo-v2`.
 Identity `g1-member`, authorized through the SW-05 dialog first. Executed by
 `tests/test_browser_scenario.py::test_swagger_creates_and_reads_a_saved_historical_scenario`.
-These are existing Swagger UI controls; this slice adds no workspace controls.
+These are existing Swagger UI controls; that slice added no workspace controls.
 
 | ID | Prerequisites | Action | Control states | Visible result | HTTP outcome | Persisted effect |
 | --- | --- | --- | --- | --- | --- | --- |
 | SW-07 | Authorized; no proposals | Expand `POST /groups/{g}/proposals`, **Try it out**, `g`=1, body `{"side":"BUY","securityId":"B","quantity":1}`, **Execute** | **Try it out** enabled, then **Execute** visible | Code 201 and the drafted proposal body | `POST /groups/1/proposals` 201, valid `Proposal` schema | One DRAFT proposal row BUY 1 B |
 | SW-08 | SW-07 | Expand `POST /groups/{g}/proposals/{p}/scenarios`, **Try it out**, `g`=1, `p`=the new id, **Execute** | **Try it out** enabled, then **Execute** visible | Code 202 with `scenarioId` and `statusUrl` | 202, valid `ScenarioAccepted` schema, `Location` equals `statusUrl` | One READY scenario row at version 0 whose stored results hold a 61-point history |
 | SW-09 | SW-08 | Expand `GET /groups/{g}/scenarios/{s}`, **Try it out**, `g`=1, `s`=the new id, **Execute** | **Try it out** enabled, then **Execute** visible | Code 200 and the scenario with `history` | 200, valid `Scenario` schema; body equals the stored JSON; final growth, rolling and summary values match the ticket's independent literals within 1e-12 | Portfolio (CAD100.00, version 0) and ledger unchanged |
+
+## Workspace at `/`: context, portfolio and details
+
+Seed as above (Group 1 CAD100.00, one A, version 0; Group 2 CAD100.00, no
+holdings, version 0). The live service runs with explicit demo mode and
+`PRICE_FIXTURE=prices-demo-v2`; tokens are the ones it prepared at startup and
+stay in page memory. Rows WS-01 to WS-08 run in order in
+`tests/test_browser_workspace.py::test_selectors_refresh_and_details_show_real_verdicts`;
+WS-09 and WS-10 in `::test_tabs_keep_their_own_context_and_late_responses_never_render`;
+WS-11 and WS-12 in `::test_expired_credentials_explain_recovery_and_narrow_layout_stacks`;
+WS-13 in `::test_ordinary_startup_keeps_demo_mode_off`. Every visible portfolio
+is compared with an SQL readback of the same group.
+
+| ID | Prerequisites | Action | Control states | Visible result | HTTP outcome | Persisted effect |
+| --- | --- | --- | --- | --- | --- | --- |
+| WS-01 | New tab, demo mode on | Open `/` | Group selector `Group 1`, Profile selector `g1-member`; Profile lists Unauthenticated plus the eight seeded subjects | ClearFolio masthead; Group 1 portfolio CAD 100.00, version 0, holdings A 1; credential expiry time and relaunch instructions | `GET /demo/bootstrap` 200 (no-store); `GET /groups/1/portfolio` 200 with a bearer header, valid `Portfolio` schema | none |
+| WS-02 | WS-01; an approver commits SELL 1 A through the API | Click **Refresh portfolio** (response held, then released) | Button disabled, section `aria-busy`, "Loading Group 1 as g1-member…", old values cleared; then enabled again | CAD 200.00, version 1, "No holdings. This group holds cash only." | `GET /groups/1/portfolio` 200 | Read only; the SQL readback equals the display (one ledger row from the API commit) |
+| WS-03 | WS-02 (expected error demo) | Choose Group 2 in the group selector | Profile stays `g1-member` (independent selectors) | "404 NOT_FOUND: not visible to g1-member"; previous portfolio cleared | `GET /groups/2/portfolio` 404 `NOT_FOUND`, valid `Error` schema | none |
+| WS-04 | WS-03 | Choose `g2-member` in the profile selector | Group stays `Group 2`; error cleared (recovery) | Group 2 CAD 100.00, version 0, explicit no-holdings line | `GET /groups/2/portfolio` 200 | none |
+| WS-05 | WS-04 (expected error demo) | Choose Unauthenticated | Portfolio cleared | "401 UNAUTHORIZED: no identity" with an explanation | `GET /groups/2/portfolio` 401 `UNAUTHORIZED`, no `Authorization` header sent | none |
+| WS-06 | WS-05 | Choose each seeded profile with its own group | Each choice re-fetches; outsiders' views cleared | Members and approvers see their group's SQL-matching portfolio; `g1-outsider` and `g2-outsider` see the 404 explanation | 200 for the six members and approvers, 404 `NOT_FOUND` for both outsiders | none |
+| WS-07 | WS-06 (last result g2-outsider 404) | Click **Refresh portfolio**, then the **Request and result details** disclosure (open, then close) | Disclosure closed, open, closed | `GET /groups/2/portfolio`, identity g2-outsider, "Bearer token sent (value hidden)", status 404, the response's `X-Request-ID`, the error body; no token text | `GET /groups/2/portfolio` 404 | none |
+| WS-08 | WS-07 | Click **API docs** | Opens a new tab | Swagger UI at `/docs` with the portfolio operation | `GET /docs` 200 | none |
+| WS-09 | Two tabs at `/` | In tab B choose Group 2 and `g2-approver1`, reload tab B; reload tab A | Each tab keeps its own selections after reload | Tab B: Group 2 CAD 100.00, no holdings; tab A: Group 1 member, CAD 100.00, A 1 | `GET /groups/2/portfolio` 200 (B), `GET /groups/1/portfolio` 200 (A) | none; no token in DOM or browser storage |
+| WS-10 | Tab A as g1-member | Click **Refresh portfolio** with the Group 1 response held; choose Group 2, then `g2-member`; release the held response | Loading Group 1 shown, then superseded | Only the Group 2 result is shown (CAD 100.00, no holdings); details name `GET /groups/2/portfolio` | Group 1 read aborted or ignored; `GET /groups/2/portfolio` 404 then 200 | none |
+| WS-11 | `/` loaded, browser clock installed | Advance the browser clock past the launch's token expiry | Credentials section switches to its expired state | "Demo credentials expired at …. Rerun python3 scripts/demo.py (your demo data is kept) and reload this page" | none | none |
+| WS-12 | WS-11 | Press Tab to reach a selector; resize to 390 px wide | Selector shows a 3 px solid Pine focus outline | Masthead, selectors and sheet stack in one column; no horizontal scrolling; refresh, docs link and disclosure stay within the width | none | none |
+| WS-13 | Service started without demo mode | Open `/` | Profile offers only Unauthenticated | "Demo mode is off …" and the 401 explanation | `GET /demo/bootstrap` 404; `GET /groups/1/portfolio` 401 | none |
+
+## Demo launcher: `python3 scripts/demo.py`
+
+A disposable `clearfolio-demo-test-*` project on free ports, removed with its
+volume afterwards. The demo image is built from the checkout first with
+`--prepare`. Executed in order by
+`tests/test_demo_launcher.py::test_launcher_preserves_refreshes_and_resets_only_its_own_project`.
+The ordinary project's container ids and start times, database rows and
+`.env` bytes are compared before and after.
+
+| ID | Prerequisites | Action | Control states | Visible result | HTTP outcome | Persisted effect |
+| --- | --- | --- | --- | --- | --- | --- |
+| LA-01 | Images prepared | Run `--fresh --no-open` with port overrides; open the announced origin | Exit 0, "ClearFolio demo ready at http://127.0.0.1:<api-port>/" | g1-member, Group 1 CAD 100.00, version 0, A 1; after an API commit of SELL 1 A and **Refresh portfolio**, CAD 200.00 | Bootstrap 200 with the eight subjects; no token in launcher output | Demo database seeded, then CAD200.00 version 1 and one ledger row |
+| LA-02 | LA-01, the tab still open (expected error demo, then recovery) | Run again without `--fresh`; click **Refresh portfolio**; reload | Same origin; new launch id and new tokens | "401 UNAUTHORIZED: credential rejected" with the relaunch-and-reload instruction, view cleared; after reload CAD 200.00, version 1, no holdings | 401 with the previous launch's token, then 200 | Demo rows unchanged by the relaunch |
+| LA-03 | LA-02 | Run with `--fresh`; reload | "Fresh start: deleting only the <project> project's containers and volume." | CAD 100.00, version 0, A 1 | 200 | Demo database back to the seed: no proposals or ledger rows |
+| LA-04 | LA-03, another program listening on the chosen API port (expected error demo) | Run with that `--api-port` | Exit 1 | "Port conflict: …" on stderr; no "ready at" line | none | none |
 
 ## Extending the inventory
 

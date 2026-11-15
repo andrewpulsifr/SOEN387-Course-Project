@@ -4,14 +4,14 @@ The course outline's milestone row reads: "A running service over its published 
 
 ## Deferred to Week 12
 
-- async worker, outbox, separately deployed mock price provider and custom client (Swagger UI is the test front end)
+- async worker, outbox and separately deployed mock price provider (the custom client is no longer deferred: a small same-origin workspace in `frontend/` is added alongside Swagger UI, see the README)
 - QUEUED, RUNNING and FAILED scenario states, provider failure and retry: they exist in the contract but only READY is demonstrated
 - stability measure (rate limit, timeout/retry, circuit breaker or cache; ch. 12)
 - the backward-compatible optional metric unit field (not due at the milestone)
 
 ## What is shown
 
-ClearFolio is a Shared Paper Portfolio Decision Workspace. Members draft long-only paper trades, compare current and proposed holdings through a scenario, and approvers commit against the analyzed portfolio version. All six proposal operations remain under `/groups/{g}`. Locally bundled Swagger UI is the testing front end.
+ClearFolio is a Shared Paper Portfolio Decision Workspace. Members draft long-only paper trades, compare current and proposed holdings through a scenario, and approvers commit against the analyzed portfolio version. All six proposal operations remain under `/groups/{g}`. Locally bundled Swagger UI remains the testing front end; the ClearFolio workspace at `/` is a plain HTML/CSS/JavaScript client of the same operations, started with the isolated demo launcher.
 
 The service uses Flask, PostgreSQL and Docker Compose. Routes translate HTTP, services orchestrate protocol-free outcomes and current group authorization, pure domain/risk functions enforce rules and perform calculations, and a PostgreSQL adapter implements the repository seam. Signed HS256 bearer tokens identify users; database membership and role authorize their access. Secrets come from the environment.
 
