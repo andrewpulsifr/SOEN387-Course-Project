@@ -423,3 +423,46 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Class alignment #4
 - **Decision:** Matches the Ch. 5 listing 5.4 pattern (routes only translate, no data-layer import); enforced by an AST test plus planted-violation self-test over direct, aliased and relative imports. Review found no defects (inline review, no sub-agents).
 - **Reason:** Course states the rule only; mechanical enforcement is accepted design section 1. Forbidden names (postgres*, psycopg*, clearfolio.db, clearfolio.data) are a guess at the data-layer module name until it exists.
+
+## X-0007 · ai-correction · 2026-11-15 00:47
+
+- **Stage:** 4
+- **Ticket:** #5
+- **Produced:** db_template always dropped and recreated clearfolio_test_template
+- **Fault:** two pytest sessions on the same Compose instance would drop each other's template mid-run
+- **Fix SHA:** 629b66c
+- **Found by:** review-agent
+
+## X-0008 · ai-correction · 2026-11-15 00:47
+
+- **Stage:** 4
+- **Ticket:** #5
+- **Produced:** fixture failure message gave only the exception class name
+- **Fault:** wrong password or missing role got the same 'not reachable' text with no cause; now the driver's reason is included
+- **Fix SHA:** 629b66c
+- **Found by:** review-agent
+
+## X-0009 · ai-correction · 2026-11-15 00:47
+
+- **Stage:** 4
+- **Ticket:** #5
+- **Produced:** constraint tests covered the five listed rejections only
+- **Fault:** no test showed a composite foreign key rejecting a cross-group row; added a scenario-in-another-group case
+- **Fix SHA:** 629b66c
+- **Found by:** review-agent
+
+## X-0010 · ai-correction · 2026-11-15 00:47
+
+- **Stage:** 4
+- **Ticket:** #5
+- **Produced:** _create and _drop both built the DROP DATABASE statement; helper named _disposable
+- **Fault:** duplicated SQL and a name that did not say it creates a database; now one _drop helper and _create_disposable_db
+- **Fix SHA:** 629b66c
+- **Found by:** review-agent
+
+## D-0041 · decision · 2026-11-15 00:47
+
+- **Stage:** 4
+- **Title:** Class alignment #5
+- **Decision:** Matches Ch. 6 listing 6.5: numbered NNN_name.sql steps applied in version order and recorded in schema_migrations, skipped once applied; child rows keep their own ids (001_initial.sql). Departures: PostgreSQL advisory lock and per-step transaction (clearfolio/db/migrate.py), composite group-consistent foreign keys and UNIQUE(proposal_id) on ledger_transactions (001_core.sql), migrations run per gunicorn worker via clearfolio/wsgi.py, and tests clone a migrated template database (tests/dbfixtures.py).
+- **Reason:** Advisory lock and per-step transaction come from Assignment 2's migrate.py so concurrent starters apply each step once; UNIQUE(proposal_id) is the milestone backstop (D-0022); the template clone is a test-speed choice, not a course pattern. Unreachable PostgreSQL is reported by pytest as a fixture error (exit 1, never a skip), accepted as meeting the fail-not-skip criterion.
