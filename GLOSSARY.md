@@ -1,0 +1,50 @@
+# Shared Paper Portfolio
+
+ClearFolio's workspace for a group to evaluate proposed paper trades and approve changes to a shared portfolio.
+
+## Language
+
+**Group**:
+A collaboration boundary whose members share a portfolio and its proposals, scenarios and ledger transactions.
+
+**Portfolio**:
+A group's cash in CAD and long-only security holdings at a particular version.
+
+**Portfolio version**:
+The revision of a portfolio's cash and holdings against which a scenario and an approval are evaluated.
+
+**Proposal**:
+A proposed BUY or SELL specifying a security and quantity. Its trade terms and original draft portfolio version are preserved, and it reserves neither cash nor shares.
+_Avoid_: Order, reservation
+
+**Scenario**:
+A proposal-linked analysis of the current and proposed holdings against a particular portfolio version and valuation date. A READY scenario preserves its inputs and results; a proposal may have several scenarios.
+_Avoid_: Forecast
+
+**Proposal commit**:
+An approver's acceptance of a proposal against a selected scenario and portfolio version, resolving the proposal and applying its paper trade.
+
+**Ledger transaction**:
+A recorded execution linked to a proposal and scenario, reflecting its change to cash and holdings. The milestone permits one transaction per proposal; support for multiple transactions per proposal is planned for the future.
+_Avoid_: Database transaction
+
+**Approver**:
+A group member with permission to commit a proposal.
+
+**Outsider**:
+A person without membership in the target group, regardless of membership in another group.
+
+**Valuation date**:
+The final aligned fixture date, whose synthetic prices determine portfolio value, paper-trade execution prices and the fixed weights used for scenario analysis.
+
+**Paper trade**:
+A simulated BUY or SELL of a positive whole number of shares at a synthetic CAD price, without transaction costs.
+
+**Member**:
+A person with a membership in a group. A member may draft proposals and request scenarios; an approver is a member who may also commit.
+
+**Idempotency key**:
+A client-chosen token, unique within a group, that identifies one commit request by method, proposal path and exact body bytes. Replaying it returns the stored outcome; reusing it for a different request returns 409.
+
+**Fixture**:
+A versioned JSON file of fictional securities with 61 aligned dated decimal-string CAD prices, from which scenarios and the final valuation date are derived.

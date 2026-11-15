@@ -121,6 +121,6 @@ For the grill to record, not reopen (`_internal/docs/stage-plan.md` section 3):
 | Compose starts API, database, mock provider, worker | API and database only |
 | Scenario computed by a worker from a mock provider | Computed synchronously from fixture prices in the repo |
 | Migration 2 adds scenarios, outbox jobs, idempotency records | Outbox moves to Week 12; open decision on what migrations 1 and 2 hold |
-| `/health/live`, `/health/ready` | Open decision |
-| Structured logs with request and job ids | Not in the milestone bar; open |
+| `/health/live`, `/health/ready` | In the milestone (D-0013) |
+| Structured logs with request and job ids | Minimal: one JSON line per request with a request id echoed in a response header; no job ids; tokens never logged |
 | Web client | Swagger UI served from the OpenAPI file |
