@@ -143,10 +143,10 @@ The original ten stages are merged to eight. Reasons: the scope grill's topics w
   - Assignment 2: `_internal/docs/work-journal.md`, `assignment2-spec.md`, `assignment2-design.md`, `class-code-patterns.md`, `testing-workflow.md`, `_internal/scratch/assignment2-tickets/`, `deliverables/assignment2/`
 - **Outputs:**
   - Drive: the four PDFs ingested; the knowledge base catalog updated by its own rules
-  - `docs/sources.md`: each source's `<Drive>` path and what it is authoritative for; the September outline marked superseded
+  - `_internal/course/sources.md`: each source's `<Drive>` path and what it is authoritative for; the September outline marked superseded
   - `docs/requirements.md`: the milestone row, the booking page's demo rules, the full skeleton, technical requirements and rubric, the proposal's six operations and error codes, the deferral list
-  - `docs/course-references.md`: for contract (ch. 2–3), layers (ch. 5–6), concurrency (ch. 7), auth (ch. 8) and persistence (ch. 6–7), where the pattern is in the notes and the reference code
-  - `docs/workflow-reuse.md`: what carries over from Assignment 2 and why (compose file, migration runner, `jsonschema` conformance, ticket shape, citation rule)
+  - `_internal/course/course-references.md`: for contract (ch. 2–3), layers (ch. 5–6), concurrency (ch. 7), auth (ch. 8) and persistence (ch. 6–7), where the pattern is in the notes and the reference code
+  - `_internal/course/workflow-reuse.md`: what carries over from Assignment 2 and why (compose file, migration runner, `jsonschema` conformance, ticket shape, citation rule)
 - **Human checkpoint:** approve the Drive writes when prompted at the start. Skim the deferral list.
 - **Attention:** 5 minutes. Runs unattended for about 30.
 
@@ -170,7 +170,7 @@ The original ten stages are merged to eight. Reasons: the scope grill's topics w
 - **Goal:** the spec broken into issues the driver can run unattended.
 - **Start with:** `/to-tickets #<spec issue>` followed by `Follow the build order and ticket rules in _internal/docs/stage-plan.md, Stage 3.`
 - **Agent / model:** Claude only. Opus 5.5, medium effort. New chat.
-- **Inputs:** the spec issue, ADRs, `GLOSSARY.md`, `docs/course-references.md`.
+- **Inputs:** the spec issue, ADRs, `GLOSSARY.md`, `_internal/course/course-references.md`.
 - **Ticket rules:**
   - Build order: (1) OpenAPI contract, Flask skeleton, Compose, README run instructions; (2) migrations and seed; (3) auth; (4) proposal create and the reads; (5) naive commit with the reproduced oversell; (6) locking, version check, idempotency and the three-case race script; (7) scenario; (8) conformance and hardening; (9) Swagger UI; (10) `scripts/check_dod.sh`, which runs all ten checks.
   - Every ticket cites its course chapter and lists acceptance criteria taken from section 4.

@@ -1,6 +1,6 @@
 # Class alignment for ticket runs
 
-Every ticket run follows these four steps so the code is based on course content. They add to `/implement`; they never replace or skip any of its steps. The register is `docs/course-references.md` (locators) and `docs/agents/course-sources.sha256` (aliases and checksums). Adapted from Assignment 2's class-code-patterns procedure.
+Every ticket run follows these four steps so the code is based on course content. They add to `/implement`; they never replace or skip any of its steps. The register is `_internal/course/course-references.md` (locators) and `docs/agents/course-sources.sha256` (aliases and checksums). Adapted from Assignment 2's class-code-patterns procedure.
 
 ## 1. Before coding: post the alignment comment
 
@@ -40,7 +40,7 @@ Tickets with no code pattern (Compose, README, scripts) write `Pattern: no imple
 
 ## 3. Missing sources never block
 
-If a cited source cannot be opened (no file, no read permission, checksum warning), write `not opened (<reason>)` in the comment. Work from the pattern description in `docs/course-references.md` and the ticket, and continue. Never claim to have inspected a file you could not open. Accepted decisions live in the ADRs, so a missing source never changes one. Do not pause or ask.
+If a cited source cannot be opened (no file, no read permission, checksum warning), write `not opened (<reason>)` in the comment. Work from the pattern description in `_internal/course/course-references.md` and the ticket, and continue. Never claim to have inspected a file you could not open. Accepted decisions live in the ADRs, so a missing source never changes one. Do not pause or ask.
 
 ## 4. After `/code-review`: one journal entry
 

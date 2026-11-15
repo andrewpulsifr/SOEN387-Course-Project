@@ -1,6 +1,6 @@
 # ClearFolio milestone brief
 
-The course outline's milestone row reads: "A running service over its published contract: the domain and data layers, the contended resource protected under concurrency, and authentication working. Short progress demo." Source authority is registered in `docs/sources.md`; the requirement extraction is in `docs/requirements.md`; the accepted design is in `docs/accepted-design.md`.
+The course outline's milestone row reads: "A running service over its published contract: the domain and data layers, the contended resource protected under concurrency, and authentication working. Short progress demo." Source authority is registered in `_internal/course/sources.md`; the requirement extraction is in `docs/requirements.md`; the accepted design is in `docs/accepted-design.md`.
 
 ## Deferred to Week 12
 

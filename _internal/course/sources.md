@@ -37,7 +37,7 @@ Chapter 8 notes (`chapter8.pdf`, Moodle activity 4709967) and slides (activity 4
 
 ## Assignment 2 (authoritative for reusable workflow and code shape)
 
-`<Drive>/Assignments/SOEN387-Assignment1/` (the folder is named Assignment1; it holds Assignment 2's work, the Encore seat holds). See `docs/workflow-reuse.md`.
+`<Drive>/Assignments/SOEN387-Assignment1/` (the folder is named Assignment1; it holds Assignment 2's work, the Encore seat holds). See `_internal/course/workflow-reuse.md`.
 
 - Code: `compose.yaml`, `migrate.py`, `migrations/`, `idempotency.py`, `postgres_booking.py`, `routes.py`, `services.py`, `contracts/encore-openapi.yaml`, `tests/`
 - Process: `_internal/docs/work-journal.md`, `_internal/docs/assignment2-spec.md`, `_internal/docs/assignment2-design.md`, `_internal/docs/class-code-patterns.md`, `_internal/docs/testing-workflow.md`, `_internal/scratch/assignment2-tickets/`, `deliverables/assignment2/`

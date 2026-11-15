@@ -1,6 +1,6 @@
 # Hand-derived risk fixture oracle
 
-This independent derivation records the verification approach accepted in grill round 1, Q6. It uses rational arithmetic and the proposal PDF p4 section 9 conventions, not production risk functions. The owner reviews the derivation during the walkthrough. Source paths are in `docs/sources.md`.
+This independent derivation records the verification approach accepted in grill round 1, Q6. It uses rational arithmetic and the proposal PDF p4 section 9 conventions, not production risk functions. The owner reviews the derivation during the walkthrough. Source paths are in `_internal/course/sources.md`.
 
 ## Prices and returns
 

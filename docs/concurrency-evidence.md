@@ -4,7 +4,7 @@ These are the race cases accepted in grill Q12 and required by `_internal/docs/s
 
 ## Course basis and adaptation
 
-Chapter 7 PDF p6 teaches: "SELECT ... FOR UPDATE reads the row and locks it until the transaction ends." `<Ref>/chapter7/service.py` lines 49-64 implements the protected transaction. Pages 7-8 explain versions spanning transactions; ClearFolio uses the expected version to reject approval of an obsolete scenario in addition to serializing commits. The source aliases are defined in `docs/course-references.md`.
+Chapter 7 PDF p6 teaches: "SELECT ... FOR UPDATE reads the row and locks it until the transaction ends." `<Ref>/chapter7/service.py` lines 49-64 implements the protected transaction. Pages 7-8 explain versions spanning transactions; ClearFolio uses the expected version to reject approval of an obsolete scenario in addition to serializing commits. The source aliases are defined in `_internal/course/course-references.md`.
 
 The unsafe lost-update example on p4 can violate the business invariant without violating the row's nonnegative CHECK. ClearFolio therefore checks ledger reconciliation as well as the displayed balance. `<Ref>/chapter7/race.py` uses concurrent workers and delay; the accepted unsafe harness adds a deterministic post-read barrier.
 

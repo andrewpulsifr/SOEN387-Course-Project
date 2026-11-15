@@ -1,6 +1,6 @@
 # Requirements
 
-Extracted 2026-11-14 from the four milestone PDFs (`docs/sources.md`). Quotes are short; everything else is paraphrase. Section numbers refer to the current outline, `SOEN387_CourseProject_2026 (4).pdf`.
+Extracted 2026-11-14 from the four milestone PDFs (`_internal/course/sources.md`). Quotes are short; everything else is paraphrase. Section numbers refer to the current outline, `SOEN387_CourseProject_2026 (4).pdf`.
 
 ## 1. The milestone
 
