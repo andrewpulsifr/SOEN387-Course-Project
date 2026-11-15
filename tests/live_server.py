@@ -35,7 +35,7 @@ def request_json(url, path, subject=None, body=None, key=None):
         return response.status, json.load(response)
 
 
-def _serve(conninfo, unsafe, barrier_timeout, ready):
+def _serve(conninfo, unsafe, barrier_timeout, ready, config):
     kwargs = {}
     if unsafe:
         from unsafe_adapter import UnsafeProposalRepository
@@ -43,7 +43,7 @@ def _serve(conninfo, unsafe, barrier_timeout, ready):
         kwargs["proposal_repository_factory"] = lambda url: UnsafeProposalRepository(
             url, barrier_timeout=barrier_timeout,
         )
-    app = create_app({"DATABASE_URL": conninfo, "DEBUG": False}, **kwargs)
+    app = create_app({"DATABASE_URL": conninfo, "DEBUG": False, **(config or {})}, **kwargs)
     with make_server("127.0.0.1", 0, app, threaded=True) as server:
         ready.send(server.server_port)
         ready.close()
@@ -51,11 +51,15 @@ def _serve(conninfo, unsafe, barrier_timeout, ready):
 
 
 @contextmanager
-def live_server(conninfo, *, unsafe=False, barrier_timeout=5):
-    """Bind an ephemeral local port; always reap the child, including on failure."""
+def live_server(conninfo, *, unsafe=False, barrier_timeout=5, config=None):
+    """Bind an ephemeral local port; always reap the child, including on failure.
+
+    `config` adds app settings such as PRICE_FIXTURE (explicit composition).
+    """
     context = multiprocessing.get_context("spawn")
     reader, writer = context.Pipe(duplex=False)
-    process = context.Process(target=_serve, args=(conninfo, unsafe, barrier_timeout, writer))
+    process = context.Process(target=_serve,
+                              args=(conninfo, unsafe, barrier_timeout, writer, config))
     process.start()
     writer.close()
     try:

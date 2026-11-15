@@ -10,10 +10,11 @@ from scripts import run_restart
 
 
 @pytest.mark.dod7
-@pytest.mark.parametrize("corrupt", [None, "ledger", "proposal"])
+@pytest.mark.parametrize("corrupt", [None, "ledger", "proposal", "history"])
 def test_restart_evidence_and_mismatch_cleanup(monkeypatch, capsys, corrupt):
     events = []
     databases = []
+    fixtures = []
     original_database = run_restart.disposable_database
     original_server = run_restart.live_server
 
@@ -27,10 +28,11 @@ def test_restart_evidence_and_mismatch_cleanup(monkeypatch, capsys, corrupt):
             events.append("dropped")
 
     @contextmanager
-    def server(conninfo):
+    def server(conninfo, config=None):
         events.append("start")
+        fixtures.append((config or {}).get("PRICE_FIXTURE", "default"))
         try:
-            with original_server(conninfo) as url:
+            with original_server(conninfo, config=config) as url:
                 yield url
         finally:
             events.append("stop")
@@ -40,10 +42,14 @@ def test_restart_evidence_and_mismatch_cleanup(monkeypatch, capsys, corrupt):
         events.append("restart")
         if corrupt == "ledger":
             with psycopg.connect(databases[0]) as conn:
-                conn.execute("UPDATE ledger_transactions SET price_cents = 999, amount_cents = 7992")
+                conn.execute("UPDATE ledger_transactions SET price_cents = 999, amount_cents = 7992"
+                             " WHERE group_id = 2")
         elif corrupt == "proposal":
             with psycopg.connect(databases[0]) as conn:
                 conn.execute("UPDATE proposals SET state = 'DRAFT'")
+        elif corrupt == "history":
+            with psycopg.connect(databases[0]) as conn:
+                conn.execute("UPDATE scenarios SET results = results - 'history'")
 
     monkeypatch.setattr(run_restart, "disposable_database", database)
     monkeypatch.setattr(run_restart, "live_server", server)
@@ -57,13 +63,17 @@ def test_restart_evidence_and_mismatch_cleanup(monkeypatch, capsys, corrupt):
         psycopg.connect(databases[0])
     output = capsys.readouterr()
     assert "Before restart:" in output.out
-    # A proposal that is no longer COMMITTED fails while reading, before the after-state prints.
-    assert ("After restart:" in output.out) == (corrupt != "proposal")
+    # Read failures stop before the after-state prints.
+    assert ("After restart:" in output.out) == (corrupt not in {"proposal", "history"})
     assert events == ["start", "stop", "restart", "start", "stop", "dropped", "ready"]
+    # Saved on the demo fixture, read back on the default one (no recompute).
+    assert fixtures == ["prices-demo-v2", "default"]
     if corrupt == "ledger":
         assert "state changed" in output.err
     elif corrupt == "proposal":
         assert "Read committed proposal failed" in output.err
+    elif corrupt == "history":
+        assert "Scenario lacks demo history" in output.err
     else:
         assert not output.err
 

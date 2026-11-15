@@ -3,6 +3,11 @@
 Course: Chapter 6 durability, Chapter 7 transactions, and <A2>/tests/run_restart.py.
 Only the database container is restarted. All writes target a disposable DB;
 the demo database is read only. This command is deliberately outside pytest.
+
+Ticket #23 adds a saved scenario history: the service before the restart runs
+on prices-demo-v2, saves a group 1 BUY 1 B scenario and commits it (a portfolio
+change). The service after the restart runs on the default prices-v1, so an
+unchanged readback proves GET returns the stored history and never recomputes.
 """
 
 from pathlib import Path
@@ -20,9 +25,48 @@ import pytest
 
 from clearfolio.db.migrate import migrate
 from clearfolio.db.seed import seed
+from contract import validate_response
 from dbfixtures import disposable_database
 from live_server import live_server, request_json
 from race_harness import demo_snapshot, prepare_case, require
+
+DEMO_FIXTURE = {"PRICE_FIXTURE": "prices-demo-v2"}
+# Ticket #23 literals for BUY 1 B under prices-demo-v2 (not computed here).
+HISTORY_FINAL = {"current": (102.03675505890406504774, 0.0071130860785114424615924),
+                 "proposed": (104.12526543335814410642, 0.0054607465988065103163374)}
+
+
+def prepare_history_case(url):
+    """Save a demo-fixture scenario with history, then commit it to change group 1."""
+    status, proposal = request_json(url, "/groups/1/proposals", "g1-member",
+                                    {"side": "BUY", "securityId": "B", "quantity": 1})
+    require(status == 201, f"History draft failed: HTTP {status} {proposal}")
+    path = f"/groups/1/proposals/{proposal['proposalId']}"
+    status, accepted = request_json(url, path + "/scenarios", "g1-member", {})
+    require(status == 202, f"History scenario failed: HTTP {status} {accepted}")
+    scenario = read_scenario(url, accepted["statusUrl"])
+    status, committed = request_json(
+        url, path + "/commit", "g1-approver1",
+        {"scenarioId": accepted["scenarioId"], "expectedVersion": 0}, key="restart-history")
+    require(status == 201 and committed["portfolioVersion"] == 1,
+            f"History commit failed: HTTP {status} {committed}")
+    return {"statusUrl": accepted["statusUrl"], "saved": scenario}
+
+
+def read_scenario(url, status_url):
+    """GET the scenario, validate it against the contract and check its history."""
+    status, scenario = request_json(url, status_url, "g1-member")
+    require(status == 200, f"Read scenario failed: HTTP {status} {scenario}")
+    validate_response("get", "/groups/{g}/scenarios/{s}", 200, scenario)
+    history = scenario.get("history")
+    require(scenario["fixtureVersion"] == "prices-demo-v2" and history is not None
+            and len(history["points"]) == 61, f"Scenario lacks demo history: {scenario}")
+    for view, (index, rolling) in HISTORY_FINAL.items():
+        last = history["points"][-1][view]
+        require(abs(last["growthIndex"] - index) <= 1e-12
+                and abs(last["rollingVolatility"] - rolling) <= 1e-12,
+                f"{view} history differs from the independent expectation: {last}")
+    return scenario
 
 
 def restart_database():
@@ -53,7 +97,13 @@ def wait_compose_ready():
     raise RuntimeError(f"Compose API did not recover readiness: {last}")
 
 
-def read_evidence(url, conninfo, case):
+def read_evidence(url, conninfo, case, history_case):
+    scenario = read_scenario(url, history_case["statusUrl"])
+    require(scenario == history_case["saved"],
+            "Saved scenario changed after the portfolio change")
+    status, group1 = request_json(url, "/groups/1/portfolio", "g1-member")
+    require(status == 200 and group1["version"] == 1,
+            f"Group 1 portfolio did not change: HTTP {status} {group1}")
     status, portfolio = request_json(url, "/groups/2/portfolio", "g2-member")
     require(status == 200, f"Read portfolio failed: HTTP {status} {portfolio}")
     proposal_path = case["path"].removesuffix("/commit")
@@ -73,7 +123,7 @@ def read_evidence(url, conninfo, case):
     require(len(ledger) == 1 and ledger[0]["id"] == transaction["transactionId"],
             f"Expected exactly one matching ledger transaction: {ledger}")
     return {"portfolio": portfolio, "proposal": proposal,
-            "transaction": transaction, "ledger": ledger}
+            "transaction": transaction, "ledger": ledger, "scenario": scenario}
 
 
 def run_restart():
@@ -82,21 +132,23 @@ def run_restart():
         with disposable_database() as conninfo:
             migrate(conninfo)
             seed(conninfo)
-            with live_server(conninfo) as url:
+            with live_server(conninfo, config=DEMO_FIXTURE) as url:
+                history_case = prepare_history_case(url)
                 case = prepare_case(url, count=1)[0]
                 status, committed = request_json(
                     url, case["path"], "g2-approver1", case["body"], key="restart-durability",
                 )
                 require(status == 201, f"Commit failed: HTTP {status} {committed}")
-                before = read_evidence(url, conninfo, case)
+                before = read_evidence(url, conninfo, case, history_case)
                 require(before["portfolio"] == {
                     "groupId": 2, "cashCad": "20.00", "version": 1,
                     "holdings": [{"securityId": "C", "quantity": 8}],
                 }, f"Unexpected committed portfolio: {before}")
                 print("Before restart: " + json.dumps(before, sort_keys=True), flush=True)
             restart_database()
+            # Default fixture after the restart: a recomputing GET would differ.
             with live_server(conninfo) as url:
-                after = read_evidence(url, conninfo, case)
+                after = read_evidence(url, conninfo, case, history_case)
                 print("After restart: " + json.dumps(after, sort_keys=True), flush=True)
                 require(after == before, "Restart state changed (before/after differ)")
     finally:
