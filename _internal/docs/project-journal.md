@@ -292,3 +292,10 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Codex sequential fallback runbook
 - **Decision:** Codex follows docs/agents/codex-fallback.md, claims with owner:codex and 'claimed by codex', and pushes to main after a green suite
 - **Reason:** The original handoff packet was lost from /private/tmp; Codex must be able to continue implement steps if Claude's usage runs out
+
+## D-0036 · decision · 2026-11-14 23:59
+
+- **Stage:** 3
+- **Title:** Stage 3 tickets published as #2 to #20
+- **Decision:** Published the 19 drafts as sub-issues of #1 labelled ready-for-agent, with native blocking edges; #4, #18, #19 and #20 also carry model:sonnet. #2 is the only unblocked ticket.
+- **Reason:** Owner approved publishing after the headless permission check; numbering matched file nn to issue #(nn+1) with no gaps.

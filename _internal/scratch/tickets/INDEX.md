@@ -1,6 +1,6 @@
-# Ticket drafts (not published)
+# Ticket drafts (published as #2 to #20 on 2026-11-14)
 
-Publish in file order as sub-issues of #1, label `ready-for-agent`, native blocking edges.
+Published in file order as sub-issues of #1, label `ready-for-agent`, native blocking edges: file nn is issue #(nn+1). The issues are the source of truth now; these drafts keep the `#Tnn` form.
 
 **Issue references.** Bodies write `#Tnn` for "file nn". At publish time, confirm the next free issue number is #2 and create the files in order, so file nn becomes issue #(nn+1). Then replace every `#Tnn` with that real number before creating each issue (forward references included). Abort if the numbering does not line up.
 
