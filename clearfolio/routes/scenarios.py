@@ -11,7 +11,7 @@ bp = Blueprint("scenarios", __name__)
 @bp.post("/groups/<int:g_id>/proposals/<int:p_id>/scenarios")
 @authenticated
 def request_scenario(g_id, p_id):
-    if request.content_length or request.mimetype:
+    if request.get_data():
         validate_scenario_request(request.get_json())
     accepted = current_app.extensions["proposal_service"].request_scenario(g_id, p_id, g.subject)
     return jsonify(accepted), 202, {"Location": accepted["statusUrl"]}

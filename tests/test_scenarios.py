@@ -2,6 +2,7 @@
 
 import math
 import json
+import io
 from contextlib import contextmanager
 from threading import Thread
 from urllib.request import Request, urlopen
@@ -221,6 +222,7 @@ def test_unreachable_database_is_503():
 
 @pytest.mark.dod5
 @pytest.mark.parametrize("data,content_type,status", [
+    ("", "application/json", 202),
     ("{}", "application/json", 202), ("null", "application/json", 400),
     ("[]", "application/json", 400), ('{"extra":1}', "application/json", 400),
     ("{bad", "application/json", 400), ("{}", "text/plain", 400),
@@ -230,6 +232,17 @@ def test_optional_body_obeys_contract(client, data, content_type, status):
     proposal_id = draft(client).get_json()["proposalId"]
     checked(request_scenario(client, proposal_id, data=data, content_type=content_type), "post", status,
             "INVALID_REQUEST" if status == 400 else None)
+
+
+@pytest.mark.dod5
+@pytest.mark.parametrize("payload", [b"not json", b"x" * (64 * 1024 + 1)],
+                         ids=["invalid-body", "oversized-body"])
+def test_chunked_payload_without_content_type_is_validated(client, payload):
+    proposal_id = draft(client).get_json()["proposalId"]
+    checked(request_scenario(client, proposal_id, environ_overrides={
+        "wsgi.input": io.BytesIO(payload), "wsgi.input_terminated": True,
+        "CONTENT_LENGTH": "", "HTTP_TRANSFER_ENCODING": "chunked",
+    }), "post", 400, "INVALID_REQUEST")
 
 
 @pytest.mark.dod5
