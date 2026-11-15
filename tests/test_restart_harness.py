@@ -10,7 +10,7 @@ from scripts import run_restart
 
 
 @pytest.mark.dod7
-@pytest.mark.parametrize("corrupt", [False, True])
+@pytest.mark.parametrize("corrupt", [None, "ledger", "proposal"])
 def test_restart_evidence_and_mismatch_cleanup(monkeypatch, capsys, corrupt):
     events = []
     databases = []
@@ -38,9 +38,12 @@ def test_restart_evidence_and_mismatch_cleanup(monkeypatch, capsys, corrupt):
     def restart():
         assert events == ["start", "stop"]
         events.append("restart")
-        if corrupt:
+        if corrupt == "ledger":
             with psycopg.connect(databases[0]) as conn:
                 conn.execute("UPDATE ledger_transactions SET price_cents = 999, amount_cents = 7992")
+        elif corrupt == "proposal":
+            with psycopg.connect(databases[0]) as conn:
+                conn.execute("UPDATE proposals SET state = 'DRAFT'")
 
     monkeypatch.setattr(run_restart, "disposable_database", database)
     monkeypatch.setattr(run_restart, "live_server", server)
@@ -56,7 +59,12 @@ def test_restart_evidence_and_mismatch_cleanup(monkeypatch, capsys, corrupt):
     assert "Before restart:" in output.out
     assert "After restart:" in output.out
     assert events == ["start", "stop", "restart", "start", "stop", "dropped", "ready"]
-    assert ("state changed" in output.err) == corrupt
+    if corrupt == "ledger":
+        assert "state changed" in output.err
+    elif corrupt == "proposal":
+        assert "Read committed proposal failed" in output.err
+    else:
+        assert not output.err
 
 
 def test_restart_command_only_restarts_database_and_waits_for_health(monkeypatch):
