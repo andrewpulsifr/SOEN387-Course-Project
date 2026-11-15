@@ -970,3 +970,16 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Class alignment #20
 - **Decision:** Matches the pattern: no implementation example applies; the script only runs existing pytest markers and harnesses. Review items rejected: executable bit on the wrapper (tests read it, the ticket runs python3), Check dataclass, and --build on compose up (a clean checkout needs a fresh image).
 - **Reason:** Ticket scopes the wrapper as read-only checked and adds no test logic; the other smells are judgement calls with no behavioural fault.
+
+## I-0060 · issue · 2026-11-15 10:38
+
+- **Stage:** 5
+- **Title:** check_dod.sh not executable
+- **Body:** scripts/check_dod.sh was committed without the executable bit, so the stage 5 command scripts/check_dod.sh failed with permission denied. Ran it with sh, then set the bit in git.
+
+## D-0058 · decision · 2026-11-15 10:38
+
+- **Stage:** 5
+- **Title:** Stage 5 verification passed
+- **Decision:** All ten definition-of-done checks pass from a clean state (docker compose down -v, then scripts/check_dod.sh) at commit 094d51c: race cases, unsafe oversell, idempotent replay, 401/403/404, live conformance, risk oracle, migrations and restart durability, debug off, layering, clean Compose start.
+- **Reason:** Stage plan section 5, stage 5 requires a journal entry with the check results and the verified commit SHA.
