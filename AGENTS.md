@@ -10,7 +10,9 @@ SOEN 387 Phase 2 milestone service. Demo: Mon Nov 16, 4:20 PM. `_internal/docs/s
 
 ## Test command
 
-`python -m pytest` from the repo root. The full suite must be green before any commit that closes a ticket.
+`python3 -m pytest` from the repo root (`python` is not on PATH). The full suite must be green before any commit that closes a ticket. The restart-durability run is a standalone script, not a pytest test, because it restarts the containers.
+
+Headless runs (`claude -p`) cannot prefix a command with `VAR=value` or use `export`: set environment in `conftest.py` or inside the script. Plain `rm`, `mv` and `touch` are refused: use `git rm`, `git mv`, `git clean -f <path>` for an untracked file, and the Write tool to create files.
 
 ## Commit rules
 
@@ -35,7 +37,7 @@ Every ticket run follows `docs/agents/class-alignment.md`: post a `Class alignme
 
 ## Definition of done
 
-A ticket is done when its acceptance criteria pass, `python -m pytest` is green, the last commit says `Closes #NN`, and decisions or corrections are in the journal. The service as a whole is done when the ten checks in stage plan section 4 pass from a clean `docker compose up`.
+A ticket is done when its acceptance criteria pass, `python3 -m pytest` is green, the last commit says `Closes #NN`, and decisions or corrections are in the journal. The service as a whole is done when the ten checks in stage plan section 4 pass from a clean `docker compose up`.
 
 ## Agent skills
 

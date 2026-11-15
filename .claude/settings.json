@@ -11,7 +11,13 @@
       "Bash(python3:*)",
       "Bash(scripts/run-tickets.sh:*)",
       "Edit(./**)",
-      "Write(./**)"
+      "Write(./**)",
+      "Read(~/Library/CloudStorage/GoogleDrive-*/My Drive/Concordia Files/5th Year/SOEN387/**)",
+      "Read(~/Documents/Codex/Moodle Weekly Sync/staging/SOEN387/**)",
+      "Read(~/Desktop/SOEN387_Milestone_Material/**)",
+      "Read(~/.claude/plugins/cache/mattpocock/**)",
+      "Bash(mkdir:*)",
+      "Bash(chmod +x scripts/*)"
     ]
   }
 }
