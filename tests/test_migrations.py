@@ -123,6 +123,12 @@ REJECTED = {
         " VALUES (1, 1, 1, 'BUY', 'A', 1, 500, 500, 2)",
         psycopg.errors.UniqueViolation,
     ),
+    "scenario-for-proposal-in-another-group": (
+        "INSERT INTO groups (id, name) VALUES (2, 'g2');"
+        " INSERT INTO scenarios (id, group_id, proposal_id, status, portfolio_version, inputs)"
+        " VALUES (2, 2, 1, 'QUEUED', 0, '{}')",
+        psycopg.errors.ForeignKeyViolation,
+    ),
 }
 
 

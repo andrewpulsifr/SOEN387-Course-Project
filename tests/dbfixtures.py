@@ -20,7 +20,6 @@ from psycopg import sql
 
 from clearfolio.db.migrate import migrate
 
-TEMPLATE_DB = "clearfolio_test_template"
 DB_PREFIX = "clearfolio_test_"
 CONNECT_TIMEOUT = 3  # seconds; a closed port is refused at once anyway
 START_DB_HINT = (
@@ -41,55 +40,61 @@ def _admin_connect():
         return psycopg.connect(url, autocommit=True, connect_timeout=CONNECT_TIMEOUT)
     except psycopg.OperationalError as exc:
         parts = urlsplit(url)
+        reason = (str(exc).strip().splitlines() or [exc.__class__.__name__])[-1]
         pytest.fail(
             f"PostgreSQL is not reachable at {parts.hostname}:{parts.port} "
-            f"({exc.__class__.__name__}). {START_DB_HINT}",
+            f"({reason}). {START_DB_HINT}",
             pytrace=False,
         )
 
 
-def _create(name, template=None):
-    with _admin_connect() as conn:
-        conn.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(name)))
-        if template is None:
-            conn.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
-        else:
-            conn.execute(sql.SQL("CREATE DATABASE {} TEMPLATE {}").format(
-                sql.Identifier(name), sql.Identifier(template)))
-    return database_url(name)
+def _drop(conn, name):
+    conn.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(name)))
 
 
-def _drop(name):
-    with _admin_connect() as conn:
-        conn.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(name)))
-
-
-def _disposable(template=None):
+def _create_disposable_db(template=None):
+    """Create a uniquely named database (optionally a template copy); return (name, url)."""
     name = DB_PREFIX + uuid.uuid4().hex[:12]
-    url = _create(name, template)
-    return name, url
+    create = sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name))
+    if template is not None:
+        create += sql.SQL(" TEMPLATE {}").format(sql.Identifier(template))
+    with _admin_connect() as conn:
+        conn.execute(create)
+    return name, database_url(name)
+
+
+def _drop_disposable_db(name):
+    with _admin_connect() as conn:
+        _drop(conn, name)
+
+
+# Fixture values are database URLs. The template has a per-session name, so two
+# pytest sessions sharing the Compose instance never drop each other's template.
+@pytest.fixture(scope="session")
+def db_template_name():
+    name, url = _create_disposable_db()
+    migrate(url)
+    yield name
+    _drop_disposable_db(name)
 
 
 @pytest.fixture(scope="session")
-def db_template():
+def db_template(db_template_name):
     """URL of the session's migrated template database."""
-    url = _create(TEMPLATE_DB)
-    migrate(url)
-    yield url
-    _drop(TEMPLATE_DB)
+    return database_url(db_template_name)
 
 
 @pytest.fixture
-def fresh_db(db_template):
+def fresh_db(db_template_name):
     """URL of a migrated database cloned from the template, dropped afterwards."""
-    name, url = _disposable(template=TEMPLATE_DB)
+    name, url = _create_disposable_db(template=db_template_name)
     yield url
-    _drop(name)
+    _drop_disposable_db(name)
 
 
 @pytest.fixture
 def empty_database():
     """URL of an empty database with no migrations applied, dropped afterwards."""
-    name, url = _disposable()
+    name, url = _create_disposable_db()
     yield url
-    _drop(name)
+    _drop_disposable_db(name)

@@ -2,6 +2,8 @@
 
 The unreachable case points the database URL at a closed local port in an
 inner pytest run; the Compose database is never stopped to test this.
+pytest reports a fixture's `pytest.fail` as an error: the run exits 1 and
+nothing is counted as skipped.
 """
 
 import socket
@@ -14,7 +16,7 @@ REPO = Path(__file__).resolve().parent.parent
 INNER_CONFTEST = """
 import os
 os.environ["CLEARFOLIO_DATABASE_URL"] = "postgresql://clearfolio:clearfolio@127.0.0.1:{port}/clearfolio_test"
-from dbfixtures import db_template, empty_database, fresh_db
+from dbfixtures import db_template, db_template_name, empty_database, fresh_db
 """
 
 INNER_TEST = """
