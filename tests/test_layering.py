@@ -99,6 +99,10 @@ def test_routes_never_import_database_layer():
         ("from .postgres import conn\n", "imports clearfolio.routes.postgres"),
         ("from ..postgres import conn\n", "imports clearfolio.postgres"),
         ("from .. import data\n", "imports clearfolio.data"),
+        ("from clearfolio.db import proposals\n", "imports clearfolio.db"),
+        ("import clearfolio.db.portfolio as store\n", "imports clearfolio.db.portfolio"),
+        ("from ..db import proposals\n", "imports clearfolio.db"),
+        ("from clearfolio import db\n", "imports clearfolio.db"),
     ],
     ids=[
         "direct-driver",
@@ -110,6 +114,10 @@ def test_routes_never_import_database_layer():
         "relative-sibling-module",
         "relative-parent-module",
         "relative-parent-data-layer",
+        "real-db-package-from",
+        "real-db-module-aliased",
+        "real-db-package-relative",
+        "real-db-package-name",
     ],
 )
 def test_planted_violation_is_detected(tmp_path, source, expected):
