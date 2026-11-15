@@ -11,13 +11,12 @@ from pathlib import Path
 import re
 
 FIXTURE_DIR = Path(__file__).with_name("fixtures")
-DEFAULT_FIXTURE = FIXTURE_DIR / "prices-v1.json"
-DEFAULT_FIXTURE_NAME = "prices-v1"
 # Immutable packaged fixtures, chosen once at composition (never per proposal).
-SUPPORTED_FIXTURES = {
-    "prices-v1": DEFAULT_FIXTURE,
-    "prices-demo-v2": FIXTURE_DIR / "prices-demo-v2.json",
-}
+# Each file is named after the version it declares.
+SUPPORTED_FIXTURES = {name: FIXTURE_DIR / f"{name}.json"
+                      for name in ("prices-v1", "prices-demo-v2")}
+DEFAULT_FIXTURE_NAME = "prices-v1"
+DEFAULT_FIXTURE = SUPPORTED_FIXTURES[DEFAULT_FIXTURE_NAME]
 
 
 def select_fixture(name):

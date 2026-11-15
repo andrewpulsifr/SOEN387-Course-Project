@@ -59,9 +59,9 @@ def calculate_risk(cash_cents: int, holdings: dict[str, int], fixture: PriceFixt
                        _sample_std(returns, mean), returns)
 
 
-def growth_index(returns, base=GROWTH_BASE):
-    """Index at each price date: base on the first, then chained daily returns."""
-    index = [base]
+def growth_index(returns):
+    """Index at each price date: GROWTH_BASE on the first, then chained daily returns."""
+    index = [GROWTH_BASE]
     for value in returns:
         index.append(index[-1] * (1 + value))
     if not all(isfinite(value) and value > 0 for value in index):
