@@ -285,3 +285,10 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Ticket set trimmed to 19 for token and time
 - **Decision:** Merged skeleton with Compose/README and token verification with portfolio read; the layering test stays its own early ticket per D-0032. model:sonnet with stated reasons on the layering test, restart run, Swagger UI and DoD script. The test fixture clones a migrated template database. Ticket runs no longer read the whole stage plan; AGENTS.md test command is python3 -m pytest. Every ticket keeps /code-review.
 - **Reason:** Fewer fixed per-run costs without dropping any graded check; owner approved the merges and Sonnet labels and kept full review on every ticket.
+
+## D-0035 · decision · 2026-11-14 23:58
+
+- **Stage:** 4
+- **Title:** Codex sequential fallback runbook
+- **Decision:** Codex follows docs/agents/codex-fallback.md, claims with owner:codex and 'claimed by codex', and pushes to main after a green suite
+- **Reason:** The original handoff packet was lost from /private/tmp; Codex must be able to continue implement steps if Claude's usage runs out

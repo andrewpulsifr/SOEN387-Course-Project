@@ -27,7 +27,11 @@ Headless runs (`claude -p`) cannot prefix a command with `VAR=value` or use `exp
 
 ## Ticket claiming
 
-Tickets are GitHub Issues. Take the lowest-numbered open issue labelled `ready-for-agent` with no `owner:*` label and no open blockers. Claim by adding `owner:claude` (Codex: `owner:codex`) and commenting "claimed by claude". Add `model:sonnet` to a ticket only with a one-line reason in its body; otherwise tickets run on Opus.
+Tickets are GitHub Issues. Take the lowest-numbered open issue labelled `ready-for-agent` with no `owner:*` label and no open blockers. Claude claims by adding `owner:claude` and commenting "claimed by claude"; Codex adds `owner:codex` and comments "claimed by codex". Add `model:sonnet` to a ticket only with a one-line reason in its body; otherwise tickets run on Opus.
+
+## Codex fallback
+
+Codex works tickets only after the owner says "use Codex", one agent at a time on `main`. Follow `docs/agents/codex-fallback.md`: Codex has no `/implement` or `/code-review`, so the runbook lists the equivalent steps, including the class-alignment ones. In a Codex run, Codex pushes to `main` itself after the full suite passes.
 
 ## Course-citation rule
 

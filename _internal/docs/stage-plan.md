@@ -313,7 +313,7 @@ During the stages:
 
 At the final freeze in December: add the instructor and TA as collaborators.
 
-**Codex fallback.** Use it only if Claude hits a usage limit and the owner says so. Clone to `~/Desktop/SOEN387_Cours_Project-codex`, enable network access, check `gh issue list` and `/skills` there. Codex claims with `owner:codex` and follows `AGENTS.md`.
+**Codex fallback.** Use it only if Claude hits a usage limit and the owner says so. Codex works in `~/Desktop/SOEN387_Cours_Project-codex` and follows `docs/agents/codex-fallback.md` (activate, run one ticket, return to Claude).
 
 ## 10. Risks
 
