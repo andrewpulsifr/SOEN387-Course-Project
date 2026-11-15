@@ -845,3 +845,26 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Commit 422 conformance #16
 - **Decision:** Keep the published commit 422 INVALID_TRADE response reachable: reject schema-valid scenarioId and expectedVersion values beyond PostgreSQL BIGINT before binding an idempotency key. The HTTP harness found this declared pair had no producing service path; both fields now have regression coverage and the contract description states the boundary.
 - **Reason:** Small contract mismatch fix required by #16. Applies accepted-design section 2 commit request-validation precedence (400/422) and the existing draft quantity storage-range rule; no operation, status, acceptance criterion or blocking edge is changed.
+
+## I-0052 · issue · 2026-11-15 02:09
+
+- **Stage:** 4
+- **Title:** Review command unavailable
+- **Body:** The prescribed codex exec review --base 5bc5ea08157765403d28cfa63361fb645cf19bd0 -m gpt-6.1-sol -c model_reasoning_effort=high exited 1: WARNING: proceeding, even though we could not create PATH aliases: Operation not permitted (os error 1); Error: failed to initialize in-process app-server client: Operation not permitted (os error 1). Following the owner override: do the complete acceptance-criterion and AGENTS.md self-review alone; do not retry or escalate the review command.
+- **Ticket:** #16
+
+## X-0015 · ai-correction · 2026-11-15 02:10
+
+- **Stage:** 4
+- **Ticket:** #16
+- **Produced:** The new commit 422 range guard used a signed 64-bit maximum for both scenarioId and expectedVersion, and the contract description called both limits 64-bit.
+- **Fault:** Self-review against migrations found scenarios.id is BIGSERIAL but portfolios.version is INTEGER. The original tests used 2**63 for both fields and missed the actual 32-bit version boundary.
+- **Fix SHA:** 2d83cfbcc30cd1b7c3111106dbb56166956279ca
+- **Found by:** review-agent
+
+## D-0053 · decision · 2026-11-15 02:12
+
+- **Stage:** 4
+- **Title:** Class alignment #16
+- **Decision:** Matches Chapter 2 listing 2.3 and Assignment 2 conformance: reuse schema_for/validate_response with jsonschema, start the #13 production live process against a migrated and seeded disposable database, and drive all service behavior over HTTP without importing handlers. The full-diff self-review against every acceptance criterion and AGENTS.md is complete. One finding, the INTEGER version boundary, was fixed separately in 2d83cfb and recorded as X-0015. The prescribed independent review could not initialize its app-server client (I-0052); the owner-authorized self-review fallback was used.
+- **Reason:** The ticket deliberately extends the course sample to all 41 contract operation/status pairs: 28 validate live and 13 explicit 500/503 exemptions report covered in-process by #3, #6, #7 and #15. New statuses and operations, including future 500s, fail coverage accounting. HTTP status or schema mismatches fail the command and do not count as coverage. One documented command runs under pytest with dod5; headers record command, revision/dirty state and versions. D-0052 describes the small missing-422 service fix, with BIGINT scenario IDs and INTEGER versions checked after authorization and before key claim; boundary tests prove representable values reach business checks and rejected values leave the key unbound. The final host python3 -m pytest run passed all 430 tests using this clone isolated PostgreSQL port 55432 after the recorded port conflict I-0051. No dependency, route, acceptance criterion, blocking edge or unrelated label changed; no service fault-injection option was added. The existing database container and the other checkout were left untouched.
