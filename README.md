@@ -67,6 +67,27 @@ Group 1 starts with CAD100 and one A at version 0, matching
 `docs/risk-fixture-oracle.md`. Group 2 starts with CAD100, no shares and
 version 0. Neither outsider belongs to either group.
 
+Mint development tokens using the API container's configured environment
+(no login endpoint is provided). Run one command for each seeded identity:
+
+```sh
+docker compose exec -T api python3 -m clearfolio.auth g1-member
+docker compose exec -T api python3 -m clearfolio.auth g1-approver1
+docker compose exec -T api python3 -m clearfolio.auth g1-approver2
+docker compose exec -T api python3 -m clearfolio.auth g1-outsider
+docker compose exec -T api python3 -m clearfolio.auth g2-member
+docker compose exec -T api python3 -m clearfolio.auth g2-approver1
+docker compose exec -T api python3 -m clearfolio.auth g2-approver2
+docker compose exec -T api python3 -m clearfolio.auth g2-outsider
+```
+
+Each command prints one HS256 token valid for one hour. Send it as
+`Authorization: Bearer <token>` to `GET /groups/1/portfolio` (or group 2).
+This CLI is for local development only: anyone holding the secret can mint
+identities. The app refuses a missing secret or one shorter than 32 UTF-8
+bytes. Issuer and audience must also be configured. Current database
+membership grants access, so outsiders get 404 even with a valid token.
+
 ## Run the tests
 
 ```sh

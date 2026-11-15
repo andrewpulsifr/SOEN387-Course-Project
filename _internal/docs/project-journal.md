@@ -517,3 +517,24 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Class alignment #6
 - **Decision:** Matches Assignment 2 seed_fresh: advisory-locked, transactional first-start inserts with a populated-data guard. clearfolio/db/seed.py extends the guard to reject partial identities, memberships and portfolios while preserving changed portfolio versions. Startup migrates, seeds, then serves. Readiness follows chapter11/app.py:29-50 through route, service and repository, checking database access and migration versions 1 and 2. Both acceptance-criterion and AGENTS.md self-review and the requested fixed-base review completed; the external review reported no actionable defects and the self-review HTTP contract-validation gap was fixed separately.
 - **Reason:** Accepted design sections 4 and 6 and D-0023 deliberately require partial-state refusal, group 1 CAD100 plus one A at version 0, and database-plus-migrations readiness. Shared portfolio locks keep initial-state validation consistent with trading. Test URL configuration isolates this clone on port 55432 because port 5432 is occupied. Clean Compose startup returned 200 ready and the full parent suite passed 155 tests; the nested review test sandbox could not reach PostgreSQL, recorded as I-0018.
+
+## I-0019 · issue · 2026-11-15 00:58
+
+- **Stage:** 4
+- **Title:** Compose database port occupied
+- **Body:** docker compose up -d --wait db failed: Bind for 127.0.0.1:5432 failed: port is already allocated. Use a local .env override DB_PORT=55432 and run pytest with CLEARFOLIO_TEST_DATABASE_URL pointing to that port; leave other checkouts and containers untouched.
+- **Ticket:** #7
+
+## I-0020 · issue · 2026-11-15 00:59
+
+- **Stage:** 4
+- **Title:** Host dependency install blocked by sandbox
+- **Body:** python3 -m pip install -r requirements.txt could not install PyJWT: Operation not permitted at the host user site-packages directory. Request filesystem approval for the same required host-interpreter installation, with no virtual environment.
+- **Ticket:** #7
+
+## I-0021 · issue · 2026-11-15 01:00
+
+- **Stage:** 4
+- **Title:** Git index writes require filesystem approval
+- **Body:** git add and git commit failed to create .git/index.lock: Operation not permitted. Use approved Git writes in this Codex clone to create the required ticket commits.
+- **Ticket:** #7

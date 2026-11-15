@@ -7,7 +7,7 @@ test-only values, so `python3 -m pytest` passes on a clean checkout.
 import os
 
 TEST_ENV = {
-    "CLEARFOLIO_TOKEN_SECRET": "test-only-secret-not-for-use",
+    "CLEARFOLIO_TOKEN_SECRET": "test-only-secret-not-for-use-at-least-32-bytes",
     "CLEARFOLIO_TOKEN_ISSUER": "clearfolio-test",
     "CLEARFOLIO_TOKEN_AUDIENCE": "clearfolio-api-test",
     "CLEARFOLIO_DATABASE_URL": os.environ.get(

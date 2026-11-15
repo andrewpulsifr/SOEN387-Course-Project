@@ -8,6 +8,7 @@ import os
 
 from flask import Flask
 
+from clearfolio.auth import TokenAuth
 from clearfolio.routes import errors, health, request_log
 
 DEFAULT_MAX_CONTENT_LENGTH = 64 * 1024  # bytes; larger bodies get 400
@@ -22,6 +23,7 @@ def create_app(config=None):
         DATABASE_URL=os.environ.get("CLEARFOLIO_DATABASE_URL"),
     )
     app.config.update(config or {})
+    app.extensions["token_auth"] = TokenAuth.from_environment()
 
     request_log.register(app)
     errors.register(app)
