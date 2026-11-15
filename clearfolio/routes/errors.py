@@ -28,14 +28,13 @@ FRAMEWORK_STATUS = {
     403: "FORBIDDEN",
     404: "NOT_FOUND",
     405: "NOT_FOUND",
-    410: "NOT_FOUND",
     503: "SERVICE_UNAVAILABLE",
 }
 
 
-def error_response(code, message=None):
-    status, default_message = CATALOG[code]
-    return jsonify({"code": code, "message": message or default_message}), status
+def error_response(code):
+    status, message = CATALOG[code]
+    return jsonify({"code": code, "message": message}), status
 
 
 def framework_code(status):

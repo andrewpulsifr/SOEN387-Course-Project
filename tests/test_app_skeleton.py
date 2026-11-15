@@ -12,7 +12,7 @@ import logging
 import re
 
 import pytest
-from flask import request
+from flask import abort, request
 
 from clearfolio.app import create_app
 from clearfolio.routes.request_log import REQUEST_LOGGER
@@ -57,6 +57,29 @@ def test_health_live_returns_200_matching_contract(client):
     validate_response("get", "/health/live", 200, response.get_json())
 
 
+@pytest.mark.dod8
+@pytest.mark.parametrize("raised,status,code", [
+    (401, 401, "UNAUTHORIZED"),
+    (403, 403, "FORBIDDEN"),
+    (408, 400, "INVALID_REQUEST"),
+    (429, 400, "INVALID_REQUEST"),
+    (501, 500, "INTERNAL_ERROR"),
+    (503, 503, "SERVICE_UNAVAILABLE"),
+])
+def test_any_other_framework_error_maps_to_a_catalog_code(raised, status, code):
+    app = create_app()
+
+    @app.get("/test/abort")
+    def fail():
+        abort(raised)
+
+    assert_error(app.test_client().get("/test/abort"), status, code)
+
+
+# Unknown routes and test-only routes have no contract entry of their own, so
+# the tests below validate their error bodies against an operation that
+# declares the same status; each shared error response is the plain
+# {code, message} schema.
 def assert_error(response, status, code):
     """The body is the contract's envelope and leaks nothing internal."""
     assert response.status_code == status

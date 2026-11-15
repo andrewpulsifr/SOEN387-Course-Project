@@ -74,6 +74,7 @@ def test_env_example_holds_every_key_with_dev_only_values():
 
 def test_dev_token_secret_appears_in_no_source_file():
     secret = env_example()["CLEARFOLIO_TOKEN_SECRET"]
-    sources = [*REPO.glob("clearfolio/**/*.py"), REPO / "compose.yaml", REPO / "Dockerfile"]
+    sources = [*REPO.glob("clearfolio/**/*.py"), *REPO.glob("tests/**/*.py"),
+               REPO / "compose.yaml", REPO / "Dockerfile", REPO / "README.md"]
     for path in sources:
         assert secret not in path.read_text(encoding="utf-8"), path

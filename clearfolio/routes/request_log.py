@@ -1,6 +1,8 @@
 """One JSON log line per request with a correlation id (accepted design §9).
 
-The id comes from a safe incoming `X-Request-ID` or is generated, and is
+Applies Ch. 10's observability concept (structured logs joined by a
+correlation id) at the minimal scope the milestone asks for: no tracing or
+metrics, just the per-request line. The id comes from a safe incoming `X-Request-ID` or is generated, and is
 echoed in the response header. Only method, path (no query string), status,
 duration and the id are logged: never headers, bodies or tokens.
 """
