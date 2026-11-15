@@ -1,5 +1,5 @@
 #!/bin/sh
-# Curl fallback for the milestone demo (docs/milestone-demo.md). Use it when
+# Curl fallback for the milestone demo (guide: _internal/learning/milestone-demo.md, not in the submission). Use it when
 # Swagger UI is unavailable. It runs the happy path and the rejected requests
 # against the running Compose stack, group 1, from a clean seed.
 #

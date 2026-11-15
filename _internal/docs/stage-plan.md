@@ -206,7 +206,7 @@ The original ten stages are merged to eight. Reasons: the scope grill's topics w
 - **Start with:** `Read _internal/docs/stage-plan.md and carry out Stages 6 and 7. Write the walkthrough first.`
 - **Agent / model:** Claude only. Opus 5.5, medium effort. New chat, shared with stage 7 because both need the whole codebase read once.
 - **Inputs:** the verified commit, ADRs, `GLOSSARY.md`, the journal, the spec issue.
-- **Output:** `docs/code-walkthrough.md`:
+- **Output:** `docs/code-walkthrough.md` (now `_internal/learning/code-walkthrough.md`):
   - one commit request traced through every layer, with file and line references
   - one rejected request (401, 403, 404) traced the same way
   - what the row lock, the version check and the idempotency record each prevent
@@ -219,7 +219,7 @@ The original ten stages are merged to eight. Reasons: the scope grill's topics w
 
 - **Goal:** a demo that runs with no network and opens with the deferral.
 - **Agent / model:** same chat as stage 6. Opus 5.5.
-- **Output:** `docs/milestone-demo.md`:
+- **Output:** `docs/milestone-demo.md` (now `_internal/learning/milestone-demo.md`):
   - the opening sentence on what moved to Week 12 and why
   - a 5-minute talk outline: product, architecture, hardest problem
   - the demo script: clean start → seed → tokens → authorize in Swagger UI → proposal → scenario 202 to READY → commit → oversell reproduced → race prevented, three cases → 401, 403, 404 and a forged token → idempotent replay

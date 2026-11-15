@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClearFolio learning documents</title><style>:root{color-scheme:light;--ink:#17252c;--muted:#4c5b63;--paper:#fff;--canvas:#f5f6f3;--blue:#245c74;--green:#225e4a;--amber:#815518;--line:#d4dbd8;--wash:#eef4f7}
+*{box-sizing:border-box}html{scroll-padding-top:1.5rem}body{margin:0;background:var(--canvas);color:var(--ink);font:18px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}a{color:var(--blue);text-decoration:underline;text-underline-offset:.15em}a:hover{color:#123e52}button,select{font:inherit;font-size:.88rem;color:var(--ink);background:white;border:1px solid #7c8b90;border-radius:.3rem;padding:.45rem .65rem}button{cursor:pointer}button:disabled{cursor:default;opacity:.5}:focus-visible{outline:3px solid var(--amber);outline-offset:3px}input{accent-color:var(--green);width:1.1rem;height:1.1rem}label{cursor:pointer}.skip{position:absolute;top:-5rem;left:1rem;padding:.5rem;background:white;z-index:4}.skip:focus{top:1rem}
+.layout{max-width:1360px;margin:auto;display:grid;grid-template-columns:270px minmax(0,1fr);gap:3rem;padding:2.6rem 3rem}aside{align-self:start;position:sticky;top:2rem;font-size:.86rem;line-height:1.5;max-height:calc(100vh - 4rem);overflow:auto;padding-right:.8rem}.eyebrow{font-size:.64rem;letter-spacing:.12em;color:var(--muted);font-weight:700}.nav-title{font-size:1.2rem;line-height:1.3;font-weight:700;margin:.8rem 0 1.2rem}nav ol{list-style:none;padding:0;margin:1.5rem 0}nav li{margin:.5rem 0}nav a{display:block;padding:.3rem .5rem;border-left:3px solid transparent;text-decoration:none}nav a:hover,nav a[aria-current=true]{background:#e5edef;border-color:var(--blue);text-decoration:underline}.small{font-size:.78rem;color:var(--muted)}main{min-width:0;max-width:820px}.reading-tools{background:var(--paper);border:1px solid var(--line);padding:.8rem 1rem;margin-bottom:1.5rem;display:flex;flex-wrap:wrap;gap:.65rem;align-items:center}.reading-tools[hidden]{display:none}.reading-tools label{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}.reading-tools select{max-width:100%}#progress{flex-basis:100%;font-size:.75rem;color:var(--muted);margin:0}
+.unit{background:var(--paper);border:1px solid var(--line);border-radius:.45rem;padding:2.4rem 2.8rem;margin-bottom:1.5rem;overflow-wrap:anywhere}.unit[hidden]{display:none}.unit>:first-child{margin-top:0}h1,h2,h3{line-height:1.24;letter-spacing:-.02em;overflow-wrap:anywhere}h1{font-size:2.4rem;max-width:15ch;margin-bottom:1.2rem}h2{font-size:1.65rem;margin:2.1rem 0 1rem}h3{font-size:1.15rem;margin:2rem 0 .6rem}p{margin:.9rem 0}li{margin:.35rem 0}ul,ol{padding-left:1.4rem}.unit>p:first-of-type{border-left:4px solid var(--blue);background:var(--wash);padding:.75rem 1rem}strong{font-weight:650}code{font:.88em/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;background:#f0f3f3;border-radius:.2rem;padding:.12rem .25rem}pre{background:#f0f3f3;padding:1rem;white-space:pre-wrap;overflow-wrap:anywhere;position:relative;border:1px solid var(--line);border-radius:.3rem;font-size:.85rem;line-height:1.6}pre code{padding:0;background:none}.copy-code{display:block;margin:.4rem 0;font-size:.75rem}.table-wrap{max-width:100%;overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.84rem;margin:1rem 0}th,td{padding:.65rem .7rem;border:1px solid var(--line);text-align:left;vertical-align:top}th{background:#edf1f1;font-weight:650}blockquote{margin:1.2rem 0;padding:.3rem 1.1rem;border-left:4px solid var(--blue);background:var(--wash)}details{margin:1.2rem 0;border:1px solid var(--line);border-radius:.3rem;padding:.8rem 1rem}summary{cursor:pointer;font-weight:650;color:var(--blue);line-height:1.5}details[open] summary{margin-bottom:.7rem}details p{font-size:.94em}.place-marker{border-top:1px solid var(--line);padding-top:1rem;margin-top:2rem;font-size:.8rem;color:var(--green)}.place-marker input{vertical-align:middle;margin-right:.4rem}.build-note{font-size:.72rem;color:var(--muted)}dialog{border:1px solid #6d7a80;border-radius:.5rem;padding:1.3rem;max-width:min(1100px,95vw);width:95vw;max-height:90vh;color:var(--ink)}dialog::backdrop{background:#10212c99}.source-bar{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem}.source-bar h2{margin:0;font-size:1rem;overflow-wrap:anywhere}.source-bar button{flex-shrink:0}#source-note{font-size:.8rem;color:var(--muted)}dialog pre{max-height:65vh;overflow:auto;font-size:.8rem;line-height:1.55;white-space:pre;overflow-wrap:normal}dialog pre .source-line{display:block}dialog pre .line-number{display:inline-block;min-width:4ch;padding-right:1ch;color:var(--muted);user-select:none}dialog pre .target-line{background:#fff0cc;border-left:3px solid var(--amber)}
+@media(max-width:1000px){.layout{grid-template-columns:210px minmax(0,1fr);gap:1.2rem;padding:1.5rem}.unit{padding:1.7rem}}@media(max-width:720px){body{font-size:17px}.layout{display:block;padding:.8rem}aside{position:static;max-height:none;margin-bottom:1rem;padding:0}nav ol{display:flex;flex-wrap:wrap;gap:.25rem;margin:.6rem 0}nav li{margin:0}nav a{font-size:.8rem}aside .small{display:none}.nav-title{margin:.5rem 0}.unit{padding:1.25rem}h1{font-size:2rem}.reading-tools{padding:.75rem}table{font-size:.82rem}th,td{padding:.45rem}dialog{padding:.75rem}.source-bar{flex-wrap:wrap}}
+@media print{body{background:white;font-size:11pt}.layout{display:block;padding:0}aside,.reading-tools,.place-marker,.copy-code,dialog{display:none!important}main{max-width:none}.unit{display:block!important;border:0;padding:0;break-inside:auto}.unit[hidden]{display:block}details{display:block}details>*{display:block!important}h2,h3,summary{break-after:avoid}pre,tr{break-inside:avoid}a{color:inherit}.build-note{display:none}}
+.reading-tools label{min-width:0;max-width:100%}.reading-tools select{min-width:0}
+</style></head>
+<body data-document="_internal/learning/README.md:6bf07eb5f8fc">
+<a class="skip" href="#reading">Skip to document</a>
+<div class="layout"><aside aria-label="Reading navigation">
+<p class="eyebrow">ClearFolio · LEARNING LIBRARY</p><p class="nav-title">ClearFolio learning documents</p>
+<a href="README.html">All editions and sources</a><nav aria-label="Contents"><ol><li><a href="#start" data-jump="0">Start here</a></li><li><a href="#unit-keep-versions-aligned" data-jump="1">Keep versions aligned</a></li><li><a href="#unit-why-the-layout-changed" data-jump="2">Why the layout changed</a></li></ol></nav>
+<p class="small">Source text: <a href="README.md">Markdown</a></p>
+<p class="small">No network needed. Source panels are snapshots from the build.</p>
+</aside><main id="reading" tabindex="-1">
+<div class="reading-tools" hidden><label>Reading view <select id="section-picker"><option value="all">Whole document</option><option value="0">Start here</option><option value="1">Keep versions aligned</option><option value="2">Why the layout changed</option></select></label>
+<button id="previous" type="button">Previous</button><button id="next" type="button">Next</button>
+<button id="reset-progress" type="button">Reset place markers</button><p id="progress" role="status"></p></div>
+<section class="unit" id="start" data-unit="0">
+    <h1 id="clearfolio-learning-documents">ClearFolio learning documents</h1>
+<p><strong>Start with the browser walkthrough to learn the code. Use the demo guide when rehearsing or presenting.</strong> Each has an editable Markdown source and an offline Word edition in this folder.</p>
+<table>
+<thead>
+<tr>
+<th>Purpose</th>
+<th>Browser</th>
+<th>Markdown source</th>
+<th>Word</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Learn the request flow and practice changes</td>
+<td><a href="code-walkthrough.html">Walkthrough</a></td>
+<td><a href="code-walkthrough.md">Walkthrough source</a></td>
+<td><a href="code-walkthrough.docx">Walkthrough Word</a></td>
+</tr>
+<tr>
+<td>Rehearse and run the milestone demo</td>
+<td><a href="milestone-demo.html">Demo guide</a></td>
+<td><a href="milestone-demo.md">Demo source</a></td>
+<td><a href="milestone-demo.docx">Demo Word</a></td>
+</tr>
+</tbody></table>
+<p>Open the <code>.html</code> files directly in a browser; they do not need a server or Wi-Fi. Code links open a numbered source panel. Use the section picker to focus on one unit, or restore the whole document. Optional detail stays available under descriptive headings. Place markers can be saved by the browser; they do not measure mastery.</p>
+<p>Word expands the optional details and answer keys. Its headings work with Word&#39;s Navigation Pane. All editions contain the same source text; only the reading controls differ.</p>
+
+    <div class="place-marker"><label><input type="checkbox" data-place="0"> Mark this section practiced</label></div>
+  </section>
+<section class="unit" id="unit-keep-versions-aligned" data-unit="1">
+    <h2 id="keep-versions-aligned">Keep versions aligned</h2>
+<p>The source code baseline is <code>40bad73</code>. The Markdown is the editable source; browser and Word files are derived editions. Code shown inside a browser source panel is a snapshot taken at build time. Rebuild after changing code or documentation.</p>
+<p>The separate local Git repository <code>learning-docs-toolkit</code> contains the evidence, rules, templates, renderer, and Word exporter. Keep it beside this project on the Desktop, or substitute its location below. It has no remote configured.</p>
+<p>From the project root, with the toolkit beside it:</p>
+<pre><code class="language-sh">node ../learning-docs-toolkit/build.mjs --root . --project ClearFolio --tokens-dir /tmp/clearfolio-learning-tokens _internal/learning/README.md _internal/learning/code-walkthrough.md _internal/learning/milestone-demo.md
+python3 ../learning-docs-toolkit/export_docx.py --tokens /tmp/clearfolio-learning-tokens/code-walkthrough.json --source _internal/learning/code-walkthrough.md --root . --project ClearFolio --code-base https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/40bad73 --output _internal/learning/code-walkthrough.docx
+python3 ../learning-docs-toolkit/export_docx.py --tokens /tmp/clearfolio-learning-tokens/milestone-demo.json --source _internal/learning/milestone-demo.md --root . --project ClearFolio --code-base https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/40bad73 --output _internal/learning/milestone-demo.docx
+</code></pre>
+<p>Browser builds require Node.js 18 or later. Word exports require Python 3.10 or later with <code>python-docx</code>; these are documentation tools, not service dependencies. Update the code revision when rebuilding against a later implementation. Inspect Word pagination after an export.</p>
+
+    <div class="place-marker"><label><input type="checkbox" data-place="1"> Mark this section practiced</label></div>
+  </section>
+<section class="unit" id="unit-why-the-layout-changed" data-unit="2">
+    <h2 id="why-the-layout-changed">Why the layout changed</h2>
+<p>See <a href="design-notes.md">design notes</a> for the readability audit, evidence, and limits. The changes aim to reduce backtracking and help you resume after interruption. Their usefulness still needs your feedback from reading the code and rehearsing the demo.</p>
+
+    <div class="place-marker"><label><input type="checkbox" data-place="2"> Mark this section practiced</label></div>
+  </section><p class="build-note">Generated from Markdown. Source checksum 6bf07eb5f8fc. Rebuild after changing documentation or code.</p>
+</main></div>
+<dialog id="source-view" aria-labelledby="source-title"><div class="source-bar"><h2 id="source-title">Source</h2><button id="close-source" type="button">Close source</button></div><p id="source-note">Build-time working-file snapshot. Line numbers are shown beside the code.</p><pre tabindex="0" aria-describedby="source-note"><code id="source-code"></code></pre></dialog>
+<script type="application/json" id="source-data">{}</script><script>(() => {
+  const units = [...document.querySelectorAll('[data-unit]')];
+  const picker = document.getElementById('section-picker');
+  const previous = document.getElementById('previous');
+  const next = document.getElementById('next');
+  const progress = document.getElementById('progress');
+  const places = [...document.querySelectorAll('[data-place]')];
+  const storageKey = 'learning-place:' + document.body.dataset.document;
+  let saved = [];
+  let canStore = true;
+  try { saved = JSON.parse(localStorage.getItem(storageKey) || '[]'); }
+  catch { canStore = false; }
+  if (!Array.isArray(saved)) saved = [];
+  places.forEach((box, i) => { box.checked = saved.includes(i); });
+  function showStatus() {
+    progress.textContent = `${places.filter(b => b.checked).length} of ${places.length} sections marked practiced. ${canStore ? 'Place markers stay in this browser.' : 'Place markers last for this page session.'}`;
+  }
+  function savePlaces() {
+    try { localStorage.setItem(storageKey, JSON.stringify(places.flatMap((b, i) => b.checked ? [i] : []))); }
+    catch { canStore = false; }
+    showStatus();
+  }
+  places.forEach(box => box.addEventListener('change', savePlaces));
+  document.getElementById('reset-progress').addEventListener('click', () => { places.forEach(b => { b.checked = false; }); savePlaces(); });
+  function setView(value, moveFocus = false) {
+    picker.value = value;
+    units.forEach((u, i) => { u.hidden = value !== 'all' && String(i) !== value; });
+    previous.disabled = value === 'all' || value === '0';
+    next.disabled = value !== 'all' && Number(value) === units.length - 1;
+    document.querySelectorAll('[data-jump]').forEach(a => {
+      if (a.dataset.jump === value) a.setAttribute('aria-current', 'true');
+      else a.removeAttribute('aria-current');
+    });
+    if (value !== 'all') {
+      const unit = units[Number(value)];
+      history.replaceState(null, '', '#' + unit.id);
+      if (moveFocus) {
+        unit.tabIndex = -1;
+        unit.focus({ preventScroll: true });
+        unit.scrollIntoView();
+      }
+    }
+  }
+  picker.addEventListener('change', () => setView(picker.value, true));
+  previous.addEventListener('click', () => setView(String(Number(picker.value) - 1), true));
+  next.addEventListener('click', () => setView(picker.value === 'all' ? '0' : String(Number(picker.value) + 1), true));
+  document.querySelectorAll('[data-jump]').forEach(a => a.addEventListener('click', event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    setView(a.dataset.jump, true);
+  }));
+  document.querySelectorAll('table').forEach(table => {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'table-wrap'; wrapper.tabIndex = 0;
+    wrapper.setAttribute('role', 'region'); wrapper.setAttribute('aria-label', 'Scrollable reference table');
+    table.before(wrapper); wrapper.append(table);
+  });
+  document.querySelectorAll('main pre').forEach(pre => {
+    const button = document.createElement('button');
+    button.type = 'button'; button.className = 'copy-code'; button.textContent = 'Copy code';
+    button.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(pre.textContent); button.textContent = 'Copied'; }
+      catch { button.textContent = 'Select the code to copy'; }
+    });
+    pre.after(button);
+  });
+  const sources = JSON.parse(document.getElementById('source-data').textContent);
+  const dialog = document.getElementById('source-view');
+  let sourceTrigger;
+  document.querySelectorAll('[data-source]').forEach(link => link.addEventListener('click', event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !dialog.showModal) return;
+    event.preventDefault(); sourceTrigger = link;
+    const file = link.dataset.source, line = Number(link.dataset.line);
+    document.getElementById('source-title').textContent = file + ' · line ' + line;
+    const code = document.getElementById('source-code'); code.replaceChildren();
+    sources[file].split('\n').forEach((text, index) => {
+      const row = document.createElement('span'); row.className = 'source-line' + (index + 1 === line ? ' target-line' : '');
+      const number = document.createElement('span'); number.className = 'line-number'; number.textContent = index + 1;
+      row.append(number, document.createTextNode(text)); code.append(row);
+    });
+    dialog.showModal(); document.getElementById('close-source').focus();
+    code.querySelector('.target-line')?.scrollIntoView({ block: 'center' });
+  }));
+  document.getElementById('close-source').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => sourceTrigger?.focus());
+  document.querySelector('.reading-tools').hidden = false;
+  setView('all'); showStatus();
+})();
+</script></body></html>

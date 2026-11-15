@@ -7,6 +7,7 @@ SOEN 387 Phase 2 milestone service. Demo: Mon Nov 16, 4:20 PM. `_internal/docs/s
 - Flask, PostgreSQL, Docker Compose. Contract-first: the OpenAPI file is the source of truth for the six operations and the error model.
 - Three layers: routes (HTTP only) -> services (domain logic) -> data layer (SQL). A route module never imports the database layer.
 - `scripts/` helper scripts, `tests/` pytest suite, `docs/` specs, ADRs and agent docs, `_internal/` working notes (journal, driver status and logs).
+- Learning editions of the code walkthrough and demo guide (Markdown, offline HTML, Word) are in `_internal/learning/`; start at its `README.md`.
 
 ## Test command
 
