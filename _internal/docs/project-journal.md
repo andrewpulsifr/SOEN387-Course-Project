@@ -234,3 +234,10 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Gap review B5-B9: error and edge-case rules
 - **Decision:** B5 missing or malformed Idempotency-Key is 400 INVALID_REQUEST, nothing stored. B6 400 for schema failures, 422 INVALID_TRADE for schema-valid untradable requests. B7 scenario creation returns 409 INSUFFICIENT_CASH/INSUFFICIENT_SHARES or PROPOSAL_ALREADY_COMMITTED. B8 valid token with unknown sub gets 404 NOT_FOUND on group resources. B9 zero-value portfolio scenario is unreachable because feasibility runs before calculation; a test asserts the ordering.
 - **Reason:** Owner accepted B5 to B9; recorded in docs/accepted-design.md sections 2 and 3.
+
+## D-0028 · decision · 2026-11-14 22:43
+
+- **Stage:** 2
+- **Title:** Spec published as issue #1
+- **Decision:** Published the milestone spec as issue #1 (ready-for-agent) from the accepted design, ADR-0001 to ADR-0006 and D-0005 to D-0027. Owner confirmed test seams: the HTTP seam over the composition-root app and a disposable Compose PostgreSQL database (also run as a live process for races, conformance and restart), plus pure risk/domain function tests; the repository seam only hosts the test-only unsafe adapter. Database-backed tests fail clearly, never skip, when PostgreSQL is unreachable.
+- **Reason:** to-spec synthesizes the grill outcome; a failing pure math test localizes formula faults, and skipping DB tests would let the driver push unverified tickets
