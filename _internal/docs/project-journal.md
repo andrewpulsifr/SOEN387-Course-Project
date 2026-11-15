@@ -416,3 +416,10 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Class alignment #3
 - **Decision:** Matches the pattern: create_app is the composition root (Ch. 5 app.py as a factory), /health/live checks nothing external (Ch. 11 app.py 29-50), errors.py owns the code-to-status table (Ch. 5 STATUS), compose.yaml keeps A2's postgres:17, pg_isready, named volume and 127.0.0.1 port. Departures: module-level app became a factory; framework 405/413/415 fold into NOT_FOUND/INVALID_REQUEST; Compose adds an API service waiting on service_healthy with secrets from .env; request logging added from Ch. 10 at minimal scope
 - **Reason:** Factory isolates tests and reads config from the environment; the 405/413/415 fold is D-0029; the API service and env secrets are ticket requirements; logging scope is accepted design section 9
+
+## D-0040 · decision · 2026-11-15 00:40
+
+- **Stage:** 4
+- **Title:** Class alignment #4
+- **Decision:** Matches the Ch. 5 listing 5.4 pattern (routes only translate, no data-layer import); enforced by an AST test plus planted-violation self-test over direct, aliased and relative imports. Review found no defects (inline review, no sub-agents).
+- **Reason:** Course states the rule only; mechanical enforcement is accepted design section 1. Forbidden names (postgres*, psycopg*, clearfolio.db, clearfolio.data) are a guess at the data-layer module name until it exists.
