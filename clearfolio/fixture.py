@@ -10,7 +10,26 @@ import json
 from pathlib import Path
 import re
 
-DEFAULT_FIXTURE = Path(__file__).with_name("fixtures") / "prices-v1.json"
+FIXTURE_DIR = Path(__file__).with_name("fixtures")
+DEFAULT_FIXTURE = FIXTURE_DIR / "prices-v1.json"
+DEFAULT_FIXTURE_NAME = "prices-v1"
+# Immutable packaged fixtures, chosen once at composition (never per proposal).
+SUPPORTED_FIXTURES = {
+    "prices-v1": DEFAULT_FIXTURE,
+    "prices-demo-v2": FIXTURE_DIR / "prices-demo-v2.json",
+}
+
+
+def select_fixture(name):
+    """Load a supported packaged fixture by version name; fail clearly otherwise."""
+    path = SUPPORTED_FIXTURES.get(name) if isinstance(name, str) else None
+    if path is None:
+        raise ValueError(f"Unsupported price fixture {name!r}; supported: "
+                         + ", ".join(sorted(SUPPORTED_FIXTURES)))
+    fixture = load_fixture(path)
+    if fixture.version != name:
+        raise ValueError(f"Price fixture file for {name!r} declares {fixture.version!r}")
+    return fixture
 
 
 def price_to_cents(price):
