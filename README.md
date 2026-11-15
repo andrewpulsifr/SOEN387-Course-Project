@@ -104,6 +104,35 @@ from the API's container database URL). Tests that prove a definition-of-done
 item carry a marker `dod1` to `dod10`, so one item can be run alone, for example
 `python3 -m pytest -m dod8`. Markers are strict: an unregistered marker is an error.
 
+## Check the live contract
+
+With the Compose database running and host dependencies installed, run:
+
+```sh
+python3 tests/run_conformance.py
+```
+
+This Chapter 2 conformance harness starts the production service in a separate
+live process on an ephemeral localhost port, using a disposable database that
+is migrated, seeded and dropped automatically. It talks to the service over
+HTTP only and validates every checked response body against OpenAPI with
+`jsonschema`, reusing the course listing's `schema_for` pattern. The header
+prints the command, revision (including a dirty-tree indicator), and versions;
+each check prints PASS or FAIL. The command exits nonzero for a failed check
+or any declared operation/status pair left untested, including future entries.
+
+The explicit `NAMED_EXEMPTIONS` list in `tests/conformance.py` reports each
+group operation's 500 `INTERNAL_ERROR` and 503 `SERVICE_UNAVAILABLE`, plus
+readiness's 503 `NOT_READY`, as "covered in-process by #3, #6, #7 and #15".
+These failures cannot be induced in a healthy live service; no fault-injection
+route or deployment flag is added. All other pairs, including commit's 422
+for integers outside PostgreSQL's signed 64-bit range, are exercised live.
+
+The same command runs under `python3 -m pytest` with marker `dod5`, together
+with a unit check that new contract entries are reported as untested.
+`CLEARFOLIO_TEST_DATABASE_URL` selects another database host/port as above;
+the harness never loads `.env` or changes the demo database.
+
 ## Reproduce the concurrency cases
 
 With the Compose database running and host dependencies installed, run:
