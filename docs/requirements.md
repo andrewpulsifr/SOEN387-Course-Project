@@ -26,7 +26,7 @@ Each property names its chapter. **Bold** marks what the milestone covers.
 5. Foreign-service integration: async, retry-safe, compensation (ch. 9). **Deferred.**
 6. **Idempotent, evolvable operations**: idempotency keys, documented error model, at least one backward-compatible change during the term (ch. 3).
 7. **Durable persistence**: real database with migrations (ch. 6-7).
-8. Deployable, observable artifact: env config, container, health checks, structured logs with correlation id (ch. 10-11). Partly deferred.
+8. Deployable, observable artifact: env config, container, health checks, structured logs with correlation id (ch. 10-11). **Covered at minimal scope**: health checks (D-0013) and one JSON log line per request with a request id (D-0025); no job ids.
 9. Basic stability measure: rate limit, timeout/retry, circuit breaker or cache (ch. 12). Deferred.
 
 ## 4. Technical requirements (outline section 4)
@@ -108,6 +108,9 @@ Said in the first sentence of the demo. Deferred to Week 12:
 - outbox
 - separately deployed mock price provider
 - custom client (Swagger UI serves as the test front end)
+- stability measure (ch. 12)
+- the backward-compatible optional metric unit field (not due at the milestone)
+- QUEUED, RUNNING and FAILED scenario states, provider failure and retry: in the contract, not demonstrated
 
 Consequences for the contract: `POST .../scenarios` still returns 202 with a status URL, and the scenario is READY on the first poll. Provider failure, retry with backoff and the FAILED state are not demonstrated. The proposal also defers live market data and competing proposals.
 
@@ -120,7 +123,7 @@ For the grill to record, not reopen (`_internal/docs/stage-plan.md` section 3):
 | FastAPI | Flask (needs an ADR) |
 | Compose starts API, database, mock provider, worker | API and database only |
 | Scenario computed by a worker from a mock provider | Computed synchronously from fixture prices in the repo |
-| Migration 2 adds scenarios, outbox jobs, idempotency records | Outbox moves to Week 12; open decision on what migrations 1 and 2 hold |
+| Migration 2 adds scenarios, outbox jobs, idempotency records | Outbox moves to Week 12; decided in D-0017 (see `docs/accepted-design.md` section 4) |
 | `/health/live`, `/health/ready` | In the milestone (D-0013) |
 | Structured logs with request and job ids | Minimal: one JSON line per request with a request id echoed in a response header; no job ids; tokens never logged |
 | Web client | Swagger UI served from the OpenAPI file |
