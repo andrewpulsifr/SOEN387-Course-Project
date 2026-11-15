@@ -1,0 +1,7 @@
+# Test setup: the service dependencies plus the pinned browser-test stack.
+# Tested with these exact versions; `python3 -m pip install pytest-playwright`
+# after this file is then already satisfied at the pinned version.
+-r requirements.txt
+pytest-playwright==0.10.0
+playwright==1.65.2
+greenlet==3.5.6

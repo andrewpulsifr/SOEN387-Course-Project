@@ -92,9 +92,13 @@ membership grants access, so outsiders get 404 even with a valid token.
 
 Open <http://127.0.0.1:8000/docs> (use your `API_PORT` if it differs). The
 page loads the contract from `/openapi.yaml`, which is the file
-`contracts/clearfolio-openapi.yaml` served byte for byte. Swagger UI 4.15.5
-(Apache-2.0, licence in `clearfolio/static/swagger-ui/LICENSE`) is bundled in
-the repo, so the page makes no request to an outside host and works offline.
+`contracts/clearfolio-openapi.yaml` served byte for byte. Swagger UI 5.29.0
+(Apache-2.0, licence in `clearfolio/static/swagger-ui/LICENSE`, bundled
+third-party notices in `swagger-ui-bundle.js.LICENSE.txt`) is bundled in the
+repo, so the page makes no request to an outside host and works offline. The
+contract's server URL is `/`, so **Execute** calls the same origin that served
+the page, whatever `API_PORT` is. The token is kept only in page memory, never
+in browser storage: after a reload, authorize again.
 
 To call a protected operation:
 
@@ -105,10 +109,30 @@ To call a protected operation:
 ## Run the tests
 
 ```sh
-python3 -m pip install -r requirements.txt
+python3 -m pip install -r requirements-test.txt
+python3 -m pip install pytest-playwright
+python3 -m playwright install chromium
 docker compose up -d --wait db
 python3 -m pytest
 ```
+
+`requirements-test.txt` adds the pinned browser-test stack (pytest-playwright
+0.10.0, Playwright 1.65.2, greenlet 3.5.6) to `requirements.txt`, so the
+`pip install pytest-playwright` line is then already satisfied at the tested
+version. `playwright install chromium` downloads the Chromium build that
+Playwright 1.65.2 pins (Chrome for Testing 159.0.8154.6, about 300 MB, online
+once). The service image still installs only `requirements.txt`.
+
+Browser tests carry the strict `browser` marker. Run them alone with
+`python3 -m pytest -m browser --browser chromium`; plain `python3 -m pytest`
+runs them too. They are never skipped: a missing package, a missing Chromium or
+an unusable browser fails the run. Each one drives real Swagger UI controls in
+headless Chromium against the service in a separate local process and a
+disposable database, then checks the response against the contract and the
+database with SQL. `docs/control-inventory.md` lists every control and the
+test that executes it. Keep pytest-playwright's `--tracing`, `--video` and
+`--screenshot` options off: those captures would contain the bearer token, so
+the tests fail if they are turned on.
 
 Copy `.env.example` to `.env` for Compose as above. Tests set their own
 test-only environment values and use disposable databases in the running
