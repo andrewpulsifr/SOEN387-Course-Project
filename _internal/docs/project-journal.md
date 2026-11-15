@@ -924,3 +924,18 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Required review command unavailable
 - **Body:** codex exec review --base 34836a38bd39daabe9bab4716daab3346048ca73 -m gpt-6.1-sol -c model_reasoning_effort=high exited 1: failed to initialize in-process app-server client: Operation not permitted (os error 1). Proceed with the required acceptance-criterion and AGENTS.md self-review alone, per the owner override.
 - **Ticket:** #18
+
+## D-0055 · decision · 2026-11-15 03:16
+
+- **Stage:** 4
+- **Title:** Class alignment #18
+- **Decision:** Matches the Assignment 2 restart pattern: before/after state printed, disposable database, standalone command. Departures: restarts the db container not the app process; ledger read by SQL since the contract has no ledger GET.
+- **Reason:** Ticket #18 specifies the database restart and the six-operation contract exposes no ledger read; review findings on error masking in finally and the test-database override were rejected as edge cases that still exit non-zero.
+
+## X-0016 · ai-correction · 2026-11-15 03:16
+
+- **Ticket:** #18
+- **Produced:** Restart harness test asserting the After restart line for every corruption case
+- **Fault:** The proposal-corruption case fails while reading, before the after-state prints, so the test failed
+- **Fix SHA:** 17cee83
+- **Found by:** human
