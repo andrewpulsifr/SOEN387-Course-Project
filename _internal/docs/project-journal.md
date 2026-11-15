@@ -939,3 +939,19 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Fault:** The proposal-corruption case fails while reading, before the after-state prints, so the test failed
 - **Fix SHA:** 17cee83
 - **Found by:** human
+
+## X-0017 · ai-correction · 2026-11-15 03:20
+
+- **Stage:** 4
+- **Ticket:** #19
+- **Produced:** Swagger UI page config without validatorUrl
+- **Fault:** Swagger UI 4.x requests validator.swagger.io for non-localhost hosts, breaking the no-external-host rule when opened by LAN address
+- **Fix SHA:** 1835c0d
+- **Found by:** review-agent
+
+## D-0056 · decision · 2026-11-15 03:20
+
+- **Stage:** 4
+- **Title:** Class alignment #19
+- **Decision:** Matches the Ch. 2 §2.8 pattern: the contract file is served byte for byte and the Swagger UI page loads it, so the contract drives the client. Departures: Swagger UI 4.15.5 assets are vendored from the swagger-ui-bundle wheel, and persistAuthorization is on for the demo. Review findings on test style, route naming and a missing dodN marker were rejected: no DoD item covers the UI.
+- **Reason:** No course example serves Swagger UI; assets are vendored for an offline demo and bearer auth comes from the contract (stage plan section 3).
