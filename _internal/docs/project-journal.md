@@ -335,3 +335,9 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Stage:** 4
 - **Title:** Driver: rerun after a usage limit ignores interrupted/N
 - **Body:** Open, to fix. After exit 30 the ticket returns to ready-for-agent and the next --next run starts it fresh: the prompt mentions failed/N only in --retry mode, never interrupted/N, so the parked work is redone and the branch lingers. Fix: when interrupted/N exists, add a line to the /implement prompt telling the agent to read that branch first.
+
+## I-0013 · issue · 2026-11-15 00:08
+
+- **Stage:** 4
+- **Title:** Fixed I-0011 and I-0012 in the driver
+- **Body:** Fixed in 7c8f228. run-tickets.sh parks the attempt on interrupted/N (exit 30) when the log shows a usage limit and the run either exited nonzero or made no commit, and adds an interrupted/N note to the /implement prompt when that branch exists. tests/test_run_tickets.py covers pass, both limit cases, plain failure and both prompt cases with stub gh and claude.
