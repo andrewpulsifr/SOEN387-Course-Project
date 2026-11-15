@@ -1,0 +1,94 @@
+"""Real HTTP lost-update evidence, Chapter 7's unsafe control (ticket #13)."""
+
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+import pytest
+
+from clearfolio.app import create_app
+from clearfolio.db.proposals import PostgresProposalRepository
+from race_harness import run_unsafe_control
+from live_server import live_server, request_json
+
+
+def test_production_composition_ignores_unsafe_config_and_environment(monkeypatch):
+    # Only an explicit Python dependency can change persistence, never deployment config.
+    monkeypatch.setenv("CLEARFOLIO_UNSAFE", "1")
+    app = create_app({"UNSAFE": True, "PROPOSAL_REPOSITORY": "unsafe"})
+    assert type(app.extensions["proposal_service"].repository) is PostgresProposalRepository
+    sources = Path(__file__).resolve().parents[1] / "clearfolio"
+    assert all("unsafe_adapter" not in p.read_text() for p in sources.rglob("*.py"))
+
+
+@pytest.mark.dod2
+def test_unsafe_control_over_http_preserves_demo_database(capsys):
+    result = run_unsafe_control()
+    assert [response[0] for response in result["responses"]] == [201, 201]
+    assert result["state"]["cashCents"] == 2000
+    assert result["state"]["holdings"] == [("C", 8)]
+    assert result["state"]["version"] == 1
+    assert len(result["state"]["ledger"]) == 2
+    assert result["state"]["ledgerImpliedCashCents"] == -6000
+    output = capsys.readouterr().out
+    assert output.count("HTTP 201") == 2
+    assert "CAD160.00" in output
+    assert "CAD20.00" in output
+    assert "-CAD60.00" in output
+    assert "Demo seed rows unchanged" in output
+
+
+@pytest.mark.dod2
+def test_missing_barrier_peer_fails_explicitly_without_writes(fresh_db, capfd):
+    from clearfolio.db.seed import seed
+    from race_harness import prepare_case, read_state
+
+    seed(fresh_db)
+    with live_server(fresh_db, unsafe=True, barrier_timeout=0.2) as url:
+        cases = prepare_case(url)
+        started = time.monotonic()
+        status, body = request_json(url, cases[0]["path"], "g2-approver1",
+                                    cases[0]["body"], key="lonely")
+        assert status == 500
+        assert body["code"] == "INTERNAL_ERROR"
+        assert time.monotonic() - started < 5
+    assert "Unsafe commit barrier timed out" in capfd.readouterr().err
+    state = read_state(fresh_db)
+    assert state["cashCents"] == 10000
+    assert state["holdings"] == []
+    assert state["version"] == 0
+    assert state["ledger"] == []
+
+
+def test_live_launcher_also_uses_production_adapter(fresh_db):
+    from clearfolio.db.seed import seed
+    from race_harness import prepare_case
+
+    seed(fresh_db)
+    with live_server(fresh_db) as url:
+        case = prepare_case(url)[0]
+        status, body = request_json(url, case["path"], "g2-approver1", case["body"], key="safe")
+        assert status == 201
+        assert body["cashCad"] == "20.00"
+
+
+@pytest.mark.dod2
+def test_documented_race_command():
+    result = subprocess.run([sys.executable, "tests/run_races.py"], text=True,
+                            capture_output=True, timeout=40)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "Unsafe control reproduced" in result.stdout
+    assert "Demo seed rows unchanged" in result.stdout
+
+
+def test_race_command_exits_nonzero_when_an_expectation_fails(monkeypatch, capsys):
+    import race_harness
+    from run_races import main
+
+    def failed_control():
+        raise AssertionError("Lost update was not reproduced")
+
+    monkeypatch.setattr(race_harness, "run_unsafe_control", failed_control)
+    assert main() == 1
+    assert "Race harness FAILED: Lost update was not reproduced" in capsys.readouterr().err

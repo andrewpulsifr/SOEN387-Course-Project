@@ -12,6 +12,7 @@ The template clone is a test-speed choice, not a course pattern.
 
 import os
 import uuid
+from contextlib import contextmanager
 from urllib.parse import urlsplit, urlunsplit
 
 import psycopg
@@ -66,6 +67,16 @@ def _create_disposable_db(template=None):
 def _drop_disposable_db(name):
     with _admin_connect() as conn:
         _drop(conn, name)
+
+
+@contextmanager
+def disposable_database(template=None):
+    """Share the disposable-database lifecycle with standalone live harnesses."""
+    name, url = _create_disposable_db(template)
+    try:
+        yield url
+    finally:
+        _drop_disposable_db(name)
 
 
 # Fixture values are database URLs. The template has a per-session name, so two

@@ -17,7 +17,8 @@ from clearfolio.services.proposals import ProposalService
 DEFAULT_MAX_CONTENT_LENGTH = 64 * 1024  # bytes; larger bodies get 400
 
 
-def create_app(config=None):
+def create_app(config=None, *, proposal_repository_factory=PostgresProposalRepository):
+    """Wire persistence explicitly; deployment config never selects test adapters."""
     app = Flask(__name__)
     app.config.update(
         DEBUG=os.environ.get("CLEARFOLIO_DEBUG") == "1",
@@ -28,7 +29,7 @@ def create_app(config=None):
     app.config.update(config or {})
     app.extensions["token_auth"] = TokenAuth.from_environment()
     app.extensions["proposal_service"] = ProposalService(
-        PostgresProposalRepository(app.config["DATABASE_URL"]), load_fixture(),
+        proposal_repository_factory(app.config["DATABASE_URL"]), load_fixture(),
     )
 
     request_log.register(app)

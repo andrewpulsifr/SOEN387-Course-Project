@@ -724,3 +724,31 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Class alignment #12
 - **Decision:** Matches EncoreService.reserve orchestration and Assignment 2 unit_of_work: current membership and approver authorization in the service, pure domain feasibility, and ledger, cash, holdings, proposal state and version written atomically. Explicit READ COMMITTED is set before command queries. Full-diff self-review against every ticket acceptance criterion and AGENTS.md confirms the BUY 8 C result, unchanged draft terms/version, complete ledger row, 401/403/404 precedence, key/schema validation, all seven ordered 409 outcomes, older READY scenario acceptance, refresh and reapproval, committed-proposal analysis rejection, and rollback after all writes. The prescribed gpt-6.1-sol high-effort independent review completed with no actionable defects; self-review also found none.
 - **Reason:** ADR-0004 deliberately uses current database roles; accepted design section 2 supplies check order; ADR-0006 permits refreshed analysis and any qualifying READY scenario. Key storage, row locks and race safety remain deferred to #14 and #15 as required. No schema, dependency, acceptance criterion, blocking edge or unrelated label changed. The host python3 -m pytest run passed all 384 tests, including 55 new commit cases, using this clone database on port 55432; review sandbox test limitations are logged separately. Per the overnight override, docker compose down -v removed this clone container, volume and network, and git clean removed .env before commits. The pre-existing project container was left untouched.
+
+## I-0040 · issue · 2026-11-15 01:40
+
+- **Stage:** 4
+- **Title:** Compose requires local environment
+- **Body:** docker compose ps failed during interpolation because .env was absent. Created it from .env.example as authorized for this run; it will be removed after Docker cleanup.
+- **Ticket:** #13
+
+## I-0041 · issue · 2026-11-15 01:40
+
+- **Stage:** 4
+- **Title:** Compose PostgreSQL port conflict
+- **Body:** docker compose up -d --wait db failed because 127.0.0.1:5432 is already allocated. Use an isolated Compose database on another host port and pass CLEARFOLIO_TEST_DATABASE_URL inside test-launch scripts; do not stop or modify the existing instance.
+- **Ticket:** #13
+
+## I-0042 · issue · 2026-11-15 01:42
+
+- **Stage:** 4
+- **Title:** Compose build metadata permission
+- **Body:** docker compose up -d --build --wait could not write Docker buildx activity metadata outside the workspace. The database-only container is healthy on port 55432. Validate the test-only host HTTP service there and initialize this clone demo database separately through the existing migration and seed functions.
+- **Ticket:** #13
+
+## I-0043 · issue · 2026-11-15 01:44
+
+- **Stage:** 4
+- **Title:** Review command unavailable
+- **Body:** The required codex exec review --base 73418985e787d0cbc1e02606a6227201733c2d06 -m gpt-6.1-sol -c model_reasoning_effort=high exited 1: failed to initialize in-process app-server client: Operation not permitted (os error 1). Per the owner override, perform the acceptance-criterion and AGENTS.md self-review alone.
+- **Ticket:** #13

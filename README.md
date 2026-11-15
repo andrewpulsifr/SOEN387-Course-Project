@@ -103,3 +103,34 @@ Compose PostgreSQL instance. For a different database host port, set
 from the API's container database URL). Tests that prove a definition-of-done
 item carry a marker `dod1` to `dod10`, so one item can be run alone, for example
 `python3 -m pytest -m dod8`. Markers are strict: an unregistered marker is an error.
+
+## Reproduce the unsafe oversell
+
+With the Compose database running and host dependencies installed, run:
+
+```sh
+python3 tests/run_races.py
+```
+
+This Chapter 7 lost-update control starts the real Flask routes in a separate,
+threaded HTTP server on an ephemeral localhost port. It creates and later drops
+a disposable `clearfolio_test_*` database in the Compose PostgreSQL instance.
+The demo database is read only to compare its rows before and after the run;
+its data is never reset. `CLEARFOLIO_TEST_DATABASE_URL` selects a different
+host/port in the same way as pytest. No `.env` values are loaded by the harness.
+
+Two approvers concurrently commit separate BUY 8 C proposals with READY
+scenarios at version 0, against CAD100 and no shares. A test-only persistence
+adapter waits at a bounded barrier after all reads and checks, before writes,
+then saves stale absolute values without the lock/version protocol. It is
+injected directly through the app factory; production configuration cannot
+select it. Database constraints remain enabled.
+
+The command prints both responses, holdings, version, ledger rows and cash
+reconciliation. It succeeds only for two 201s, two CAD80 ledger trades,
+displayed CAD20, eight C at version 1, and ledger-implied cash of -CAD60.
+A missing barrier peer raises an explicit timeout error and fails the run.
+The same checks also run under `python3 -m pytest` (`dod2`), including the
+single-request timeout and unchanged demo rows. The live launcher also
+supports the production adapter for later evidence cases. See
+`docs/concurrency-evidence.md` for the course basis and accepted outcomes.

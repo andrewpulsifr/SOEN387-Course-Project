@@ -1,6 +1,6 @@
 # Accepted concurrency evidence
 
-These are the race cases accepted in grill Q12 and required by `_internal/docs/stage-plan.md` section 4. They specify the future harness; they are not a record of executed service tests.
+These are the race cases accepted in grill Q12 and required by `_internal/docs/stage-plan.md` section 4. The unsafe control is executable with `python3 tests/run_races.py` and under pytest (`tests/test_races.py`, `dod2`). The protected cases remain specifications for later tickets.
 
 ## Course basis and adaptation
 
