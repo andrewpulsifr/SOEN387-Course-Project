@@ -831,3 +831,17 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Class alignment #15
 - **Decision:** Matches the inspected Chapter 7 pessimistic transaction: the PostgreSQL portfolio FOR UPDATE lock precedes reloading proposal state and checking expectedVersion, and stays held through ledger, portfolio, proposal and idempotency writes. The Assignment 2 whole-command retry pattern is applied with a fresh session, authorization, key claim and reads on each attempt. The full-diff self-review against every acceptance criterion and AGENTS.md found no actionable defects. The requested independent review command could not initialize its app-server client; the owner-authorized self-review fallback was used and the failure recorded as I-0050.
 - **Reason:** ADR-0003 combines lock serialization with rejection of obsolete approval; D-0026 narrows retry to SQLSTATE 40P01 and three total attempts, while D-0030 returns 503 with the key unbound after exhaustion. All three protected HTTP cases use the production adapter and fresh disposable CAD100/v0 state, validate the exact response multiset and stored key outcomes, proposal state, CAD20/eight C/v1 and one fully reconciled ledger trade. The same-key case sends identical raw bytes and compares both bodies and transaction IDs. The harness prints every response and final state, fails nonzero on unsafe or protected expectation failures, and preserves demo rows. Real lock-wait tests prove decisions are reloaded under the lock. Injected aborts prove retry after one or two deadlocks, exhaustion after three, atomic rollback and subsequent same-key success; 40001, connection and constraint errors are not retried. The unsafe control remains valid. The full host python3 -m pytest run passed all 422 tests using this clone isolated PostgreSQL port 55432. No schema, dependency, contract, acceptance criterion, blocking edge or unrelated label changed; routes still import no data layer and the unsafe adapter remains test-only.
+
+## I-0051 · issue · 2026-11-15 02:05
+
+- **Stage:** 4
+- **Title:** Compose PostgreSQL port already allocated
+- **Body:** docker compose up -d --wait db failed: Bind for 127.0.0.1:5432 failed: port is already allocated. Inspecting the existing listener before selecting an isolated test database port; no other checkout will be changed.
+- **Ticket:** #16
+
+## D-0052 · decision · 2026-11-15 02:08
+
+- **Stage:** 4
+- **Title:** Commit 422 conformance #16
+- **Decision:** Keep the published commit 422 INVALID_TRADE response reachable: reject schema-valid scenarioId and expectedVersion values beyond PostgreSQL BIGINT before binding an idempotency key. The HTTP harness found this declared pair had no producing service path; both fields now have regression coverage and the contract description states the boundary.
+- **Reason:** Small contract mismatch fix required by #16. Applies accepted-design section 2 commit request-validation precedence (400/422) and the existing draft quantity storage-range rule; no operation, status, acceptance criterion or blocking edge is changed.
