@@ -18,7 +18,7 @@ A proposed BUY or SELL specifying a security and quantity. Its trade terms and o
 _Avoid_: Order, reservation
 
 **Scenario**:
-A proposal-linked analysis of the current and proposed holdings against a particular portfolio version and valuation date. A READY scenario preserves its inputs and results; a proposal may have several scenarios.
+A proposal-linked analysis of current and proposed holdings at a recorded portfolio version and valuation date; its current view describes that snapshot rather than the latest live portfolio. A READY scenario preserves its inputs and results; a proposal may have several scenarios.
 _Avoid_: Forecast
 
 **Proposal commit**:
