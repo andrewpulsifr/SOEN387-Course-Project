@@ -896,3 +896,31 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Class alignment #17
 - **Decision:** Matches Chapter 3 section 3.6: hostile and malformed requests use stable catalog codes and generic JSON envelopes. Chapter 8 section 8.4 supplies the untrusted-input verification principle; the cited notes pages were opened before coding. The full diff was self-reviewed against every acceptance criterion and AGENTS.md after the implementation commit. No review findings required a correction commit; the independent review command was unavailable (I-0055), so the authorized self-review fallback was used.
 - **Reason:** No course hostile-input test example applies. Per D-0029, malformed bodies and oversized or wrong-content-type bodies return 400 INVALID_REQUEST, while invalid path IDs and unsupported methods return 404 NOT_FOUND. The new group-operation tests validate the contract, exact sanitized messages, SQL-like and Unicode data, long strings, negative and huge malformed numbers, null bodies and unchanged application rows after rejected writes. Existing schema-valid trade overflow remains the contract-defined 422. Test-first reproduction showed deeply nested JSON returned 500 on all three POST operations; the HTTP parsing helper now translates only decoder RecursionError to INVALID_REQUEST. Compose already disables debug; its dod8 test now requires the explicit value. All 515 tests passed via python3 -m pytest against this clone isolated PostgreSQL on port 55432; no dependencies, acceptance criteria, blocking edges or unrelated labels changed.
+
+## I-0056 · issue · 2026-11-15 02:19
+
+- **Stage:** 4
+- **Title:** Compose requires local environment
+- **Body:** Initial docker compose ps failed because .env was absent and required API settings could not be interpolated. Create .env from .env.example for validation and remove it before committing.
+- **Ticket:** #18
+
+## I-0057 · issue · 2026-11-15 02:20
+
+- **Stage:** 4
+- **Title:** Docker buildx activity directory is sandbox restricted
+- **Body:** docker compose up -d --build --wait failed: failed to update builder last activity time under the host Docker buildx directory (operation not permitted). Use a temporary BUILDX_CONFIG directory for the build.
+- **Ticket:** #18
+
+## I-0058 · issue · 2026-11-15 02:20
+
+- **Stage:** 4
+- **Title:** Default PostgreSQL port occupied
+- **Body:** docker compose up -d --wait db failed: Bind for 127.0.0.1:5432 failed: port is already allocated. Preserve unrelated containers and use separate local Compose ports plus CLEARFOLIO_TEST_DATABASE_URL for validation.
+- **Ticket:** #18
+
+## I-0059 · issue · 2026-11-15 02:22
+
+- **Stage:** 4
+- **Title:** Required review command unavailable
+- **Body:** codex exec review --base 34836a38bd39daabe9bab4716daab3346048ca73 -m gpt-6.1-sol -c model_reasoning_effort=high exited 1: failed to initialize in-process app-server client: Operation not permitted (os error 1). Proceed with the required acceptance-criterion and AGENTS.md self-review alone, per the owner override.
+- **Ticket:** #18

@@ -169,3 +169,29 @@ prints every response and final state, and fails if any expectation fails.
 These checks also run under `python3 -m pytest` (protected `dod1`, unsafe `dod2`),
 including the single-request timeout and unchanged demo rows. See
 `docs/concurrency-evidence.md` for the course basis and accepted outcomes.
+
+## Check restart durability
+
+With the full Compose stack running and host dependencies installed, run:
+
+```sh
+python3 scripts/run_restart.py
+```
+
+This standalone DoD 7 command (the restart check for #20) drafts a BUY 8 C
+proposal, requests a READY scenario and commits it through the live HTTP
+launcher on a disposable database. It stops that server, restarts only the
+Compose `db` container, waits for database health and starts a new server on
+the same database. It prints and compares before/after portfolio cash,
+holdings and version, the committed proposal, the stored commit response
+read through idempotent replay, and the complete ledger row (read with SQL
+because the contract has no ledger GET). A mismatch exits nonzero.
+
+The database is dropped even on a failed comparison. The demo database is
+read only to verify unchanged rows; the Compose API is never restarted.
+The command verifies its `/health/ready` returns 200 and leaves Compose up
+and healthy. `CLEARFOLIO_TEST_DATABASE_URL` selects the database host/port
+as above. Default `python3 -m pytest` exercises harness failure handling
+without restarting containers; the actual restart runs only with the command
+above, separately from pytest. The course basis is Chapter 6 durability,
+Chapter 7 transactions and Assignment 2's `tests/run_restart.py`.

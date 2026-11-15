@@ -1,0 +1,82 @@
+"""Exercise restart evidence and failure cleanup without restarting Compose in pytest."""
+
+from contextlib import contextmanager
+from pathlib import Path
+
+import psycopg
+import pytest
+
+from scripts import run_restart
+
+
+@pytest.mark.dod7
+@pytest.mark.parametrize("corrupt", [False, True])
+def test_restart_evidence_and_mismatch_cleanup(monkeypatch, capsys, corrupt):
+    events = []
+    databases = []
+    original_database = run_restart.disposable_database
+    original_server = run_restart.live_server
+
+    @contextmanager
+    def database():
+        try:
+            with original_database() as conninfo:
+                databases.append(conninfo)
+                yield conninfo
+        finally:
+            events.append("dropped")
+
+    @contextmanager
+    def server(conninfo):
+        events.append("start")
+        try:
+            with original_server(conninfo) as url:
+                yield url
+        finally:
+            events.append("stop")
+
+    def restart():
+        assert events == ["start", "stop"]
+        events.append("restart")
+        if corrupt:
+            with psycopg.connect(databases[0]) as conn:
+                conn.execute("UPDATE ledger_transactions SET price_cents = 999, amount_cents = 7992")
+
+    monkeypatch.setattr(run_restart, "disposable_database", database)
+    monkeypatch.setattr(run_restart, "live_server", server)
+    monkeypatch.setattr(run_restart, "restart_database", restart)
+    monkeypatch.setattr(run_restart, "wait_compose_ready", lambda: events.append("ready"))
+    before = run_restart.demo_snapshot()
+    assert run_restart.main() == (1 if corrupt else 0)
+    assert run_restart.demo_snapshot() == before
+    # Cleanup also runs when the before/after comparison fails.
+    with pytest.raises(psycopg.OperationalError, match="does not exist"):
+        psycopg.connect(databases[0])
+    output = capsys.readouterr()
+    assert "Before restart:" in output.out
+    assert "After restart:" in output.out
+    assert events == ["start", "stop", "restart", "start", "stop", "dropped", "ready"]
+    assert ("state changed" in output.err) == corrupt
+
+
+def test_restart_command_only_restarts_database_and_waits_for_health(monkeypatch):
+    commands = []
+
+    def run(command, **kwargs):
+        assert kwargs["check"] is True
+        assert kwargs["timeout"] <= 90
+        commands.append(command)
+
+    monkeypatch.setattr(run_restart.subprocess, "run", run)
+    run_restart.restart_database()
+    assert commands == [
+        ["docker", "compose", "restart", "db"],
+        ["docker", "compose", "up", "-d", "--wait", "--wait-timeout", "60",
+         "--no-recreate", "db"],
+    ]
+
+
+def test_restart_is_standalone_and_documented():
+    repo = Path(__file__).resolve().parents[1]
+    assert "python3 scripts/run_restart.py" in (repo / "README.md").read_text()
+    assert not (repo / "scripts/run_restart.py").name.startswith("test_")
