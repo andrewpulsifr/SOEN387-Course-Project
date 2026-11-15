@@ -999,3 +999,21 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Post-hoc review of #4
 - **Decision:** Reviewed tests/test_layering.py against #4's criteria: one fix (real clearfolio.db planted cases, mutation-checked). Rejected: importlib.import_module and attribute access via a parent import are not detected; out of scope for an import-statement check and no route does either.
 - **Reason:** #4 closed without its code review running.
+
+## I-0061 · issue · 2026-11-15 10:58
+
+- **Title:** Frontend discovery GitHub access required sandbox escalation
+- **Body:** During the grill-with-docs frontend discovery, gh issue list could not connect to api.github.com in the default sandbox. Retried the read-only command with sandbox escalation successfully and read spec #1; GitHub access is available for later spec and ticket work.
+
+## D-0060 · decision · 2026-11-15 10:59
+
+- **Stage:** 6
+- **Title:** Code walkthrough written
+- **Decision:** Added docs/code-walkthrough.md: a commit and a 401/403/404 traced through every layer with file and line references, what the row lock, version check and idempotency record each prevent, three drills (groupName on the portfolio read, approver-only scenario requests, REPEATABLE READ commits) and 30 owner questions. Each drill was run on a scratch copy and its observed failing tests are listed; the authorization drill touches the contract and several shared test helpers.
+- **Reason:** Stage plan section 5, stage 6. All 138 path:line references were checked against the code.
+
+## I-0062 · issue · 2026-11-15 10:59
+
+- **Stage:** 6
+- **Title:** Isolation drill: REPEATABLE READ aborts instead of returning 409
+- **Body:** Changing the commit transaction to REPEATABLE READ fails 14 tests: the lock waiter gets 40001 (reported as 503) instead of STALE_PORTFOLIO or PROPOSAL_ALREADY_COMMITTED, and the unsafe control no longer oversells. Recorded as walkthrough drill 3; no code change, READ COMMITTED stays per ADR-0003.
