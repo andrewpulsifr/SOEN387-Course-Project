@@ -88,6 +88,20 @@ identities. The app refuses a missing secret or one shorter than 32 UTF-8
 bytes. Issuer and audience must also be configured. Current database
 membership grants access, so outsiders get 404 even with a valid token.
 
+## Swagger UI
+
+Open <http://127.0.0.1:8000/docs> (use your `API_PORT` if it differs). The
+page loads the contract from `/openapi.yaml`, which is the file
+`contracts/clearfolio-openapi.yaml` served byte for byte. Swagger UI 4.15.5
+(Apache-2.0, licence in `clearfolio/static/swagger-ui/LICENSE`) is bundled in
+the repo, so the page makes no request to an outside host and works offline.
+
+To call a protected operation:
+
+1. Mint a token as shown above, for example `docker compose exec -T api python3 -m clearfolio.auth g1-member`.
+2. Click **Authorize**, paste the token into the `bearerAuth` value box (without the `Bearer ` prefix) and click **Authorize**, then **Close**.
+3. Use **Try it out** on an operation, such as `GET /groups/{g}/portfolio` with `g` = 1.
+
 ## Run the tests
 
 ```sh
