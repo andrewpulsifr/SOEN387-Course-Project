@@ -4,14 +4,16 @@
 
 > **Key idea:** a member proposes a trade; a scenario describes its effect at one portfolio version; an approver commits it. The service checks permission and freshness, then stores the trade and its replay result in one transaction.
 
-**Code snapshot:** `40bad73`, reviewed 15 November 2026. Source links name functions as well as lines so you can find them after an edit. Browser source panels contain a build-time snapshot; rebuild after changing code.
+**Code snapshot:** `c4f333e`, reviewed 16 November 2026. Source links name functions as well as lines so you can find them after an edit. Browser source panels contain a build-time snapshot; rebuild after changing code.
+
+Since the first edition (`40bad73`) three things were added. Each READY scenario stores a dated history. A plain HTML/JS workspace in `frontend/` calls the same six operations. `scripts/demo.py` launches an isolated demo stack that uses the prices-demo-v2 fixture. The commit path traced below is unchanged.
 
 | What you need now | Read | Rough planning time |
 | --- | --- | --- |
-| Understand the shape | The example below, then section 4 | 5–10 minutes |
-| Follow the decisions | Sections 1–3 with the code open | 20–35 minutes |
-| Make one change | One drill in section 5 | 20–45 minutes |
-| Test your understanding | Five questions from section 6 | 5–15 minutes |
+| Understand the shape | The example below, then section 4 | 5 to 10 minutes |
+| Follow the decisions | Sections 1 to 3 with the code open | 20 to 35 minutes |
+| Make one change | One drill in section 5 | 20 to 45 minutes |
+| Test your understanding | Five questions from section 6 | 5 to 15 minutes |
 
 These are estimates, not targets. Stop after any checkpoint. On return, use the section heading and its **Next** cue.
 
@@ -45,14 +47,14 @@ Content-Type: application/json
 
 `authenticated` verifies the token and puts its subject in `g.subject`. A subject answers **who**; it does not grant a group role. No database query has happened at this point.
 
-**Open:** [`authenticated`](../../clearfolio/routes/auth.py#L11) → [`TokenAuth.verify`](../../clearfolio/auth.py#L49).
+**Open:** [`authenticated`](../../clearfolio/routes/auth.py#L11) → [`TokenAuth.verify`](../../clearfolio/auth.py#L51).
 
 <details>
 <summary>Inspect token verification and request setup</summary>
 
 The header must split into a bearer scheme and one token; the scheme comparison is case-insensitive. PyJWT verifies the signature, issuer, audience, and expiration with the accepted algorithm pinned to HS256. `sub`, `iss`, `aud`, `iat`, and `exp` are required. `InvalidToken` becomes 401.
 
-Before routing, [`request_log.register`](../../clearfolio/routes/request_log.py#L43) records a start time and accepts a caller's `X-Request-ID` only if it matches `[A-Za-z0-9-]{1,64}`; otherwise it creates a UUID. Flask's integer path converters reject nonnumeric IDs before the view runs.
+Before routing, [`request_log.register`](../../clearfolio/routes/request_log.py#L40) records a start time and accepts a caller's `X-Request-ID` only if it matches `[A-Za-z0-9-]{1,64}`; otherwise it creates a UUID. Flask's integer path converters reject nonnumeric IDs before the view runs.
 
 </details>
 
@@ -75,7 +77,7 @@ Keep the raw body bytes in view: the service hashes those bytes. Two JSON bodies
 
 `commit` tries the whole transaction at most three times, retrying only deadlocks. `_commit_once` opens a READ COMMITTED session and rechecks the caller's role inside that transaction.
 
-**Open:** [`ProposalService.commit`](../../clearfolio/services/proposals.py#L106), [`_commit_once`](../../clearfolio/services/proposals.py#L117), and [`PostgresProposalRepository.session`](../../clearfolio/db/proposals.py#L18).
+**Open:** [`ProposalService.commit`](../../clearfolio/services/proposals.py#L110), [`_commit_once`](../../clearfolio/services/proposals.py#L121), and [`PostgresProposalRepository.session`](../../clearfolio/db/proposals.py#L19).
 
 The transaction boundary is the service's `with self.repository.session()` block. A clean exit commits; an exception rolls back. The data layer supplies that transaction mechanism, while the service decides which operations belong together.
 
@@ -83,7 +85,7 @@ The transaction boundary is the service's `with self.repository.session()` block
 
 Before taking the portfolio lock, the service checks integer ranges, hashes the raw body, and claims `(group, key)`. If that key already identifies this same method, path, and hash, it returns the stored outcome.
 
-**Open:** [`_commit_once`](../../clearfolio/services/proposals.py#L125) and [`claim_key`](../../clearfolio/db/proposals.py#L68).
+**Open:** [`_commit_once`](../../clearfolio/services/proposals.py#L121) and [`claim_key`](../../clearfolio/db/proposals.py#L68).
 
 **Remember:** permission is checked again even for a replay. Another current approver in the same group may replay; a revoked approver may not.
 
@@ -115,7 +117,7 @@ The service locks the group's portfolio row, reloads the proposal, and checks th
 | 5 | Scenario was analyzed at this portfolio version | `STALE_SCENARIO` |
 | 6 | Cash or shares can fund the trade | `INSUFFICIENT_CASH` or `INSUFFICIENT_SHARES` |
 
-All named conflicts in this table return 409. **Open:** [`_commit_trade`](../../clearfolio/services/proposals.py#L152) and [`lock_portfolio`](../../clearfolio/db/proposals.py#L61).
+All named conflicts in this table return 409. **Open:** [`_commit_trade`](../../clearfolio/services/proposals.py#L156) and [`lock_portfolio`](../../clearfolio/db/proposals.py#L61).
 
 The pure [`apply_trade`](../../clearfolio/domain.py#L51) function computes new cash and holdings without mutating its input. Money uses integer cents and final fixture-date prices; formatting into decimal strings happens at the service boundary.
 
@@ -130,7 +132,7 @@ The transaction writes the ledger row, cash, holdings, new portfolio version, CO
 
 The [first migration](../../clearfolio/db/migrations/001_core.sql) forbids negative cash and shares, constrains ledger amount to quantity times price, and permits one ledger transaction per proposal. The [second migration](../../clearfolio/db/migrations/002_scenarios_idempotency.sql) makes a key unique per group and requires its stored status and body to be both set or both empty.
 
-The route returns the service's dict as JSON with 201. A `TradeConflict` is translated to its body and 409 by [`routes.errors.register`](../../clearfolio/routes/errors.py#L63). The response hook adds `X-Request-ID` and logs method, path, status, and duration. It excludes headers, bodies, and tokens. See [`request_log.py`](../../clearfolio/routes/request_log.py#L48).
+The route returns the service's dict as JSON with 201. A `TradeConflict` is translated to its body and 409 by [`routes.errors.register`](../../clearfolio/routes/errors.py#L58). The response hook adds `X-Request-ID` and logs method, path, status, and duration. It excludes headers, bodies, and tokens. See [`request_log.py`](../../clearfolio/routes/request_log.py#L48).
 
 </details>
 
@@ -159,11 +161,11 @@ No. After current authorization succeeds, the existing key returns the original 
 
 ### Trace one example of each
 
-**401:** `GET /groups/1/portfolio` with a forged token reaches [`TokenAuth.verify`](../../clearfolio/auth.py#L49). PyJWT rejects the signature; [`authenticated`](../../clearfolio/routes/auth.py#L19) returns 401. The view and database never run. [`test_portfolio.py`](../../tests/test_portfolio.py#L78) proves this even with an invalid database URL.
+**401:** `GET /groups/1/portfolio` with a forged token reaches [`TokenAuth.verify`](../../clearfolio/auth.py#L51). PyJWT rejects the signature; [`authenticated`](../../clearfolio/routes/auth.py#L11) returns 401. The view and database never run. [`test_portfolio.py`](../../tests/test_portfolio.py#L78) proves this even with an invalid database URL.
 
 **404:** the same GET as `g2-member` passes authentication. [`read_portfolio`](../../clearfolio/services/portfolio.py#L10) opens a read-only REPEATABLE READ snapshot and reads group 1 membership. There is no matching membership, so it raises `NotFound`. Outsiders, unknown subjects, missing groups, and cross-group resources share this response to avoid revealing group existence.
 
-**403:** a commit as `g1-member` passes authentication and membership. [`_authorize`](../../clearfolio/services/proposals.py#L187) sees a member rather than an approver and raises `Forbidden`. No body parsing or key claim has happened; an approver can later use that key.
+**403:** a commit as `g1-member` passes authentication and membership. [`_authorize`](../../clearfolio/services/proposals.py#L191) sees a member rather than an approver and raises `Forbidden`. No body parsing or key claim has happened; an approver can later use that key.
 
 <details>
 <summary>Inspect the common error envelope and other statuses</summary>
@@ -174,7 +176,7 @@ No. After current authorization succeeds, the existing key returns the original 
 - A schema-valid trade reference outside the stored numeric range: 422 `INVALID_TRADE`.
 - Unsupported method 405 becomes contract 404; 413 and 415 become 400.
 - An unexpected exception is logged server-side and becomes 500 `INTERNAL_ERROR`.
-- Debug defaults off and `PROPAGATE_EXCEPTIONS` is false in [`create_app`](../../clearfolio/app.py#L24); the error envelope is retained even with debug enabled.
+- Debug defaults off and `PROPAGATE_EXCEPTIONS` is false in [`create_app`](../../clearfolio/app.py#L23); the error envelope is retained even with debug enabled.
 
 See [`FRAMEWORK_STATUS`](../../clearfolio/routes/errors.py#L34), [ADR 0004](../../docs/adr/0004-token-identity-and-database-authorization.md), and [`test_auth.py`](../../tests/test_auth.py#L48).
 
@@ -217,7 +219,7 @@ No lock stays open while a person reviews a scenario. If another trade changes t
 
 The reader must request a new scenario, review it, and commit with a new key. Version checks alone would not serialize this code: two unlocked transactions could both read version 0 and pass the check.
 
-**Open:** [`_commit_trade`](../../clearfolio/services/proposals.py#L160), [ADR 0003](../../docs/adr/0003-portfolio-lock-and-version.md), and [ADR 0006](../../docs/adr/0006-refresh-analysis-and-approval.md).
+**Open:** [`_commit_trade`](../../clearfolio/services/proposals.py#L156), [ADR 0003](../../docs/adr/0003-portfolio-lock-and-version.md), and [ADR 0006](../../docs/adr/0006-refresh-analysis-and-approval.md).
 
 ### The key protects the retry
 
@@ -251,7 +253,7 @@ Every protected case ends with CAD20, eight C, version 1, and one ledger trade. 
 
 SQLSTATE 40P01 is translated to `TransactionDeadlocked`; the service retries the entire unit of work, at most three total attempts. After the third failure the client gets 503 and the new key remains unbound.
 
-The current implementation does not retry serialization failures (40001). Changing commit isolation to REPEATABLE READ can cause a waiting writer or same-key insert to abort with 40001, surfaced as 503 by this adapter. Read-only REPEATABLE READ snapshots still belong in portfolio reads and scenario input capture. See drill 3, [`session`](../../clearfolio/db/proposals.py#L18), and [concurrency tests](../../tests/test_commit_concurrency.py#L98).
+The current implementation does not retry serialization failures (40001). Changing commit isolation to REPEATABLE READ can cause a waiting writer or same-key insert to abort with 40001, surfaced as 503 by this adapter. Read-only REPEATABLE READ snapshots still belong in portfolio reads and scenario input capture. See drill 3, [`session`](../../clearfolio/db/proposals.py#L19), and [concurrency tests](../../tests/test_commit_concurrency.py#L98).
 
 </details>
 
@@ -275,10 +277,11 @@ After the lock wait, it sees version 1. The version comparison runs before trade
 | Responsibility | Open | What belongs here |
 | --- | --- | --- |
 | Startup | [`build_app`](../../clearfolio/wsgi.py#L17), [Dockerfile](../../Dockerfile#L18) | Migrate, seed, then create the app |
-| Wiring | [`create_app`](../../clearfolio/app.py#L20) | Environment config, auth, service/repository wiring, error/log hooks, five blueprints |
+| Wiring | [`create_app`](../../clearfolio/app.py#L23) | Environment config, price fixture selection, auth, service/repository wiring, demo credentials in demo mode, error/log hooks, six blueprints |
 | HTTP | [commit route](../../clearfolio/routes/proposals.py#L27) | Authentication, parsing, validation, service call, JSON/status |
-| Use cases | [`ProposalService`](../../clearfolio/services/proposals.py#L13), [portfolio service](../../clearfolio/services/portfolio.py) | Group authorization, transaction scope, retries |
-| Pure rules | [domain](../../clearfolio/domain.py), [risk](../../clearfolio/risk.py), [fixture](../../clearfolio/fixture.py) | Feasibility, integer cents, risk calculations; no Flask or SQL |
+| Client | [`frontend/`](../../frontend/index.html), [workspace route](../../clearfolio/routes/workspace.py) | Static page and script that call the six operations; never SQL, signing or permission rules ([boundary test](../../tests/test_frontend_boundary.py)) |
+| Use cases | [`ProposalService`](../../clearfolio/services/proposals.py#L13), [portfolio service](../../clearfolio/services/portfolio.py), [demo credentials](../../clearfolio/services/demo.py) | Group authorization, transaction scope, retries; in demo mode, one-hour tokens for the seeded subjects |
+| Pure rules | [domain](../../clearfolio/domain.py), [risk](../../clearfolio/risk.py), [fixture](../../clearfolio/fixture.py) | Feasibility, integer cents, risk calculations and the history series (growth index, 20-return rolling volatility); no Flask or SQL |
 | Storage | [proposal repository](../../clearfolio/db/proposals.py), [migrations](../../clearfolio/db/migrations/001_core.sql) | SQL, constraints, connections; only this layer imports psycopg |
 | Published behavior | [OpenAPI](../../contracts/clearfolio-openapi.yaml), [contract tests](../../tests/contract.py) | Operation schemas, statuses, shared error model |
 
@@ -287,12 +290,12 @@ The app factory receives a repository factory. Production supplies `PostgresProp
 <details>
 <summary>Inspect startup, risk, and health entry points</summary>
 
-- [`create_app`](../../clearfolio/app.py#L20) builds HTTP wiring without migrations or seeding. [`build_app`](../../clearfolio/wsgi.py#L17) performs startup database work first.
-- [`migrate`](../../clearfolio/db/migrate.py#L29) applies recorded migrations under an advisory lock. [`seed`](../../clearfolio/db/seed.py#L68) preserves existing data and refuses partial initialization.
-- [`calculate_risk`](../../clearfolio/risk.py#L40) uses 60 daily returns, a sample-variance denominator of 59, and fixed weights. The independent [risk oracle](../../docs/risk-fixture-oracle.md) explains the numbers.
-- [`health.py`](../../clearfolio/routes/health.py#L15) separates process liveness from readiness; [database readiness](../../clearfolio/db/health.py#L6) checks reachability and migration state.
+- [`create_app`](../../clearfolio/app.py#L23) builds HTTP wiring without migrations or seeding. [`build_app`](../../clearfolio/wsgi.py#L17) performs startup database work first.
+- [`migrate`](../../clearfolio/db/migrate.py#L21) applies recorded migrations under an advisory lock. [`seed`](../../clearfolio/db/seed.py#L30) preserves existing data and refuses partial initialization.
+- [`calculate_risk`](../../clearfolio/risk.py#L30) uses 60 daily returns, a sample-variance denominator of 59, and fixed weights. From the same returns, [`growth_index`](../../clearfolio/risk.py#L62) and [`rolling_volatility`](../../clearfolio/risk.py#L72) build the saved history. The independent [risk oracle](../../docs/risk-fixture-oracle.md) explains the numbers.
+- [`health.py`](../../clearfolio/routes/health.py#L16) separates process liveness from readiness; [database readiness](../../clearfolio/db/health.py#L6) checks reachability and migration state.
 
-Course anchors: Chapters 5–6 for layers and service-owned transactions, Chapter 2 section 2.8 for contract first, Chapter 7 for locks and versions, and Chapter 8 for identity and resource authorization. [Course references](../course/course-references.md) records the source locations and how ClearFolio extends each pattern.
+Course anchors: Chapters 5 and 6 for layers and service-owned transactions, Chapter 2 section 2.8 for contract first, Chapter 7 for locks and versions, and Chapter 8 for identity and resource authorization. [Course references](../course/course-references.md) records the source locations and how ClearFolio extends each pattern.
 
 </details>
 
@@ -313,13 +316,15 @@ Start with the contract and response test, retrieve the field in the data layer,
 
 > **Warning:** use a clean throwaway checkout or scratch copy. Do not run these experiments over uncommitted work. They deliberately change behavior and should not be merged into the milestone.
 
-The failure counts below were observed on the original stage 6 scratch runs, recorded at `40bad73`. They are useful warnings about affected callers, not guaranteed counts after future edits.
+The failure counts below come from the original stage 6 scratch runs at `40bad73`. They warn you which callers are affected; expect different counts today.
+
+Since `40bad73`, browser tests (`tests/test_browser_*.py`) and the workspace tests also exercise portfolio reads and member analysis. Expect them among the failures.
 
 ### Drill 1 Add a response field
 
 **Goal:** `GET /groups/{g}/portfolio` includes `groupName` from `groups.name`. **Lesson:** a response change crosses the contract, data, and service layers.
 
-1. In the [Portfolio schema](../../contracts/clearfolio-openapi.yaml#L454), add `groupName` to `required` and define a nonempty string property. `additionalProperties: false` means an undeclared response field fails contract validation.
+1. In the [Portfolio schema](../../contracts/clearfolio-openapi.yaml#L458), add `groupName` to `required` and define a nonempty string property. `additionalProperties: false` means an undeclared response field fails contract validation.
 2. In the [portfolio response test](../../tests/test_portfolio.py#L33), expect `"groupName": "Group 1"`. Run the targeted test and observe a failure.
 3. Add `group_name(conn, group_id)` in [data access](../../clearfolio/db/portfolio.py). Keep `load_portfolio`'s existing tuple shape: proposal reads and commits already unpack it.
 4. In the [portfolio service](../../clearfolio/services/portfolio.py#L20), include the field within the same read-only snapshot. The route needs no change.
@@ -331,7 +336,7 @@ python3 -m pytest tests/test_portfolio.py
 <details>
 <summary>Find the other callers and proof commands</summary>
 
-The original incomplete change failed 16 tests. Other hard-coded portfolio bodies occur in [`test_commit.py`](../../tests/test_commit.py#L48), [`test_contract.py`](../../tests/test_contract.py#L246), [`race_harness.py`](../../tests/race_harness.py#L143), and [`run_restart.py`](../../scripts/run_restart.py#L93). Group 2 expects `"Group 2"`.
+The original incomplete change failed 16 tests. Other hard-coded portfolio bodies occur in [`test_commit.py`](../../tests/test_commit.py#L48), [`test_contract.py`](../../tests/test_contract.py#L246), [`race_harness.py`](../../tests/race_harness.py#L143), and [`run_restart.py`](../../scripts/run_restart.py#L184). Group 2 expects `"Group 2"`. The workspace renders the portfolio from the response, so check the browser tests that compare it with SQL.
 
 ```sh
 python3 -m pytest -m dod5
@@ -349,13 +354,13 @@ python3 -m pytest
 
 1. Add a member-gets-403 test in [`test_scenarios.py`](../../tests/test_scenarios.py), validating the error response.
 2. Update the [scenario operation](../../contracts/clearfolio-openapi.yaml#L116) description and declare 403 `FORBIDDEN`. Update [`EXPECTED_ERRORS`](../../tests/test_contract.py#L58).
-3. In [`request_scenario`](../../clearfolio/services/proposals.py#L48), use `_authorize(..., approver=True)`. `Forbidden` already has an HTTP mapping.
+3. In [`request_scenario`](../../clearfolio/services/proposals.py#L45), use `_authorize(..., approver=True)`. `Forbidden` already has an HTTP mapping.
 4. Change shared helpers and conformance calls that previously requested a scenario as a member.
 
 <details>
 <summary>Find the setup failures before chasing individual tests</summary>
 
-The original one-line change broke dozens of tests with `Scenario failed: HTTP 403` during setup. Start with `request_scenario` and `ready` in [`test_scenarios.py`](../../tests/test_scenarios.py#L34), `prepared` in [`test_commit.py`](../../tests/test_commit.py#L20), `prepare_case` in [`race_harness.py`](../../tests/race_harness.py#L31), and live calls in [`conformance.py`](../../tests/conformance.py#L117). Add a live 403 case: the conformance harness requires every declared operation/status pair to be exercised or explicitly exempted.
+At `40bad73` the one-line change broke dozens of tests with `Scenario failed: HTTP 403` during setup. Today it also breaks the workspace flows that analyze as `g1-member` (control inventory SC-*, PR-05, LA-06) and the [restart harness](../../scripts/run_restart.py#L41), which requests scenarios as `g1-member`. Start with `request_scenario` and `ready` in [`test_scenarios.py`](../../tests/test_scenarios.py#L34), `prepared` in [`test_commit.py`](../../tests/test_commit.py#L20), `prepare_case` in [`race_harness.py`](../../tests/race_harness.py#L31), and live calls in [`conformance.py`](../../tests/conformance.py#L117). Add a live 403 case: the conformance harness requires every declared operation/status pair to be exercised or explicitly exempted.
 
 ```sh
 python3 -m pytest -m dod4
@@ -410,14 +415,14 @@ Routes translate HTTP; services own use-case policy and transactions. This keeps
 <details>
 <summary>2 Where is the commit transaction boundary</summary>
 
-The service's session block in [`_commit_once`](../../clearfolio/services/proposals.py#L120). It groups the key, domain decision, ledger, balances, proposal state, and outcome. See [ADR 0003](../../docs/adr/0003-portfolio-lock-and-version.md), extending Chapter 6's Service Layer boundary.
+The service's session block in [`_commit_once`](../../clearfolio/services/proposals.py#L121). It groups the key, domain decision, ledger, balances, proposal state, and outcome. See [ADR 0003](../../docs/adr/0003-portfolio-lock-and-version.md), extending Chapter 6's Service Layer boundary.
 
 </details>
 
 <details>
 <summary>3 What does build_app do that create_app does not</summary>
 
-[`build_app`](../../clearfolio/wsgi.py#L17) migrates and seeds before calling [`create_app`](../../clearfolio/app.py#L20). Keeping startup database work out of the app factory lets HTTP tests construct an app without a reachable database.
+[`build_app`](../../clearfolio/wsgi.py#L17) migrates and seeds before calling [`create_app`](../../clearfolio/app.py#L23). Keeping startup database work out of the app factory lets HTTP tests construct an app without a reachable database.
 
 </details>
 
@@ -431,7 +436,7 @@ The service's session block in [`_commit_once`](../../clearfolio/services/propos
 <details>
 <summary>5 Where is the seam for replacing PostgreSQL</summary>
 
-The repository factory passed to [`create_app`](../../clearfolio/app.py#L20) and the session API used by `ProposalService`. A new adapter must preserve those transaction and persistence semantics; changing the factory alone does not prove equivalence.
+The repository factory passed to [`create_app`](../../clearfolio/app.py#L23) and the session API used by `ProposalService`. A new adapter must preserve those transaction and persistence semantics; changing the factory alone does not prove equivalence.
 
 </details>
 
@@ -468,7 +473,7 @@ The service can re-read the winner's state after a lock wait and return a precis
 <details>
 <summary>10 Why claim the key before locking the portfolio</summary>
 
-A replay returns its stored outcome before later portfolio state is inspected. Concurrent duplicates queue on the unique key claim. Compare [`_commit_once`](../../clearfolio/services/proposals.py#L128) with [`_commit_trade`](../../clearfolio/services/proposals.py#L153).
+A replay returns its stored outcome before later portfolio state is inspected. Concurrent duplicates queue on the unique key claim. Compare [`_commit_once`](../../clearfolio/services/proposals.py#L121) with [`_commit_trade`](../../clearfolio/services/proposals.py#L156).
 
 </details>
 
@@ -484,7 +489,7 @@ The unique insert makes the second wait. It replays if the first commits, or cla
 <details>
 <summary>12 Which outcomes bind a new key</summary>
 
-Authorized business 201 and 409 outcomes are stored with the command. Malformed requests, authentication/authorization failures, hidden resources, range-invalid references, and infrastructure failures do not bind a new key. See [`_commit_once`](../../clearfolio/services/proposals.py#L125) and [ADR 0005](../../docs/adr/0005-durable-idempotency-outcomes.md).
+Authorized business 201 and 409 outcomes are stored with the command. Malformed requests, authentication/authorization failures, hidden resources, range-invalid references, and infrastructure failures do not bind a new key. See [`_commit_once`](../../clearfolio/services/proposals.py#L121) and [ADR 0005](../../docs/adr/0005-durable-idempotency-outcomes.md).
 
 </details>
 
@@ -498,14 +503,14 @@ Both stale writes independently store positive CAD20. The contradiction appears 
 <details>
 <summary>14 What is retried and what happens after the third deadlock</summary>
 
-Only 40P01 deadlocks trigger a fresh whole-transaction attempt, at most three total attempts. Exhaustion returns 503, with the new key unbound. See [`commit`](../../clearfolio/services/proposals.py#L106).
+Only 40P01 deadlocks trigger a fresh whole-transaction attempt, at most three total attempts. Exhaustion returns 503, with the new key unbound. See [`commit`](../../clearfolio/services/proposals.py#L110).
 
 </details>
 
 <details>
 <summary>15 Why do the first two protected races return different conflicts</summary>
 
-One proposal with two keys hits COMMITTED first. Two proposals hit the changed portfolio version. Those checks occur in that order in [`_commit_trade`](../../clearfolio/services/proposals.py#L160).
+One proposal with two keys hits COMMITTED first. Two proposals hit the changed portfolio version. Those checks occur in that order in [`_commit_trade`](../../clearfolio/services/proposals.py#L156).
 
 </details>
 
@@ -514,35 +519,35 @@ One proposal with two keys hits COMMITTED first. Two proposals hit the changed p
 <details>
 <summary>16 What does the token prove and what does it omit</summary>
 
-It authenticates a signed subject with valid issuer, audience, and time claims. It does not grant a current group role. See [`verify`](../../clearfolio/auth.py#L49) and [ADR 0004](../../docs/adr/0004-token-identity-and-database-authorization.md).
+It authenticates a signed subject with valid issuer, audience, and time claims. It does not grant a current group role. See [`verify`](../../clearfolio/auth.py#L51) and [ADR 0004](../../docs/adr/0004-token-identity-and-database-authorization.md).
 
 </details>
 
 <details>
 <summary>17 Why read the role on every request including replay</summary>
 
-A revoked approver must lose permission even with an unexpired token. `_commit_once` authorizes before replay. See [`_authorize`](../../clearfolio/services/proposals.py#L187) and [replay authorization coverage](../../tests/test_idempotency.py#L120).
+A revoked approver must lose permission even with an unexpired token. `_commit_once` authorizes before replay. See [`_authorize`](../../clearfolio/services/proposals.py#L191) and [replay authorization coverage](../../tests/test_idempotency.py#L120).
 
 </details>
 
 <details>
 <summary>18 Why return 404 to an outsider</summary>
 
-It keeps absent groups and inaccessible groups indistinguishable to that caller. A member lacking an action role instead gets 403. See [`_authorize`](../../clearfolio/services/proposals.py#L187), applying Chapter 8's item-access check.
+It keeps absent groups and inaccessible groups indistinguishable to that caller. A member lacking an action role instead gets 403. See [`_authorize`](../../clearfolio/services/proposals.py#L191), applying Chapter 8's item-access check.
 
 </details>
 
 <details>
 <summary>19 What does pinning HS256 prevent</summary>
 
-Verification does not accept the token's choice of an arbitrary algorithm, including `none`. See [`verify`](../../clearfolio/auth.py#L53) and [`test_auth.py`](../../tests/test_auth.py#L29).
+Verification does not accept the token's choice of an arbitrary algorithm, including `none`. See [`verify`](../../clearfolio/auth.py#L51) and [`test_auth.py`](../../tests/test_auth.py#L29).
 
 </details>
 
 <details>
 <summary>20 Who can mint tokens and why is there no login endpoint</summary>
 
-Anyone holding the configured shared secret can mint. The development CLI supplies local demo identities; minting is not exposed over HTTP. See [`issue` and CLI](../../clearfolio/auth.py#L38), [ADR 0004](../../docs/adr/0004-token-identity-and-database-authorization.md).
+Anyone holding the configured shared secret can mint. The development CLI supplies local demo identities, and no HTTP route mints a token on request. In demo mode only, `GET /demo/bootstrap` hands the workspace tokens the API minted at startup for the eight seeded subjects; it never mints for a subject named in a request. See [`services/demo.py`](../../clearfolio/services/demo.py). See [`mint`](../../clearfolio/auth.py#L40) and the [`main` CLI](../../clearfolio/auth.py#L66), [ADR 0004](../../docs/adr/0004-token-identity-and-database-authorization.md).
 
 </details>
 
@@ -551,28 +556,28 @@ Anyone holding the configured shared secret can mint. The development CLI suppli
 <details>
 <summary>21 Why integer cents and where are they formatted</summary>
 
-Trade arithmetic stays in exact integer units. [`fixture.py`](../../clearfolio/fixture.py#L16) loads cents; [`_money`](../../clearfolio/services/proposals.py#L210) formats response strings. The portfolio-read service uses Decimal formatting.
+Trade arithmetic stays in exact integer units. [`price_to_cents`](../../clearfolio/fixture.py#L34) converts fixture prices to cents, and [`select_fixture`](../../clearfolio/fixture.py#L22) picks one of the two supported fixtures (prices-v1 or prices-demo-v2); [`_money`](../../clearfolio/services/proposals.py#L214) formats response strings. The portfolio-read service uses Decimal formatting.
 
 </details>
 
 <details>
 <summary>22 Why divide returns by 60 and variance by 59</summary>
 
-The fixture has 60 daily returns and uses sample variance with one degree of freedom removed. See [`risk.py`](../../clearfolio/risk.py#L40) and the independent [oracle](../../docs/risk-fixture-oracle.md).
+The fixture has 60 daily returns and uses sample variance with one degree of freedom removed. The history's rolling volatility applies the same rule to each window of 20 returns, so it divides by 19. See [`calculate_risk`](../../clearfolio/risk.py#L30), [`rolling_volatility`](../../clearfolio/risk.py#L72) and the independent [oracle](../../docs/risk-fixture-oracle.md).
 
 </details>
 
 <details>
 <summary>23 What is in the migrations and how are concurrent runners serialized</summary>
 
-The [first](../../clearfolio/db/migrations/001_core.sql) defines core groups, users, portfolios, proposals, and ledger storage; the [second](../../clearfolio/db/migrations/002_scenarios_idempotency.sql) adds scenarios and idempotency outcomes. [`migrate`](../../clearfolio/db/migrate.py#L29) uses an advisory lock and a migration ledger.
+The [first](../../clearfolio/db/migrations/001_core.sql) defines core groups, users, portfolios, proposals, and ledger storage; the [second](../../clearfolio/db/migrations/002_scenarios_idempotency.sql) adds scenarios and idempotency outcomes. [`migrate`](../../clearfolio/db/migrate.py#L21) uses an advisory lock and a migration ledger.
 
 </details>
 
 <details>
 <summary>24 What happens after restart or partial seeding</summary>
 
-The named volume keeps data. Startup records migrations once and preserves an already seeded database. Partial initialization is refused rather than silently overwritten. See [`seed.py`](../../clearfolio/db/seed.py#L32) and [`run_restart.py`](../../scripts/run_restart.py).
+The named volume keeps data. Startup records migrations once and preserves an already seeded database. Startup refuses a partially initialized database and leaves it as it is. See [`seed.py`](../../clearfolio/db/seed.py#L30) and [`run_restart.py`](../../scripts/run_restart.py).
 
 </details>
 
@@ -588,7 +593,7 @@ The milestone keeps the proposal's 202/status-URL contract while computing synch
 <details>
 <summary>26 How does an exception become a JSON error</summary>
 
-[`routes.errors.register`](../../clearfolio/routes/errors.py#L58) maps domain/service errors to the catalog. The catch-all logs unexpected detail server-side and returns a generic 500 envelope. [`create_app`](../../clearfolio/app.py#L24) disables exception propagation.
+[`routes.errors.register`](../../clearfolio/routes/errors.py#L58) maps domain/service errors to the catalog. The catch-all logs unexpected detail server-side and returns a generic 500 envelope. [`create_app`](../../clearfolio/app.py#L23) disables exception propagation.
 
 </details>
 
@@ -609,7 +614,7 @@ Method, path, status, duration, and request ID are logged. Headers, bodies, and 
 <details>
 <summary>29 How do liveness and readiness differ</summary>
 
-Liveness proves the process responds. Readiness checks database reachability and completed migrations. See [health routes](../../clearfolio/routes/health.py#L15) and [database check](../../clearfolio/db/health.py#L6).
+Liveness proves the process responds. Readiness checks database reachability and completed migrations. See [health routes](../../clearfolio/routes/health.py#L16) and [database check](../../clearfolio/db/health.py#L6).
 
 </details>
 
