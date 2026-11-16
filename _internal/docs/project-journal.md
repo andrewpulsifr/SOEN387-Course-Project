@@ -1413,3 +1413,46 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Class alignment #25
 - **Decision:** Matches the pattern: the workspace only collects input and renders the service's saved proposal (Ch. 5 Event.reserve/EncoreService.reserve split kept in domain and service, routes unchanged); every open, select, refresh and context change re-reads under the current token and shows the real 401/404 (Ch. 8 authenticated/requires_scope, server-side); contract errors are shown as refusals while a lost or 5xx create is an unknown outcome (Ch. 3 error contract). Departures: drafting reserves nothing, unlike Event.reserve; per-tab group-scoped remembered IDs are lookup candidates, not scopes; the draft POST is never retried, unlike the Ch. 3 retry-with-same-key rule. Review rejected: refactoring portfolio/proposal duplication (keeps #24 code stable), showing latest analysis status (needed to prove DRAFT stays unresolved when READY), extra late-response tests for Open and Refresh (same loadProposal guard as PR-12), leading-zero and too-large rejections (explained, not coerced).
 - **Reason:** ADR-0004 (database membership replaces route scopes), ADR-0005 (only commit is idempotency-protected), ADR-0006 (no separate approval state); the ticket's non-reserving draft and no-auto-retry rules
+
+## X-0042 · ai-correction · 2026-11-15 19:36
+
+- **Stage:** 4
+- **Ticket:** #26
+- **Produced:** analyze() checked scenarioGeneration and reviewScenarios applied a captured select ID, so a scenario read started during or after an Analyze could supersede its outcome or revert a newer user choice
+- **Fault:** one generation counter served two owners (the Analyze POST and individual scenario reads); the select option captured state before an await
+- **Fix SHA:** 317cba8
+- **Found by:** review-agent
+
+## X-0043 · ai-correction · 2026-11-15 19:37
+
+- **Stage:** 4
+- **Ticket:** #26
+- **Produced:** loadScenario cleared the tables on a real 401/404 but kept the proposal's scenario summaries in the selector
+- **Fault:** only the Analyze and proposal-read paths reset the whole review; the scenario-read path cleared the result alone
+- **Fix SHA:** 317cba8
+- **Found by:** review-agent
+
+## X-0044 · ai-correction · 2026-11-15 19:37
+
+- **Stage:** 4
+- **Ticket:** #26
+- **Produced:** loadProposal reset the scenario review on any failure, including no response and 5xx on a re-read of the same proposal
+- **Fault:** treated a transient outage like a refusal, contradicting the rule to keep the selected snapshot when refreshing proposal data
+- **Fix SHA:** 317cba8
+- **Found by:** review-agent
+
+## X-0045 · ai-correction · 2026-11-15 19:37
+
+- **Stage:** 4
+- **Ticket:** #26
+- **Produced:** SC-08 lacked the expected-error-demo marker; SC-04, SC-10 and SC-11 described behaviour or cross-references instead of control states
+- **Fault:** rows written from the test flow rather than against the Extending-the-inventory rules 1-2
+- **Fix SHA:** 317cba8
+- **Found by:** review-agent
+
+## D-0086 · decision · 2026-11-15 19:37
+
+- **Stage:** 4
+- **Title:** Class alignment #26
+- **Decision:** Matches the pattern: Analyze follows the Location of its own 202 (proposal p3 §6, ADR-0002) with READY on the first read and no staged delay; the review shows the saved analyzed snapshot with analyzed, draft and live versions told apart and never rewritten by live refreshes (Ch. 7 §7.1.3 versions, A2 snapshot(), ADR-0006); 409 codes, legacy absent history, malformed history and non-READY results are separate explicit states (Ch. 3 §§3.6-3.7). Departures: the client tolerates unknown top-level fields (compatible evolution) while still rejecting a present-but-malformed history; opening a proposal auto-reads its latest saved analysis as a default selection.
+- **Reason:** Tolerant reading follows Ch. 3's compatible-evolution rule; the default selection is a display convenience and every choice is still read again from the service. Rejected review findings: an explicit scenario refresh reports its own failure; a late Analyze after a context change is discarded as the ticket requires.
