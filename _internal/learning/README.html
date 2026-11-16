@@ -129,7 +129,7 @@ dialog pre .target-line { background: var(--amber-wash); border-left: 3px solid 
   .build-note { display: none; }
 }
 </style></head>
-<body data-document="_internal/learning/README.md:80ad4f8a7766">
+<body data-document="_internal/learning/README.md:9b89341f7b48">
 <a class="skip" href="#reading">Skip to document</a>
 <div class="layout"><aside aria-label="Reading navigation">
 <p class="eyebrow">ClearFolio · LEARNING LIBRARY</p><p class="nav-title">ClearFolio learning documents</p>
@@ -173,12 +173,12 @@ dialog pre .target-line { background: var(--amber-wash); border-left: 3px solid 
   </section>
 <section class="unit" id="unit-keep-versions-aligned" data-unit="1">
     <h2 id="keep-versions-aligned">Keep versions aligned</h2>
-<p>The source code baseline is <code>40bad73</code>. The Markdown is the editable source; browser and Word files are derived editions. Code shown inside a browser source panel is a snapshot taken at build time. Rebuild after changing code or documentation.</p>
+<p>The source code baseline is <code>c4f333e</code>. The first editions, built against <code>40bad73</code>, are kept unchanged in <a href="archive/40bad73/README.md"><code>archive/40bad73/</code></a>. The Markdown is the editable source; browser and Word files are derived editions. Code shown inside a browser source panel is a snapshot taken at build time. Rebuild after changing code or documentation.</p>
 <p>The separate local Git repository <code>learning-docs-toolkit</code> contains the evidence, rules, templates, renderer, and Word exporter. Keep it beside this project on the Desktop, or substitute its location below. It has no remote configured.</p>
 <p>From the project root, with the toolkit beside it:</p>
 <pre><code class="language-sh">node ../learning-docs-toolkit/build.mjs --root . --project ClearFolio --tokens-dir /tmp/clearfolio-learning-tokens _internal/learning/README.md _internal/learning/code-walkthrough.md _internal/learning/milestone-demo.md
-python3 ../learning-docs-toolkit/export_docx.py --tokens /tmp/clearfolio-learning-tokens/code-walkthrough.json --source _internal/learning/code-walkthrough.md --root . --project ClearFolio --code-base https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/40bad73 --output _internal/learning/code-walkthrough.docx
-python3 ../learning-docs-toolkit/export_docx.py --tokens /tmp/clearfolio-learning-tokens/milestone-demo.json --source _internal/learning/milestone-demo.md --root . --project ClearFolio --code-base https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/40bad73 --output _internal/learning/milestone-demo.docx
+python3 ../learning-docs-toolkit/export_docx.py --tokens /tmp/clearfolio-learning-tokens/code-walkthrough.json --source _internal/learning/code-walkthrough.md --root . --project ClearFolio --code-base https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/c4f333e --output _internal/learning/code-walkthrough.docx
+python3 ../learning-docs-toolkit/export_docx.py --tokens /tmp/clearfolio-learning-tokens/milestone-demo.json --source _internal/learning/milestone-demo.md --root . --project ClearFolio --code-base https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/c4f333e --output _internal/learning/milestone-demo.docx
 </code></pre>
 <p>Browser builds require Node.js 18 or later. Word exports require Python 3.10 or later with <code>python-docx</code>; these are documentation tools, not service dependencies. Update the code revision when rebuilding against a later implementation. Inspect Word pagination after an export.</p>
 
@@ -189,7 +189,7 @@ python3 ../learning-docs-toolkit/export_docx.py --tokens /tmp/clearfolio-learnin
 <p>See <a href="design-notes.md">design notes</a> for the readability audit, evidence, and limits. The changes aim to reduce backtracking and help you resume after interruption. Their usefulness still needs your feedback from reading the code and rehearsing the demo.</p>
 
     <div class="place-marker"><label><input type="checkbox" data-place="2"> Mark this section practiced</label></div>
-  </section><p class="build-note">Generated from Markdown. Source checksum 80ad4f8a7766. Rebuild after changing documentation or code.</p>
+  </section><p class="build-note">Generated from Markdown. Source checksum 9b89341f7b48. Rebuild after changing documentation or code.</p>
 </main></div>
 <dialog id="source-view" aria-labelledby="source-title"><div class="source-bar"><h2 id="source-title">Source</h2><button id="close-source" type="button">Close source</button></div><p id="source-note">Build-time working-file snapshot. Line numbers are shown beside the code.</p><pre tabindex="0" aria-describedby="source-note"><code id="source-code"></code></pre></dialog>
 <script type="application/json" id="source-data">{}</script><script>(() => {

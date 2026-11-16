@@ -1595,3 +1595,9 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Class alignment #30
 - **Decision:** Matches the pattern: the offline rehearsal and package checks extend Ch. 2 s2.8 conformance (real responses, contract schema, SQL readback) to the launched demo; the restart run keeps Assignment 2's standalone shape and now also proves a legacy snapshot unchanged across a second commit and a DB container restart; the boundary test keeps finance and authorization single-sourced in the backend (listing 5.1). Departure: container egress was not cut (Docker internal networks drop published ports); offline is shown at the image, browser and source levels instead.
 - **Reason:** Verification ticket; ADR-0003/0005/0006 unchanged and the client adds no commit policy. The egress limit is an environment constraint recorded as a journal issue.
+
+## D-0093 · decision · 2026-11-16 14:41
+
+- **Title:** Realign the learning editions to c4f333e and lead the demo with the workspace
+- **Decision:** The walkthrough and demo guide now describe c4f333e: the demo runs in the workspace launched by scripts/demo.py (prices-demo-v2), with Swagger and curl on the ordinary stack as backup; anchors, the layer table, history and drill callers were updated, and the 40bad73 editions are archived under _internal/learning/archive/40bad73.
+- **Reason:** Fifty commits since 40bad73 added the saved history, the workspace and the demo launcher, so the old guide quoted prices-v1 numbers, deferred a client that shipped and skipped the launcher. The workspace sequence, races and curl fallback were rehearsed against the current code before the demo.

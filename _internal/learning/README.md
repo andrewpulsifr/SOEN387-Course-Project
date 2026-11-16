@@ -15,7 +15,7 @@ The navy bands mark major sections; lighter bands mark checkpoints, drills, and 
 
 ## Keep versions aligned
 
-The source code baseline is `40bad73`. The Markdown is the editable source; browser and Word files are derived editions. Code shown inside a browser source panel is a snapshot taken at build time. Rebuild after changing code or documentation.
+The source code baseline is `c4f333e`. The first editions, built against `40bad73`, are kept unchanged in [`archive/40bad73/`](archive/40bad73/README.md). The Markdown is the editable source; browser and Word files are derived editions. Code shown inside a browser source panel is a snapshot taken at build time. Rebuild after changing code or documentation.
 
 The separate local Git repository `learning-docs-toolkit` contains the evidence, rules, templates, renderer, and Word exporter. Keep it beside this project on the Desktop, or substitute its location below. It has no remote configured.
 
@@ -23,8 +23,8 @@ From the project root, with the toolkit beside it:
 
 ```sh
 node ../learning-docs-toolkit/build.mjs --root . --project ClearFolio --tokens-dir /tmp/clearfolio-learning-tokens _internal/learning/README.md _internal/learning/code-walkthrough.md _internal/learning/milestone-demo.md
-python3 ../learning-docs-toolkit/export_docx.py --tokens /tmp/clearfolio-learning-tokens/code-walkthrough.json --source _internal/learning/code-walkthrough.md --root . --project ClearFolio --code-base https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/40bad73 --output _internal/learning/code-walkthrough.docx
-python3 ../learning-docs-toolkit/export_docx.py --tokens /tmp/clearfolio-learning-tokens/milestone-demo.json --source _internal/learning/milestone-demo.md --root . --project ClearFolio --code-base https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/40bad73 --output _internal/learning/milestone-demo.docx
+python3 ../learning-docs-toolkit/export_docx.py --tokens /tmp/clearfolio-learning-tokens/code-walkthrough.json --source _internal/learning/code-walkthrough.md --root . --project ClearFolio --code-base https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/c4f333e --output _internal/learning/code-walkthrough.docx
+python3 ../learning-docs-toolkit/export_docx.py --tokens /tmp/clearfolio-learning-tokens/milestone-demo.json --source _internal/learning/milestone-demo.md --root . --project ClearFolio --code-base https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/c4f333e --output _internal/learning/milestone-demo.docx
 ```
 
 Browser builds require Node.js 18 or later. Word exports require Python 3.10 or later with `python-docx`; these are documentation tools, not service dependencies. Update the code revision when rebuilding against a later implementation. Inspect Word pagination after an export.
