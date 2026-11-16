@@ -1284,3 +1284,80 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Class alignment #23
 - **Decision:** Matches the pattern: contract updated first and responses validated with schema_for/validate_response (Ch. 2 listing 2.3) in pytest, browser and restart runs; one pure return sequence in clearfolio/risk.py with no Flask/DB imports, orchestrated by ProposalService (Ch. 5 Event.reserve/EncoreService.reserve); standalone restart script extended, outside pytest (Ch. 6, A2 run_restart.py). Departures: no new migration; old READY results without history stay valid; post-restart service runs prices-v1 to prove no recompute
 - **Reason:** Existing JSONB column holds history (Ch. 6 migrations only for schema change); ADR-0006 snapshots are immutable so no read-time backfill; contract evolution is compatible per Ch. 3 v1.1
+
+## X-0030 · ai-correction · 2026-11-15 19:02
+
+- **Stage:** 4
+- **Ticket:** #24
+- **Produced:** tests/test_browser_workspace.py WS-10 held the obsolete Group 1 response, but the page aborted it, so the generation guard was never reached
+- **Fault:** the test could not fail if the context-generation guard were removed
+- **Fix SHA:** ea293a1
+- **Found by:** review-agent
+
+## X-0031 · ai-correction · 2026-11-15 19:02
+
+- **Stage:** 4
+- **Ticket:** #24
+- **Produced:** workspace.js network-error, invalid-response, 503 and bootstrap-failure branches were untested
+- **Fault:** the ticket requires every loading, error and recovery state to be browser-tested; added WS-14 to WS-17 with targeted response control
+- **Fix SHA:** ea293a1
+- **Found by:** review-agent
+
+## X-0032 · ai-correction · 2026-11-15 19:02
+
+- **Stage:** 4
+- **Ticket:** #24
+- **Produced:** workspace.js explained every 404 as the caller not being a member of the group
+- **Fault:** the frontend must hold no authoritative permission rule, and 404 has other causes; the text now reports only what the service answered
+- **Fix SHA:** ea293a1
+- **Found by:** review-agent
+
+## X-0033 · ai-correction · 2026-11-15 19:02
+
+- **Stage:** 4
+- **Ticket:** #24
+- **Produced:** routes/workspace.py docstring and README said the bootstrap is served only for a loopback host
+- **Fault:** the Host header is client-controlled; loopback is enforced by the 127.0.0.1-only Compose publish, and the check is a DNS-rebinding guard; wording corrected
+- **Fix SHA:** ea293a1
+- **Found by:** review-agent
+
+## X-0034 · ai-correction · 2026-11-15 19:02
+
+- **Stage:** 4
+- **Ticket:** #24
+- **Produced:** services/demo.py rebuilt g{group}-{suffix} subjects and its own group tuple
+- **Fault:** seed and demo could drift; both now use seed.subject_name and SEEDED_GROUPS
+- **Fix SHA:** ea293a1
+- **Found by:** review-agent
+
+## X-0035 · ai-correction · 2026-11-15 19:02
+
+- **Stage:** 4
+- **Ticket:** #24
+- **Produced:** tests/test_demo_launcher.py compared ordinary-project snapshots that could both read unavailable
+- **Fault:** equal failure strings prove nothing; the test now requires the ordinary server to be reachable
+- **Fix SHA:** ea293a1
+- **Found by:** review-agent
+
+## X-0036 · ai-correction · 2026-11-15 19:02
+
+- **Stage:** 4
+- **Ticket:** #24
+- **Produced:** README Run the tests: the launcher sentence ran into the inventory sentence
+- **Fault:** formatting slip; re-wrapped
+- **Fix SHA:** ea293a1
+- **Found by:** review-agent
+
+## D-0083 · decision · 2026-11-15 19:02
+
+- **Stage:** 4
+- **Title:** Demo launcher: separate Compose project, per-launch secret and launch id (#24)
+- **Decision:** scripts/demo.py runs compose.demo.yaml as project clearfolio-demo (API 127.0.0.1:8387, DB 127.0.0.1:55387, volume demo-postgres, fixture prices-demo-v2). --prepare builds and pulls online; normal launches use --no-build --pull never, keep the volume and force-recreate only the API with a random signing secret and launch id passed through the launcher's process environment. The API prepares the eight seeded one-hour tokens at startup in memory and serves them from a no-store /demo/bootstrap only when CLEARFOLIO_DEMO_MODE=1. The launcher opens the discovered origin only when the bootstrap reports its launch id. --project must start with clearfolio-demo.
+- **Reason:** Isolates rehearsals from the ordinary project and its .env, makes rerun-and-reload the single recovery for expired or stale tokens, and prevents opening an unrelated healthy listener; the prefix guard keeps --fresh from deleting another project's volume while allowing disposable test projects.
+
+## D-0084 · decision · 2026-11-15 19:02
+
+- **Stage:** 4
+- **Title:** Class alignment #24
+- **Decision:** Matches the pattern: frontend/ is a same-origin static client served by a thin blueprint registered at the composition root (Ch. 5 app.py: translators only, no rules); demo tokens are issued server-side at startup like Ch. 8 issue(), and every portfolio read still passes the authenticated() style verify plus database membership; the demo volume persists across relaunches like Assignment 2's restart run. Departures: HS256 shared secret and database roles instead of RS256 and route scopes; the static client sits beside the three backend layers; launcher and Compose orchestration have no course example.
+- **Reason:** HS256 and database roles follow ADR-0004; a same-origin client without a build step is the spec's accepted frontend boundary; the orchestration gap is noted in the class-alignment comment and filled with online preparation separated from offline launch.
