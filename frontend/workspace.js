@@ -1,13 +1,14 @@
-// ClearFolio workspace client (#24, #25). Same-origin, no build step.
+// ClearFolio workspace client (#24, #25, #26). Same-origin, no build step.
 //
 // The page calls the documented HTTP operations and renders their responses.
 // It holds no SQL, signing authority, financial calculation or permission
-// rule: the service decides every 400/401/404/422. Demo tokens stay in this
-// closure (page memory) and are never written to storage, the DOM or logs.
-// sessionStorage (per tab) keeps the chosen group and profile, and per group
-// the proposal IDs this tab created or opened plus the active one. Those IDs
-// are lookup candidates only: every choice is read again from the service
-// under the current identity, which may answer 401 or 404.
+// rule: the service decides every 400/401/404/409/422, and every figure in a
+// scenario review is a saved value from the service, only formatted here.
+// Demo tokens stay in this closure (page memory) and are never written to
+// storage, the DOM or logs. sessionStorage (per tab) keeps the chosen group
+// and profile, and per group the proposal IDs this tab created or opened plus
+// the active one. Those IDs are lookup candidates only: every choice is read
+// again from the service under the current identity, which may answer 401 or 404.
 "use strict";
 
 (() => {
@@ -16,6 +17,21 @@
   const RELAUNCH = "python3 scripts/demo.py";
   const SIDES = ["BUY", "SELL"];
   const SECURITIES = ["A", "B", "C"];
+  const SCENARIO_STATUSES = ["QUEUED", "RUNNING", "READY", "FAILED"];
+  const UNITS = "daily decimal historical observations";
+  // Contract ScenarioHistory constants: a history that differs is malformed.
+  const HISTORY_METHOD = {
+    methodVersion: "fixed-weight-daily-rebalanced-v1",
+    weighting: "fixed valuation-date weights",
+    rebalancing: "daily",
+    positions: "fractional analytical",
+    costs: "none",
+    growthBase: 100,
+    growthUnits: "growth index",
+    volatilityUnits: "daily decimal",
+    rollingWindow: 20,
+    degreesOfFreedomAdjustment: 1,
+  };
   const tokens = new Map(); // subject -> bearer token (memory only)
   const profiles = new Map(); // subject -> {groupId, role}
   let expiresAt = null;
@@ -25,6 +41,14 @@
   let proposalGeneration = 0; // bumped when the current proposal selection changes
   let proposalInflight = null; // AbortController of the current proposal read
   let creating = false; // one draft POST at a time; never retried automatically
+  let proposalLoading = false; // a proposal read or create owns the proposal view
+  let reviewed = null; // the validated proposal read the scenario review belongs to
+  let scenarioGeneration = 0; // bumped when the scenario, proposal or context changes
+  let scenarioInflight = null; // AbortController of the current scenario read
+  let analyzing = false; // one Analyze POST at a time; never retried automatically
+  let selectedScenario = null; // scenario ID whose saved result is shown or loading
+  let shownScenario = null; // the validated scenario body on screen
+  let livePortfolio = null; // {version, at} of the last portfolio read in this context
 
   const $ = (id) => document.getElementById(id);
   const session = {
@@ -227,6 +251,8 @@
     const path = `/groups/${ctx.group}/portfolio`;
     const button = $("refresh-portfolio");
     clearPortfolio();
+    livePortfolio = null;
+    renderFreshness();
     $("portfolio-heading").textContent = `Group ${ctx.group} portfolio`;
     $("portfolio-status").textContent = `Loading Group ${ctx.group} as ${who(ctx)}…`;
     $("portfolio").setAttribute("aria-busy", "true");
@@ -247,6 +273,8 @@
     }
     if (response.status === 200 && isPortfolio(body, ctx.group)) {
       renderPortfolio(body);
+      livePortfolio = { version: body.version, at: new Date() };
+      renderFreshness();
       $("portfolio-status").textContent = `Live portfolio read as ${ctx.subject} at `
         + `${new Date().toLocaleTimeString()}.`;
       return;
@@ -376,6 +404,14 @@
     $("proposal-error").hidden = false;
   }
 
+  function isSummary(s, group) {
+    return s !== null && typeof s === "object"
+      && Number.isSafeInteger(s.scenarioId) && s.scenarioId > 0
+      && SCENARIO_STATUSES.includes(s.status)
+      && Number.isInteger(s.portfolioVersion) && s.portfolioVersion >= 0
+      && s.statusUrl === `/groups/${group}/scenarios/${s.scenarioId}`;
+  }
+
   function isProposal(body, group, id) {
     const latest = body && body.latestScenario;
     return body && Number.isSafeInteger(body.proposalId) && body.proposalId > 0
@@ -385,9 +421,8 @@
       && Number.isSafeInteger(body.quantity) && body.quantity >= 1
       && (body.state === "DRAFT" || body.state === "COMMITTED")
       && Number.isInteger(body.draftVersion) && body.draftVersion >= 0
-      && Array.isArray(body.scenarios)
-      && (latest === null || (typeof latest === "object" && typeof latest.status === "string"
-        && Number.isInteger(latest.scenarioId) && Number.isInteger(latest.portfolioVersion)));
+      && Array.isArray(body.scenarios) && body.scenarios.every((s) => isSummary(s, group))
+      && (latest === null || isSummary(latest, group));
   }
 
   function renderProposal(body) {
@@ -409,24 +444,32 @@
     $("proposal-view").hidden = false;
   }
 
-  function beginProposal(message) {
+  // `id` is the proposal about to be read; only a re-read of the proposal the
+  // scenario review belongs to keeps that review (and its saved snapshot).
+  function beginProposal(message, id = null) {
     const mine = ++proposalGeneration;
     if (proposalInflight) proposalInflight.abort();
     proposalInflight = null;
+    if (id === null || reviewed === null || reviewed.proposalId !== id) resetScenario();
+    proposalLoading = true;
     clearProposal();
     $("proposal-status").textContent = message;
     $("proposal").setAttribute("aria-busy", "true");
+    updateScenarioControls();
     return mine;
   }
 
   function endProposal() {
+    proposalLoading = false;
     $("proposal").setAttribute("aria-busy", "false");
     $("refresh-proposal").disabled = creating || $("remembered").value === "";
+    updateScenarioControls();
   }
 
   // Read one saved proposal under the current identity. Resolves true on success.
-  async function loadProposal(id, message) {
-    const mine = beginProposal(message);
+  // `select` names the scenario to keep selected (the one an Analyze returned).
+  async function loadProposal(id, message, { select } = {}) {
+    const mine = beginProposal(message, id);
     const controller = new AbortController();
     proposalInflight = controller;
     const ctx = context();
@@ -439,6 +482,11 @@
     endProposal();
     recordDetails("GET", path, ctx, response, body);
     $("proposal-status").textContent = "";
+    if (response === null || response.status !== 200 || !isProposal(body, ctx.group, id)) {
+      // Without a verified proposal its analyses cannot be shown (and 401/404
+      // must clear protected results).
+      resetScenario();
+    }
     if (response === null) {
       showProposalError("No response", "The read did not complete (network error). Nothing "
         + "changed by reading; select Refresh proposal or Open again.");
@@ -446,6 +494,7 @@
     }
     if (response.status === 200 && isProposal(body, ctx.group, id)) {
       renderProposal(body);
+      reviewScenarios(body, select);
       $("proposal-status").textContent = `Saved proposal ${id} read as ${ctx.subject} at `
         + `${new Date().toLocaleTimeString()}.`;
       return true;
@@ -522,6 +571,7 @@
       setActive(ctx.group, body.proposalId);
       renderRemembered();
       renderProposal(body);
+      reviewScenarios(body);
       $("proposal-status").textContent = `Proposal ${body.proposalId} saved by the service as `
         + `${ctx.subject}. No cash or shares were reserved.`;
       return;
@@ -587,11 +637,492 @@
     if (id !== null) loadProposal(id, `Refreshing proposal ${id} as ${who(context())}…`);
   }
 
+  // ---- scenario analysis and review (#26) ----
+  //
+  // Analyze posts once and follows the status URL of its own 202 (never the
+  // proposal's latestScenario, which a concurrent request may have replaced).
+  // The service analyzes before answering, so the first read is READY; no
+  // delay or polling loop is staged. Every shown figure is a saved value.
+
+  function option(value, text) {
+    const element = document.createElement("option");
+    element.value = value;
+    element.textContent = text;
+    return element;
+  }
+
+  function isMoney(value) { return typeof value === "string" && /^\d+\.\d{2}$/.test(value); }
+  function isDate(value) { return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value); }
+  function isFraction(value) { return Number.isFinite(value) && value >= 0 && value <= 1; }
+  function isText(value) { return typeof value === "string" && value.length > 0; }
+
+  function isView(view) {
+    return view !== null && typeof view === "object"
+      && isMoney(view.totalValueCad) && isMoney(view.cashCad) && isFraction(view.cashWeight)
+      && Array.isArray(view.holdings) && view.holdings.every((h) => h !== null
+        && typeof h === "object" && isText(h.securityId)
+        && Number.isSafeInteger(h.quantity) && h.quantity >= 1
+        && isMoney(h.valueCad) && isFraction(h.weight))
+      && Number.isFinite(view.meanDailyReturn)
+      && Number.isFinite(view.volatility) && view.volatility >= 0;
+  }
+
+  function isHistoryValue(value) {
+    return value !== null && typeof value === "object"
+      && Number.isFinite(value.growthIndex) && value.growthIndex > 0
+      && (value.rollingVolatility === null
+        || (Number.isFinite(value.rollingVolatility) && value.rollingVolatility >= 0));
+  }
+
+  // A present history must be complete and agree with the scenario's window.
+  function isHistory(history, scenario) {
+    if (history === null || typeof history !== "object" || Array.isArray(history)) return false;
+    if (Object.entries(HISTORY_METHOD).some(([key, value]) => history[key] !== value)) return false;
+    const { points } = history;
+    if (!Array.isArray(points) || points.length !== scenario.observationCount + 1) return false;
+    const valid = points.every((p, i) => p !== null && typeof p === "object" && isDate(p.date)
+      && (i === 0 || p.date > points[i - 1].date)
+      && isHistoryValue(p.current) && isHistoryValue(p.proposed));
+    if (!valid) return false;
+    const [first] = points;
+    return first.date === scenario.dateRange.start
+      && points[points.length - 1].date === scenario.dateRange.end
+      && [first.current, first.proposed].every((v) => v.growthIndex === 100
+        && v.rollingVolatility === null);
+  }
+
+  // "READY", "PENDING" (a valid non-READY scenario) or null (invalid response).
+  function scenarioKind(body, id, proposalId) {
+    if (body === null || typeof body !== "object" || body.scenarioId !== id
+      || body.proposalId !== proposalId || !SCENARIO_STATUSES.includes(body.status)
+      || !Number.isInteger(body.portfolioVersion) || body.portfolioVersion < 0
+      || !isDate(body.valuationDate) || body.dateRange === null
+      || typeof body.dateRange !== "object" || !isDate(body.dateRange.start)
+      || !isDate(body.dateRange.end) || !isText(body.fixtureVersion)
+      || !isText(body.calculationVersion) || !Number.isInteger(body.observationCount)
+      || body.observationCount < 2 || body.units !== UNITS) {
+      return null;
+    }
+    if (body.status !== "READY") {
+      return body.current === null && body.proposed === null && !("history" in body)
+        ? "PENDING" : null;
+    }
+    if (!isView(body.current) || !isView(body.proposed)) return null;
+    // Absent history is a legacy READY result; present-but-malformed is invalid.
+    if ("history" in body && !isHistory(body.history, body)) return null;
+    return "READY";
+  }
+
+  function decimal(value) { return value.toFixed(6); }
+  function percent(value) { return `${(value * 100).toFixed(2)} %`; }
+
+  // Display rounding only: the exact saved value stays in data-value and title.
+  function cell(tag, text, exact) {
+    const element = document.createElement(tag);
+    element.textContent = text;
+    if (tag === "td") element.className = "num";
+    if (exact !== undefined) {
+      element.dataset.value = String(exact);
+      if (typeof exact === "number") element.title = String(exact);
+    }
+    return element;
+  }
+
+  function header(text) {
+    const element = document.createElement("th");
+    element.scope = "row";
+    element.textContent = text;
+    return element;
+  }
+
+  function compareRow(label, current, proposed, format) {
+    const row = document.createElement("tr");
+    row.append(header(label), cell("td", format(current), current),
+      cell("td", format(proposed), proposed));
+    return row;
+  }
+
+  function positionRows(view) {
+    const rows = view.holdings.map((h) => {
+      const row = document.createElement("tr");
+      row.append(header(h.securityId), cell("td", String(h.quantity), h.quantity),
+        cell("td", h.valueCad, h.valueCad), cell("td", percent(h.weight), h.weight));
+      return row;
+    });
+    const cash = document.createElement("tr");
+    cash.append(header("Cash"), cell("td", "—"), cell("td", view.cashCad, view.cashCad),
+      cell("td", percent(view.cashWeight), view.cashWeight));
+    const total = document.createElement("tr");
+    total.append(header("Total"), cell("td", ""), cell("td", view.totalValueCad,
+      view.totalValueCad), cell("td", ""));
+    return [...rows, cash, total];
+  }
+
+  function provenance(body, url) {
+    const history = body.history;
+    const method = history === undefined
+      ? "None saved: this older analysis predates saved history."
+      : `${history.methodVersion}: ${history.weighting}, ${history.rebalancing} rebalancing, `
+        + `${history.positions} positions, costs ${history.costs}; rolling volatility over `
+        + `${history.rollingWindow} daily returns (sample, n − ${history.degreesOfFreedomAdjustment}); `
+        + `growth index base ${history.growthBase}.`;
+    return [
+      ["Scenario", `${body.scenarioId} (read from ${url})`],
+      ["Proposal", String(body.proposalId)],
+      ["Valuation date", body.valuationDate],
+      ["Historical window", `${body.dateRange.start} to ${body.dateRange.end}`],
+      ["Observations", `${body.observationCount} daily returns`],
+      ["Units", body.units],
+      ["Price fixture", body.fixtureVersion],
+      ["Calculation", body.calculationVersion],
+      ["History method", method],
+    ];
+  }
+
+  function clearScenarioView() {
+    $("scenario-view").hidden = true;
+    $("scenario-error").hidden = true;
+    for (const id of ["scenario-title", "scenario-state", "scenario-proposal-state",
+      "scenario-version", "scenario-draft-version", "scenario-live-version",
+      "scenario-freshness", "scenario-approval", "compare-date", "history-state"]) {
+      $(id).textContent = "";
+    }
+    $("scenario-freshness").classList.remove("differs");
+    for (const id of ["compare-body", "current-holdings-body", "proposed-holdings-body",
+      "provenance-list"]) {
+      $(id).replaceChildren();
+    }
+  }
+
+  function showScenarioError(heading, text) {
+    $("scenario-error-heading").textContent = heading;
+    $("scenario-error-text").textContent = text;
+    $("scenario-error").hidden = false;
+  }
+
+  function updateScenarioControls() {
+    const p = reviewed;
+    const button = $("analyze");
+    button.textContent = analyzing ? "Analyzing…"
+      : p !== null && p.scenarios.length ? "Analyze again" : "Analyze proposal";
+    button.disabled = analyzing || proposalLoading || p === null || p.state !== "DRAFT";
+    $("scenario-select").disabled = analyzing || p === null
+      || $("scenario-select").options.length < 2;
+    $("refresh-scenario").disabled = analyzing || proposalLoading || p === null;
+    $("analyze-note").textContent = p === null ? "Open or create a proposal to analyze it."
+      : p.state === "COMMITTED" ? `Proposal ${p.proposalId} is COMMITTED, so a new analysis `
+        + "is not offered. Its earlier analyses stay readable here."
+        : `Analyze saves a new scenario for proposal ${p.proposalId} against the live `
+          + "portfolio. It reserves nothing and does not approve the proposal.";
+  }
+
+  // Drop the review: a new proposal, identity or group, or a failed proposal read.
+  function resetScenario() {
+    scenarioGeneration += 1;
+    if (scenarioInflight) scenarioInflight.abort();
+    scenarioInflight = null;
+    reviewed = null;
+    selectedScenario = null;
+    shownScenario = null;
+    clearScenarioView();
+    $("scenario-status").textContent = "";
+    $("scenario").setAttribute("aria-busy", "false");
+    $("scenario-select").replaceChildren(option("", "Open a proposal first"));
+    updateScenarioControls();
+  }
+
+  function ensureOption(id) {
+    const select = $("scenario-select");
+    if (![...select.options].some((o) => o.value === String(id))) {
+      select.append(option(String(id), `Scenario ${id} (just requested)`));
+    }
+  }
+
+  function statusUrlFor(id) {
+    const summary = reviewed && reviewed.scenarios.find((s) => s.scenarioId === id);
+    return summary ? summary.statusUrl : `/groups/${context().group}/scenarios/${id}`;
+  }
+
+  // List the saved analyses from a proposal read. A re-read of the same
+  // proposal keeps the selected scenario and its shown snapshot; a newly
+  // opened proposal selects its latest analysis and reads it.
+  function reviewScenarios(body, select) {
+    const same = reviewed !== null && reviewed.proposalId === body.proposalId;
+    reviewed = body;
+    const latest = body.latestScenario ? body.latestScenario.scenarioId : null;
+    let want = latest;
+    if (select !== undefined) want = select;
+    else if (same) want = selectedScenario;
+    const options = body.scenarios.map((s) => option(String(s.scenarioId),
+      `Scenario ${s.scenarioId} · ${s.status} · portfolio version ${s.portfolioVersion}`
+        + (s.scenarioId === latest ? " · latest" : "")));
+    $("scenario-select").replaceChildren(option("", body.scenarios.length
+      ? "Choose a saved analysis…" : "No analyses saved yet"), ...options);
+    if (want !== null) ensureOption(want);
+    $("scenario-select").value = want === null ? "" : String(want);
+    updateScenarioControls();
+    renderScenarioContext();
+    if (want !== null && want !== selectedScenario) {
+      loadScenario(want, statusUrlFor(want), `Loading scenario ${want} as ${who(context())}…`);
+    }
+  }
+
+  // Versions and freshness compare what this page last loaded; they never
+  // claim the service has not changed since.
+  function renderFreshness() {
+    if (shownScenario === null) return;
+    const analyzed = shownScenario.portfolioVersion;
+    const line = $("scenario-freshness");
+    const caveat = " This compares what this page last loaded; the service may have changed "
+      + "since, so select Refresh portfolio to check.";
+    if (livePortfolio === null) {
+      $("scenario-live-version").textContent = "not loaded";
+      line.classList.remove("differs");
+      line.textContent = "The live portfolio is not loaded, so this page cannot compare "
+        + "versions. Select Refresh portfolio.";
+      return;
+    }
+    const at = livePortfolio.at.toLocaleTimeString();
+    $("scenario-live-version").textContent = String(livePortfolio.version);
+    line.classList.toggle("differs", livePortfolio.version !== analyzed);
+    line.textContent = livePortfolio.version === analyzed
+      ? `The analyzed version ${analyzed} equals the live portfolio version last loaded at ${at}.`
+        + caveat
+      : `The live portfolio was at version ${livePortfolio.version} when last loaded at ${at}; `
+        + `this analysis describes version ${analyzed}. Current shows that analyzed snapshot, `
+        + "not the live portfolio." + caveat;
+  }
+
+  function renderScenarioContext() {
+    if (shownScenario === null || reviewed === null) return;
+    $("scenario-proposal-state").textContent = reviewed.state;
+    $("scenario-draft-version").textContent = String(reviewed.draftVersion);
+    $("scenario-approval").textContent = reviewed.state === "DRAFT"
+      ? `Scenario status ${shownScenario.status} is not approval: proposal `
+        + `${reviewed.proposalId} stays DRAFT until an approver commits it.`
+      : `Proposal ${reviewed.proposalId} is COMMITTED. This analysis stays readable as `
+        + "history; it is not a fresh analysis.";
+    renderFreshness();
+  }
+
+  function renderScenario(body, url) {
+    const { current, proposed } = body;
+    $("scenario-title").textContent = `Scenario ${body.scenarioId} for proposal `
+      + `${body.proposalId}`;
+    $("scenario-state").textContent = body.status;
+    $("scenario-version").textContent = String(body.portfolioVersion);
+    $("compare-date").textContent = body.valuationDate;
+    $("compare-body").replaceChildren(
+      compareRow("Cash (CAD)", current.cashCad, proposed.cashCad, String),
+      compareRow("Total value (CAD)", current.totalValueCad, proposed.totalValueCad, String),
+      compareRow("Mean daily return (daily decimal)", current.meanDailyReturn,
+        proposed.meanDailyReturn, decimal),
+      compareRow("Volatility (daily decimal, sample, full window)", current.volatility,
+        proposed.volatility, decimal));
+    $("current-holdings-body").replaceChildren(...positionRows(current));
+    $("proposed-holdings-body").replaceChildren(...positionRows(proposed));
+    const history = body.history;
+    $("history-state").textContent = history === undefined
+      ? "Historical chart unavailable: this older analysis was saved before history was "
+        + "recorded. Its tables and provenance remain valid."
+      : `Historical comparison saved with this analysis: ${history.points.length} dated points `
+        + `from ${history.points[0].date} to ${history.points[history.points.length - 1].date}. `
+        + "The chart is not shown on this page yet.";
+    $("provenance-list").replaceChildren(...provenance(body, url).map(([term, value]) => {
+      const row = document.createElement("div");
+      const dt = document.createElement("dt");
+      dt.textContent = term;
+      const dd = document.createElement("dd");
+      dd.textContent = value;
+      row.append(dt, dd);
+      return row;
+    }));
+    renderScenarioContext();
+    $("scenario-view").hidden = false;
+  }
+
+  // Read one saved scenario at `url`. Resolves true when its READY result is shown.
+  async function loadScenario(id, url, message) {
+    const mine = ++scenarioGeneration;
+    if (scenarioInflight) scenarioInflight.abort();
+    const controller = new AbortController();
+    scenarioInflight = controller;
+    selectedScenario = id;
+    shownScenario = null;
+    ensureOption(id);
+    $("scenario-select").value = String(id);
+    clearScenarioView();
+    $("scenario-status").textContent = message;
+    $("scenario").setAttribute("aria-busy", "true");
+    const ctx = context();
+    const proposalId = reviewed.proposalId;
+    const { response, body } = await call("GET", url, ctx, { signal: controller.signal });
+    // A newer scenario, proposal or context owns the review now.
+    if (mine !== scenarioGeneration) return false;
+    scenarioInflight = null;
+    $("scenario").setAttribute("aria-busy", "false");
+    recordDetails("GET", url, ctx, response, body);
+    $("scenario-status").textContent = "";
+    if (response === null) {
+      showScenarioError("No response", "The read did not complete (network error). Reading "
+        + "changes nothing; select Refresh analyses to try again.");
+      return false;
+    }
+    const kind = response.status === 200 ? scenarioKind(body, id, proposalId) : null;
+    if (kind === "READY") {
+      shownScenario = body;
+      renderScenario(body, url);
+      $("scenario-status").textContent = `Saved scenario ${id} read as ${ctx.subject} at `
+        + `${new Date().toLocaleTimeString()}.`;
+      return true;
+    }
+    if (kind === "PENDING") {
+      showScenarioError(`Scenario ${id} is ${body.status}: no results to compare`,
+        "The service holds no saved Current/Proposed result for this scenario, so nothing is "
+        + "compared. This service analyzes before it answers, so this state is not expected; "
+        + "select Refresh analyses, or Analyze again for a new scenario.");
+      return false;
+    }
+    if (response.status === 200) {
+      showScenarioError("Invalid response", "The service returned a scenario this page cannot "
+        + "read (for example a malformed history), so nothing from it is shown.");
+      return false;
+    }
+    const [heading, text] = explain(response.status, body, ctx,
+      `scenario ${id} in Group ${ctx.group}`, "Refresh analyses");
+    showScenarioError(heading, text);
+    showCredentials();
+    return false;
+  }
+
+  // The 202's own status URL, once its body and Location header agree with the contract.
+  function acceptedUrl(response, body, group) {
+    if (!body || !Number.isSafeInteger(body.scenarioId) || body.scenarioId < 1) return null;
+    const location = response.headers.get("Location");
+    return body.statusUrl === `/groups/${group}/scenarios/${body.scenarioId}`
+      && location === body.statusUrl ? location : null;
+  }
+
+  function analysisUncertain(heading) {
+    showScenarioError(`${heading}: an analysis may have been saved`, "The service did not "
+      + "confirm the outcome, so this page cannot tell whether a scenario was saved. It does "
+      + "not retry automatically. Select Refresh analyses to read the proposal's saved "
+      + "analyses; select Analyze again only if you want another one.");
+  }
+
+  async function analyze() {
+    if (analyzing || proposalLoading || reviewed === null || reviewed.state !== "DRAFT") return;
+    const proposal = reviewed;
+    const ctx = context();
+    analyzing = true;
+    const mine = ++scenarioGeneration;
+    if (scenarioInflight) scenarioInflight.abort();
+    scenarioInflight = null;
+    selectedScenario = null;
+    shownScenario = null;
+    $("scenario-select").value = "";
+    clearScenarioView();
+    updateScenarioControls();
+    $("scenario-status").textContent = `Analyzing proposal ${proposal.proposalId} `
+      + `(${proposal.side} ${proposal.quantity} ${proposal.securityId}) as ${who(ctx)}…`;
+    $("scenario").setAttribute("aria-busy", "true");
+    const path = `/groups/${ctx.group}/proposals/${proposal.proposalId}/scenarios`;
+    // No AbortController: aborting cannot undo a scenario the service may have saved.
+    const { response, body } = await call("POST", path, ctx);
+    analyzing = false;
+    updateScenarioControls();
+    if (mine !== scenarioGeneration) return; // another proposal, scenario or context now
+    $("scenario").setAttribute("aria-busy", "false");
+    recordDetails("POST", path, ctx, response, body);
+    $("scenario-status").textContent = "";
+    if (response === null) {
+      analysisUncertain("No response");
+      return;
+    }
+    const code = body && typeof body.code === "string" ? body.code : `HTTP ${response.status}`;
+    if (response.status === 202) {
+      const url = acceptedUrl(response, body, ctx.group);
+      if (url === null) {
+        analysisUncertain("Invalid response");
+        return;
+      }
+      const id = body.scenarioId;
+      await loadScenario(id, url, `Scenario ${id} accepted (202). Reading ${url} as `
+        + `${who(ctx)}…`);
+      // Re-read the proposal's summaries; the selection stays on the returned ID.
+      if (reviewed !== null && reviewed.proposalId === proposal.proposalId
+        && selectedScenario === id) {
+        loadProposal(proposal.proposalId, `Refreshing proposal ${proposal.proposalId} as `
+          + `${who(ctx)}…`, { select: id });
+      }
+      return;
+    }
+    const message = body && typeof body.message === "string" ? `${body.message} ` : "";
+    const terms = `${proposal.side} ${proposal.quantity} ${proposal.securityId}`;
+    if (response.status === 409 && (code === "INSUFFICIENT_CASH"
+      || code === "INSUFFICIENT_SHARES")) {
+      const lacking = code === "INSUFFICIENT_CASH" ? "enough cash" : "enough shares";
+      showScenarioError(`409 ${code}: this draft cannot be analyzed`, `${message}The live `
+        + `portfolio does not hold ${lacking} for ${terms}, so the trade cannot execute and no `
+        + "scenario was saved. The draft stays saved and unchanged and nothing was reserved; "
+        + "there is no valid result to review or commit unless the portfolio changes.");
+      return;
+    }
+    if (response.status === 409 && code === "PROPOSAL_ALREADY_COMMITTED") {
+      showScenarioError(`409 ${code}: the proposal is already committed`, "It was committed "
+        + "after this page read it, so no new analysis was saved. Select Refresh proposal to "
+        + "read its current state; its earlier analyses stay readable.");
+      return;
+    }
+    if (response.status >= 500) {
+      analysisUncertain(`${response.status} ${code}`);
+      return;
+    }
+    const [heading, text] = explain(response.status, body, ctx,
+      `proposal ${proposal.proposalId} in Group ${ctx.group}`, "Analyze proposal");
+    if (response.status === 401 || response.status === 404) resetScenario();
+    showScenarioError(heading, text);
+    showCredentials();
+  }
+
+  function onScenarioChange() {
+    const value = $("scenario-select").value;
+    if (value === "") {
+      scenarioGeneration += 1;
+      if (scenarioInflight) scenarioInflight.abort();
+      scenarioInflight = null;
+      selectedScenario = null;
+      shownScenario = null;
+      clearScenarioView();
+      $("scenario-status").textContent = "";
+      $("scenario").setAttribute("aria-busy", "false");
+      return;
+    }
+    const id = Number(value);
+    loadScenario(id, statusUrlFor(id), `Loading scenario ${id} as ${who(context())}…`);
+  }
+
+  // Re-read the proposal's saved analyses, then the selected scenario itself.
+  async function refreshScenarios() {
+    if (reviewed === null || analyzing) return;
+    const proposalId = reviewed.proposalId;
+    const keep = selectedScenario;
+    const ok = await loadProposal(proposalId, `Refreshing proposal ${proposalId} as `
+      + `${who(context())}…`, { select: keep });
+    if (ok && keep !== null && selectedScenario === keep && reviewed !== null
+      && reviewed.proposalId === proposalId) {
+      loadScenario(keep, statusUrlFor(keep), `Refreshing scenario ${keep} as `
+        + `${who(context())}…`);
+    }
+  }
+
   function onContextChange() {
     const ctx = context();
     contextGeneration += 1;
     session.set("clearfolio.group", ctx.group);
     session.set("clearfolio.subject", ctx.subject);
+    // A new identity or group never inherits the previous context's analyses.
+    resetScenario();
     clearDetails();
     refreshPortfolio();
     showActiveProposal();
@@ -618,6 +1149,9 @@
     $("open-form").addEventListener("submit", openProposal);
     $("remembered").addEventListener("change", onRememberedChange);
     $("refresh-proposal").addEventListener("click", refreshProposal);
+    $("analyze").addEventListener("click", analyze);
+    $("scenario-select").addEventListener("change", onScenarioChange);
+    $("refresh-scenario").addEventListener("click", refreshScenarios);
     refreshPortfolio();
     showActiveProposal();
   }

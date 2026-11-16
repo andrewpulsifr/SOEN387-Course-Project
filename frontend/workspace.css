@@ -131,6 +131,20 @@ input[type="text"] {
 .terms dd { font-size: 20px; }
 #proposal-state { font-family: var(--mono); letter-spacing: 0.04em; }
 
+/* Scenario analysis */
+#scenario-status { color: var(--muted); min-height: 1.5em; margin: 8px 0; }
+#scenario-state, #scenario-proposal-state { font-family: var(--mono); letter-spacing: 0.04em; }
+#scenario-select { min-width: 18rem; }
+#scenario-freshness { margin: 8px 0; }
+#scenario-freshness.differs { color: var(--copper); font-weight: 600; }
+table.compare { border-collapse: collapse; margin-top: 12px; min-width: 18rem; }
+.compare caption { text-align: left; font-weight: 600; padding-bottom: 4px; }
+.compare th, .compare td { padding: 6px 12px 6px 0; border-bottom: 1px solid var(--rule); text-align: left; }
+.compare thead th { border-bottom: 1px solid var(--ink); font-weight: 600; font-size: 14px; }
+.compare .num { text-align: right; }
+.sides { display: flex; flex-wrap: wrap; gap: 0 32px; }
+#scenario-provenance { margin-top: 12px; }
+
 details summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
 .audit div { display: grid; grid-template-columns: 9rem 1fr; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--rule); }
 .audit dt { color: var(--muted); font-size: 14px; }
@@ -148,4 +162,8 @@ details summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
   .hint, .field-error { max-width: none; }
   .sheet { margin: 16px 0 0; padding: 0 16px 16px; border-left: 0; border-right: 0; border-radius: 0; }
   .audit div { grid-template-columns: 1fr; gap: 0; }
+  #scenario-select { min-width: 0; width: 100%; }
+  .sides { flex-direction: column; }
+  table.compare { min-width: 0; width: 100%; }
+  .compare th, .compare td { padding-right: 6px; font-size: 14px; }
 }
