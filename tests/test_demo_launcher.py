@@ -253,7 +253,8 @@ def test_launcher_preserves_refreshes_and_resets_only_its_own_project(
 # Chromium cannot resolve any host name: external networking is unavailable to
 # the browser for the whole run. The loopback origin is an IP literal.
 NO_EXTERNAL_DNS = "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1"
-IMAGES = (load_launcher().API_IMAGE, load_launcher().DB_IMAGE)
+_LAUNCHER = load_launcher()
+IMAGES = (_LAUNCHER.API_IMAGE, _LAUNCHER.DB_IMAGE)
 NARROW, DESKTOP = {"width": 390, "height": 844}, {"width": 1280, "height": 900}
 
 

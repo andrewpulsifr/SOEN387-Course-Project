@@ -63,8 +63,9 @@ def test_storage_holds_only_proposal_ids():
 
 
 def test_backend_makes_no_outbound_network_call():
-    banned = re.compile(r"^\s*(import|from)\s+(urllib\.request|requests|http\.client|httpx|"
-                        r"socket|aiohttp)\b", re.MULTILINE)
+    banned = re.compile(r"^\s*(import|from)\s+(urllib\.request|urllib3|requests|http\.client|"
+                        r"httpx|socket|aiohttp|smtplib|ftplib|xmlrpc)\b|__import__\(",
+                        re.MULTILINE)
     offenders = [p for p in PACKAGE.rglob("*.py") if banned.search(text(p))]
     assert offenders == []
 

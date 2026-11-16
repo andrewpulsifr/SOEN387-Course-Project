@@ -8,6 +8,7 @@ anything that is not in the zip. Supporting tooling: export-ignored itself.
 """
 
 from pathlib import Path, PurePosixPath
+import posixpath
 import re
 import subprocess
 import zipfile
@@ -86,13 +87,7 @@ def test_no_submitted_document_links_outside_the_zip(archive):
             if not target or re.match(r"^[a-z]+:", target):  # anchors and absolute URLs
                 continue
             checked += 1
-            parts = []
-            for part in (PurePosixPath(name).parent / target).parts:
-                if part == "..":
-                    parts.pop() if parts else parts.append("..")
-                elif part != ".":
-                    parts.append(part)
-            path = "/".join(parts)
+            path = posixpath.normpath(posixpath.join(posixpath.dirname(name), target))
             if path not in names and path.rstrip("/") not in directories:
                 broken.append((name, target))
         # Repository paths named in backticks are references too; they resolve from the root.
