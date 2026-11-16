@@ -117,7 +117,9 @@ The service locks the group's portfolio row, reloads the proposal, and checks th
 | 5 | Scenario was analyzed at this portfolio version | `STALE_SCENARIO` |
 | 6 | Cash or shares can fund the trade | `INSUFFICIENT_CASH` or `INSUFFICIENT_SHARES` |
 
-All named conflicts in this table return 409. **Open:** [`_commit_trade`](../../clearfolio/services/proposals.py#L156) and [`lock_portfolio`](../../clearfolio/db/proposals.py#L61).
+All named conflicts in this table return 409.
+
+**Open:** [`_commit_trade`](../../clearfolio/services/proposals.py#L156) and [`lock_portfolio`](../../clearfolio/db/proposals.py#L61).
 
 The pure [`apply_trade`](../../clearfolio/domain.py#L51) function computes new cash and holdings without mutating its input. Money uses integer cents and final fixture-date prices; formatting into decimal strings happens at the service boundary.
 
@@ -147,7 +149,9 @@ No. After current authorization succeeds, the existing key returns the original 
 
 - [ ] I can name the transaction boundary and explain the replay path.
 
-**Next:** section 2 shows where a rejected request stops. **Resume state:** group 1, approver, proposal 1, scenario 1, reviewed version 0.
+**Next:** section 2 shows where a rejected request stops.
+
+**Resume state:** group 1, approver, proposal 1, scenario 1, reviewed version 0.
 
 ## 2 Find where a rejected request stops
 
@@ -237,6 +241,8 @@ The key is claimed before the portfolio lock. A stored outcome therefore replays
 python3 tests/run_races.py
 ```
 
+> **Expect:** the command exits successfully, and each race matches the table below.
+
 The previous measured run took about three seconds; your machine may differ. See [concurrency evidence](../../docs/concurrency-evidence.md) for the full proof.
 
 | Race | Expected result |
@@ -322,7 +328,9 @@ Since `40bad73`, browser tests (`tests/test_browser_*.py`) and the workspace tes
 
 ### Drill 1 Add a response field
 
-**Goal:** `GET /groups/{g}/portfolio` includes `groupName` from `groups.name`. **Lesson:** a response change crosses the contract, data, and service layers.
+**Goal:** `GET /groups/{g}/portfolio` includes `groupName` from `groups.name`.
+
+**Lesson:** a response change crosses the contract, data, and service layers.
 
 1. In the [Portfolio schema](../../contracts/clearfolio-openapi.yaml#L458), add `groupName` to `required` and define a nonempty string property. `additionalProperties: false` means an undeclared response field fails contract validation.
 2. In the [portfolio response test](../../tests/test_portfolio.py#L33), expect `"groupName": "Group 1"`. Run the targeted test and observe a failure.
@@ -350,7 +358,9 @@ python3 -m pytest
 
 ### Drill 2 Make scenario requests approver only
 
-**Goal:** members can draft and read, but requesting a scenario requires an approver. **Lesson:** one authorization line has contract and caller consequences.
+**Goal:** members can draft and read, but requesting a scenario requires an approver.
+
+**Lesson:** one authorization line has contract and caller consequences.
 
 1. Add a member-gets-403 test in [`test_scenarios.py`](../../tests/test_scenarios.py), validating the error response.
 2. Update the [scenario operation](../../contracts/clearfolio-openapi.yaml#L116) description and declare 403 `FORBIDDEN`. Update [`EXPECTED_ERRORS`](../../tests/test_contract.py#L58).
@@ -374,9 +384,11 @@ python3 -m pytest
 
 ### Drill 3 Change the commit isolation level
 
-**Goal:** predict and observe what changing READ COMMITTED to REPEATABLE READ does. **Lesson:** stronger isolation can change client-visible failures when retry policy stays the same.
+**Goal:** predict and observe what changing READ COMMITTED to REPEATABLE READ does.
 
-Change only the write-session isolation in [`db/proposals.py`](../../clearfolio/db/proposals.py#L28). Before running, predict whether the waiting commit returns 409 or 503.
+**Lesson:** stronger isolation can change client-visible failures when retry policy stays the same.
+
+**Do:** change only the write-session isolation in [`db/proposals.py`](../../clearfolio/db/proposals.py#L28). Before running, predict whether the waiting commit returns 409 or 503.
 
 ```sh
 python3 -m pytest tests/test_commit_concurrency.py tests/test_races.py tests/test_idempotency.py
