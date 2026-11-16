@@ -1545,3 +1545,53 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Accept failed/27 by cherry-pick
 - **Decision:** Ticket 27 failed the driver's class-alignment check only: the Class alignment comment on the issue came from a killed earlier run, before this run's claim. The owner chose to accept the branch. Its two code commits were cherry-picked onto main after tickets 28 and 29 (three additive conflicts in workspace.css, workspace.js and test_control_inventory.py, resolved by keeping both sides), the full suite passed (642 passed, Chromium included), and the journal entries were re-recorded with the new fix SHA instead of merging the branch's journal.
 - **Reason:** A merge would conflict in the append-only journal, which is written only through journal.py; failed/27 is kept unchanged.
+
+## X-0052 · ai-correction · 2026-11-16 00:49
+
+- **Stage:** 4
+- **Ticket:** #30
+- **Produced:** tests/test_demo_launcher.py built IMAGES by calling load_launcher() twice at import time
+- **Fault:** duplicate module execution of scripts/demo.py for two constants
+- **Fix SHA:** 2a08de8
+- **Found by:** review-agent
+
+## X-0053 · ai-correction · 2026-11-16 00:49
+
+- **Stage:** 4
+- **Ticket:** #30
+- **Produced:** tests/test_submission_package.py resolved relative doc links with a pop-or-append expression statement
+- **Fault:** unclear expression-statement hack; posixpath.normpath does the same job
+- **Fix SHA:** 2a08de8
+- **Found by:** review-agent
+
+## X-0054 · ai-correction · 2026-11-16 00:49
+
+- **Stage:** 4
+- **Ticket:** #30
+- **Produced:** tests/test_frontend_boundary.py banned only urllib.request, requests, http.client, httpx, socket and aiohttp imports
+- **Fault:** urllib3, smtplib, ftplib, xmlrpc and __import__ would have passed the offline-capability source check
+- **Fix SHA:** 2a08de8
+- **Found by:** review-agent
+
+## X-0055 · ai-correction · 2026-11-16 00:49
+
+- **Stage:** 4
+- **Ticket:** #30
+- **Produced:** docs/control-inventory.md row LA-05 named the excluded internal folder outside an HTML comment
+- **Fault:** submitted docs must not reference excluded material; caught by the new package test once the row was committed
+- **Fix SHA:** 2a08de8
+- **Found by:** review-agent
+
+## I-0069 · issue · 2026-11-16 00:49
+
+- **Stage:** 4
+- **Title:** Docker internal network cannot publish the demo port
+- **Body:** Probe: a container on a docker network created with --internal and -p 127.0.0.1:58999:8000 refused host connections (Docker 29.8.2, Desktop). Container egress therefore cannot be cut while keeping the loopback origin. Worked around: offline is shown by no Docker image pull/build/tag event during launch with --no-build --pull never and unchanged image ids, Chromium with --host-resolver-rules that fail every host name plus a route gate recording zero non-origin requests, and a source check that the backend imports no outbound network client.
+- **Ticket:** #30
+
+## D-0092 · decision · 2026-11-16 00:49
+
+- **Stage:** 4
+- **Title:** Class alignment #30
+- **Decision:** Matches the pattern: the offline rehearsal and package checks extend Ch. 2 s2.8 conformance (real responses, contract schema, SQL readback) to the launched demo; the restart run keeps Assignment 2's standalone shape and now also proves a legacy snapshot unchanged across a second commit and a DB container restart; the boundary test keeps finance and authorization single-sourced in the backend (listing 5.1). Departure: container egress was not cut (Docker internal networks drop published ports); offline is shown at the image, browser and source levels instead.
+- **Reason:** Verification ticket; ADR-0003/0005/0006 unchanged and the client adds no commit policy. The egress limit is an environment constraint recorded as a journal issue.
