@@ -43,6 +43,7 @@
   let creating = false; // one draft POST at a time; never retried automatically
   let proposalLoading = false; // a proposal read or create owns the proposal view
   let reviewed = null; // the validated proposal read the scenario review belongs to
+  let reviewGeneration = 0; // bumped when the reviewed proposal or the context changes
   let scenarioGeneration = 0; // bumped when the scenario, proposal or context changes
   let scenarioInflight = null; // AbortController of the current scenario read
   let analyzing = false; // one Analyze POST at a time; never retried automatically
@@ -467,8 +468,7 @@
   }
 
   // Read one saved proposal under the current identity. Resolves true on success.
-  // `select` names the scenario to keep selected (the one an Analyze returned).
-  async function loadProposal(id, message, { select } = {}) {
+  async function loadProposal(id, message) {
     const mine = beginProposal(message, id);
     const controller = new AbortController();
     proposalInflight = controller;
@@ -482,9 +482,11 @@
     endProposal();
     recordDetails("GET", path, ctx, response, body);
     $("proposal-status").textContent = "";
-    if (response === null || response.status !== 200 || !isProposal(body, ctx.group, id)) {
-      // Without a verified proposal its analyses cannot be shown (and 401/404
-      // must clear protected results).
+    // A refusal (401/404/other 4xx) or an unreadable proposal clears its protected
+    // analyses. A transient failure (no response, 5xx) of a re-read of the same
+    // proposal keeps the saved snapshot already shown.
+    const transient = response === null || response.status >= 500;
+    if (!transient && (response.status !== 200 || !isProposal(body, ctx.group, id))) {
       resetScenario();
     }
     if (response === null) {
@@ -494,7 +496,7 @@
     }
     if (response.status === 200 && isProposal(body, ctx.group, id)) {
       renderProposal(body);
-      reviewScenarios(body, select);
+      reviewScenarios(body);
       $("proposal-status").textContent = `Saved proposal ${id} read as ${ctx.subject} at `
         + `${new Date().toLocaleTimeString()}.`;
       return true;
@@ -816,16 +818,22 @@
           + "portfolio. It reserves nothing and does not approve the proposal.";
   }
 
-  // Drop the review: a new proposal, identity or group, or a failed proposal read.
-  function resetScenario() {
+  // Supersede any scenario read and clear the shown result (selection included).
+  function dropShownScenario() {
     scenarioGeneration += 1;
     if (scenarioInflight) scenarioInflight.abort();
     scenarioInflight = null;
-    reviewed = null;
     selectedScenario = null;
     shownScenario = null;
     clearScenarioView();
     $("scenario-status").textContent = "";
+  }
+
+  // Drop the review: a new proposal, identity or group, or a refused proposal read.
+  function resetScenario() {
+    reviewGeneration += 1;
+    dropShownScenario();
+    reviewed = null;
     $("scenario").setAttribute("aria-busy", "false");
     $("scenario-select").replaceChildren(option("", "Open a proposal first"));
     updateScenarioControls();
@@ -844,15 +852,14 @@
   }
 
   // List the saved analyses from a proposal read. A re-read of the same
-  // proposal keeps the selected scenario and its shown snapshot; a newly
-  // opened proposal selects its latest analysis and reads it.
-  function reviewScenarios(body, select) {
+  // proposal keeps the current selection and its shown snapshot (including the
+  // scenario an Analyze returned); a newly opened proposal selects its latest
+  // analysis and reads it.
+  function reviewScenarios(body) {
     const same = reviewed !== null && reviewed.proposalId === body.proposalId;
     reviewed = body;
     const latest = body.latestScenario ? body.latestScenario.scenarioId : null;
-    let want = latest;
-    if (select !== undefined) want = select;
-    else if (same) want = selectedScenario;
+    const want = same ? selectedScenario : latest;
     const options = body.scenarios.map((s) => option(String(s.scenarioId),
       `Scenario ${s.scenarioId} · ${s.status} · portfolio version ${s.portfolioVersion}`
         + (s.scenarioId === latest ? " · latest" : "")));
@@ -990,6 +997,8 @@
     }
     const [heading, text] = explain(response.status, body, ctx,
       `scenario ${id} in Group ${ctx.group}`, "Refresh analyses");
+    // A real 401/404 also clears the protected list of saved analyses.
+    if (response.status === 401 || response.status === 404) resetScenario();
     showScenarioError(heading, text);
     showCredentials();
     return false;
@@ -1015,13 +1024,11 @@
     const proposal = reviewed;
     const ctx = context();
     analyzing = true;
-    const mine = ++scenarioGeneration;
-    if (scenarioInflight) scenarioInflight.abort();
-    scenarioInflight = null;
-    selectedScenario = null;
-    shownScenario = null;
+    // Only a new proposal, identity or group supersedes this POST's outcome; a
+    // re-read of the same proposal meanwhile does not.
+    const mine = reviewGeneration;
+    dropShownScenario();
     $("scenario-select").value = "";
-    clearScenarioView();
     updateScenarioControls();
     $("scenario-status").textContent = `Analyzing proposal ${proposal.proposalId} `
       + `(${proposal.side} ${proposal.quantity} ${proposal.securityId}) as ${who(ctx)}…`;
@@ -1031,7 +1038,7 @@
     const { response, body } = await call("POST", path, ctx);
     analyzing = false;
     updateScenarioControls();
-    if (mine !== scenarioGeneration) return; // another proposal, scenario or context now
+    if (mine !== reviewGeneration) return; // another proposal or context owns the review now
     $("scenario").setAttribute("aria-busy", "false");
     recordDetails("POST", path, ctx, response, body);
     $("scenario-status").textContent = "";
@@ -1049,11 +1056,10 @@
       const id = body.scenarioId;
       await loadScenario(id, url, `Scenario ${id} accepted (202). Reading ${url} as `
         + `${who(ctx)}…`);
-      // Re-read the proposal's summaries; the selection stays on the returned ID.
-      if (reviewed !== null && reviewed.proposalId === proposal.proposalId
-        && selectedScenario === id) {
+      // Re-read the proposal's summaries; the current selection is kept.
+      if (mine === reviewGeneration) {
         loadProposal(proposal.proposalId, `Refreshing proposal ${proposal.proposalId} as `
-          + `${who(ctx)}…`, { select: id });
+          + `${who(ctx)}…`);
       }
       return;
     }
@@ -1088,13 +1094,7 @@
   function onScenarioChange() {
     const value = $("scenario-select").value;
     if (value === "") {
-      scenarioGeneration += 1;
-      if (scenarioInflight) scenarioInflight.abort();
-      scenarioInflight = null;
-      selectedScenario = null;
-      shownScenario = null;
-      clearScenarioView();
-      $("scenario-status").textContent = "";
+      dropShownScenario();
       $("scenario").setAttribute("aria-busy", "false");
       return;
     }
@@ -1108,7 +1108,7 @@
     const proposalId = reviewed.proposalId;
     const keep = selectedScenario;
     const ok = await loadProposal(proposalId, `Refreshing proposal ${proposalId} as `
-      + `${who(context())}…`, { select: keep });
+      + `${who(context())}…`);
     if (ok && keep !== null && selectedScenario === keep && reviewed !== null
       && reviewed.proposalId === proposalId) {
       loadScenario(keep, statusUrlFor(keep), `Refreshing scenario ${keep} as `

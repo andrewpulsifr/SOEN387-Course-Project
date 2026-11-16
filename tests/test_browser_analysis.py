@@ -206,6 +206,14 @@ def test_analyze_follows_its_own_202_and_reviews_the_saved_snapshot(
     status, other = request_json(demo_origin, f"/groups/1/proposals/{pid}/scenarios",
                                  "g1-approver1", {})
     assert status == 202 and other["scenarioId"] > accepted["scenarioId"]
+    # A re-read of the same proposal meanwhile neither reads that newer latest
+    # scenario nor supersedes the held Analyze.
+    with page.expect_response(is_read) as info:
+        page.click("#refresh-proposal")
+    assert info.value.json()["latestScenario"]["scenarioId"] == other["scenarioId"]
+    expect(page.locator("#analyze")).to_have_text("Analyzing…")
+    expect(page.locator("#scenario-select")).to_have_value("")
+    assert scenario_gets == []
     with page.expect_response(is_read) as reread:
         with page.expect_response(is_scenario_read) as read:
             held[0].fulfill(response=real)
@@ -275,6 +283,12 @@ def test_analyze_follows_its_own_202_and_reviews_the_saved_snapshot(
     expect_review(page, body)
     expect(page.locator("#scenario-draft-version")).to_have_text("0")
     assert len(scenario_gets) == sent  # the saved snapshot is kept, not re-read
+    # A transient proposal-refresh failure (dropped in the network) keeps it too.
+    page.route(f"**/groups/1/proposals/{pid}", lambda route: route.abort())
+    page.click("#refresh-proposal")
+    expect(page.locator("#proposal-error-heading")).to_have_text("No response")
+    expect_review(page, body)
+    page.unroute(f"**/groups/1/proposals/{pid}")
     with page.expect_response(is_scenario_read) as read:
         with page.expect_response(is_read):
             page.click("#refresh-scenario")
@@ -340,7 +354,9 @@ def test_analyze_follows_its_own_202_and_reviews_the_saved_snapshot(
     assert newest["current"]["cashCad"] == f"{live['cash_cents'] // 100}.{live['cash_cents'] % 100:02d}"
     assert proposal_state(fresh_db, pid) == "DRAFT"
     assert_no_token_leak(page, tokens)
-    assert_clean_evidence(evidence, demo_origin)
+    evidence["console"] = [t for t in evidence["console"] if not PLANNED.search(t)]
+    assert_clean_evidence(evidence, demo_origin,
+                          aborted={demo_origin + f"/groups/1/proposals/{pid}"})
 
 
 @pytest.mark.browser
@@ -583,10 +599,13 @@ def test_interrupted_analyze_access_changes_and_late_responses(
         expect(page.locator("#scenario-error-heading")).to_have_text(
             "404 NOT_FOUND: not visible to g1-member")
         expect_cleared(page)
+        assert options(page) == [("", "Open a proposal first")]  # protected list cleared too
+        expect(page.locator("#refresh-scenario")).to_be_disabled()
         with page.expect_response(is_read) as info:
-            page.click("#refresh-scenario")
+            page.click("#refresh-proposal")
         assert info.value.status == 404
-        assert options(page) == [("", "Open a proposal first")]
+        expect(page.locator("#proposal-error-heading")).to_have_text(
+            "404 NOT_FOUND: not visible to g1-member")
     finally:
         set_membership(fresh_db, "g1-member", 1, "member")
     with page.expect_response(is_scenario_read):
