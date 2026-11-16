@@ -1601,3 +1601,9 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Realign the learning editions to c4f333e and lead the demo with the workspace
 - **Decision:** The walkthrough and demo guide now describe c4f333e: the demo runs in the workspace launched by scripts/demo.py (prices-demo-v2), with Swagger and curl on the ordinary stack as backup; anchors, the layer table, history and drill callers were updated, and the 40bad73 editions are archived under _internal/learning/archive/40bad73.
 - **Reason:** Fifty commits since 40bad73 added the saved history, the workspace and the demo launcher, so the old guide quoted prices-v1 numbers, deferred a client that shipped and skipped the launcher. The workspace sequence, races and curl fallback were rehearsed against the current code before the demo.
+
+## D-0094 · decision · 2026-11-16 14:56
+
+- **Title:** Give the learning editions one emphasis vocabulary in HTML and Word
+- **Decision:** Bold lead labels are classified once in the toolkit theme (do, say, state, look, verify, recover, optional, topic; plum reserved for spoken lines) and rendered the same way by both exporters, with step timing badges, code captions and a Word Summary style; both learning docs had the emphasis pass applied and were rebuilt in place after the owner approved the visual check.
+- **Reason:** Both editions read as one flat run of dark text and Word showed every Q&A summary as a heading. Review fixed eight toolkit findings (label near-miss too broad, pipe in code splitting headings, duplicate Word borders, summary class mismatch, hard-coded Expect, CSS not generated from the theme, inherited caption keys, quotation lint gaps) and nine content findings, including a missing profile switch in demo step 7 and tab B's starting profile; a fact lock showed no code, link, number or UI string was lost.

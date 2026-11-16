@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ClearFolio learning documents</title><style>:root{--ink:#17252C;--muted:#4C5B63;--paper:#FFFFFF;--canvas:#E4E9ED;--section:#203E50;--blue:#245C74;--blue-wash:#EAF3FB;--green:#225E4A;--green-wash:#EAF4EE;--amber:#815518;--amber-wash:#FFF3D6;--line:#687B87;--neutral-wash:#EDF1F5;--stripe:#F4F6F8;--link-hover:#123E52}
+<title>ClearFolio learning documents</title><style>:root{--ink:#17252C;--muted:#4C5B63;--paper:#FFFFFF;--canvas:#E4E9ED;--section:#203E50;--section-wash:#E6EEF4;--blue:#245C74;--blue-wash:#EAF3FB;--green:#225E4A;--green-wash:#EAF4EE;--amber:#815518;--amber-wash:#FFF3D6;--plum:#6B2D5C;--plum-wash:#F7EDF4;--line:#687B87;--neutral-wash:#EDF1F5;--stripe:#F4F6F8;--link-hover:#123E52}
 /* Colours are injected from theme.json by build.mjs. */
 :root { color-scheme: light; }
 * { box-sizing: border-box; }
@@ -60,6 +60,15 @@ blockquote { margin: 1.2rem 0; padding: .2rem 1rem; border-left: 4px solid var(-
 .callout-green { --callout-ink: var(--green); --callout-wash: var(--green-wash); }
 .callout-amber { --callout-ink: var(--amber); --callout-wash: var(--amber-wash); }
 .callout > p:first-child > strong:first-child { color: var(--callout-ink); }
+/* Lead labels: one meaning per colour, always attached to a label word.
+   build.mjs generates each .lead-{kind} rule from theme.emphasis. */
+.lead { --lead-ink: var(--ink); --lead-wash: transparent; }
+.lead .label { color: var(--lead-ink); background: var(--lead-wash); font-weight: 700; padding: .05rem .4rem; border-radius: .25rem; margin-right: .1rem; }
+h2:has(> .badge), h3:has(> .badge) { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 1rem; }
+.badge { margin-left: auto; font-size: .8rem; font-weight: 600; letter-spacing: 0; white-space: nowrap; color: var(--muted); }
+.code-caption { margin: 1rem 0 -.6rem; font-size: .75rem; font-weight: 700; letter-spacing: .04em; color: var(--muted); }
+summary.summary-plain { border-left: 4px solid var(--line); }
+summary.summary-check { border-left: 4px solid var(--green); }
 details { margin: 1.2rem 0; border: 1px solid var(--line); border-radius: .3rem; }
 summary { cursor: pointer; font-weight: 650; color: var(--ink); background: var(--stripe); padding: .75rem 1rem; line-height: 1.5; border-radius: .25rem; }
 details[open] > summary { border-bottom: 1px solid var(--line); border-radius: .25rem .25rem 0 0; }
@@ -107,6 +116,8 @@ dialog pre .target-line { background: var(--amber-wash); border-left: 3px solid 
   .callout > p:first-child > strong:first-child { color: CanvasText; }
   nav a[aria-current=true] { color: LinkText; background: Canvas; border-left: 4px solid Highlight; }
   :focus-visible { outline: 3px solid Highlight; box-shadow: none; }
+  .lead .label, .badge, .code-caption { color: CanvasText; background: Canvas; }
+  .lead, summary.summary-plain, summary.summary-check { border-left-color: CanvasText !important; }
 }
 @media print {
   body { background: white; font-size: 11pt; }
@@ -127,8 +138,19 @@ dialog pre .target-line { background: var(--amber-wash); border-left: 3px solid 
   pre, tr { break-inside: avoid; }
   a { color: inherit; }
   .build-note { display: none; }
+  .lead .label, .badge, .code-caption { color: black; background: white; }
+  .lead, summary.summary-plain, summary.summary-check { border-left-color: black !important; }
+  .lead, .code-caption { break-after: avoid; }
 }
-</style></head>
+
+.lead-do{--lead-ink:var(--section);--lead-wash:var(--section-wash)}.lead-do{border-left:4px solid var(--lead-ink);padding-left:.75rem}
+.lead-say{--lead-ink:var(--plum);--lead-wash:var(--plum-wash)}.lead-say{border-left:4px solid var(--lead-ink);padding-left:.75rem}.lead-say .lead-body{font-style:italic}
+.lead-state{--lead-ink:var(--muted);--lead-wash:var(--neutral-wash)}
+.lead-look{--lead-ink:var(--blue);--lead-wash:var(--blue-wash)}
+.lead-verify{--lead-ink:var(--green);--lead-wash:var(--green-wash)}
+.lead-recover{--lead-ink:var(--amber);--lead-wash:var(--amber-wash)}
+.lead-optional{--lead-ink:var(--muted);--lead-wash:transparent}.lead-optional .label{padding:0}
+.lead-topic{--lead-ink:var(--ink);--lead-wash:transparent}.lead-topic .label{padding:0}</style></head>
 <body data-document="_internal/learning/README.md:9b89341f7b48">
 <a class="skip" href="#reading">Skip to document</a>
 <div class="layout"><aside aria-label="Reading navigation">
@@ -176,6 +198,7 @@ dialog pre .target-line { background: var(--amber-wash); border-left: 3px solid 
 <p>The source code baseline is <code>c4f333e</code>. The first editions, built against <code>40bad73</code>, are kept unchanged in <a href="archive/40bad73/README.md"><code>archive/40bad73/</code></a>. The Markdown is the editable source; browser and Word files are derived editions. Code shown inside a browser source panel is a snapshot taken at build time. Rebuild after changing code or documentation.</p>
 <p>The separate local Git repository <code>learning-docs-toolkit</code> contains the evidence, rules, templates, renderer, and Word exporter. Keep it beside this project on the Desktop, or substitute its location below. It has no remote configured.</p>
 <p>From the project root, with the toolkit beside it:</p>
+<p class="code-caption">Terminal</p>
 <pre><code class="language-sh">node ../learning-docs-toolkit/build.mjs --root . --project ClearFolio --tokens-dir /tmp/clearfolio-learning-tokens _internal/learning/README.md _internal/learning/code-walkthrough.md _internal/learning/milestone-demo.md
 python3 ../learning-docs-toolkit/export_docx.py --tokens /tmp/clearfolio-learning-tokens/code-walkthrough.json --source _internal/learning/code-walkthrough.md --root . --project ClearFolio --code-base https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/c4f333e --output _internal/learning/code-walkthrough.docx
 python3 ../learning-docs-toolkit/export_docx.py --tokens /tmp/clearfolio-learning-tokens/milestone-demo.json --source _internal/learning/milestone-demo.md --root . --project ClearFolio --code-base https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/c4f333e --output _internal/learning/milestone-demo.docx
