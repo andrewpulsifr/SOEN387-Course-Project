@@ -2,7 +2,9 @@
 
 **Goal:** demonstrate the published contract, the protected shared portfolio and working authorization, with the next action visible at each step.
 
-**When:** Monday 16 November 2026, 4:20 to 4:35 PM, ER 1162, in person. No slides. **Budget:** talk 5 minutes, demo 7 minutes, questions 3 minutes. These are rehearsal targets; adjust them after timing a full run.
+**When:** Monday 16 November 2026, 4:20 to 4:35 PM, ER 1162, in person. No slides.
+
+**Budget:** talk 5 minutes, demo 7 minutes, questions 3 minutes. These are rehearsal targets; adjust them after timing a full run.
 
 **Code snapshot:** `c4f333e`. Main flow: workspace (`scripts/demo.py`, prices-demo-v2); backup: Swagger/curl on the ordinary stack (prices-v1). The [walkthrough](code-walkthrough.md) explains the implementation. This cue sheet keeps preparation and long answers outside the live sequence.
 
@@ -57,8 +59,10 @@ python3 scripts/check_dod.py
 - [ ] Turn Wi-Fi off. Run `python3 scripts/demo.py --fresh` and follow section 3 in the workspace. Time the talk and the demo. The network tab should show only the local host.
 - [ ] Start the ordinary stack too with `docker compose up -d --wait`. It serves the races and the Swagger backup on the `API_PORT` set in `.env`: 8000 by default, 8001 on this laptop. The demo project uses ports 8387 and 55387, so the two stacks do not clash.
 - [ ] Run `python3 tests/run_races.py` offline. It needs the ordinary `db` on port 5432, uses disposable databases and checks that demo rows do not change.
+> **Consequence:** each `docker compose down -v` below deletes the ordinary stack's database volume and its demo trades.
+
 - [ ] Reset the ordinary stack with `docker compose down -v` and `docker compose up -d --wait`, then run `BASE=http://127.0.0.1:8001 sh scripts/demo_curl.sh` offline (leave out `BASE=` when `API_PORT` is 8000). It requires `jq` and changes group 1 demo state. Its output is now long, because every READY scenario carries its 61-point `history`.
-- [ ] Reset the ordinary stack to a clean seed again for the backup. Each `down -v` deletes that stack's database volume.
+- [ ] Reset the ordinary stack to a clean seed again for the backup.
 
 > **Check:** the curl fallback passed on 16 November at `c4f333e`, with every expected status from readiness to the final portfolio. Re-run it once offline before relying on it.
 
@@ -70,7 +74,7 @@ python3 scripts/check_dod.py
 > **Expect:** `ClearFolio demo ready at http://127.0.0.1:8387/` and a browser tab on the workspace.
 
 - [ ] Have the ordinary stack up with `docker compose up -d --wait` for the races and the Swagger backup.
-- [ ] Terminal at the repository root with a large font. Two browser tabs on the [workspace](http://127.0.0.1:8387/), both on Group 1 and `g1-member`.
+- [ ] Terminal at the repository root with a large font. Two browser tabs on the [workspace](http://127.0.0.1:8387/), both on Group 1: tab A on Profile `g1-member`, tab B on Profile `g1-approver2`.
 - [ ] For the backup, reload local Swagger at `http://127.0.0.1:8001/docs` (or your `API_PORT`) so no authorization remains. Swagger keeps authorization in page memory only.
 - [ ] Keep this cue sheet, the [walkthrough](code-walkthrough.md) and the fallback command open.
 
@@ -117,9 +121,11 @@ READ COMMITTED lets the waiting commit re-read the winner's state and return a b
 
 **State strip:** workspace at `http://127.0.0.1:8387/`; group `1`; tab A starts as `g1-member`, tab B is `g1-approver2`; clean portfolio CAD 100.00, version `0`, A 1; fixture prices-demo-v2.
 
-The workspace sends each request once per click. If a step shows another ID, use the one on screen.
+The workspace sends each request once per click.
 
-### Step 1 Launch and readiness target 0 to 30 seconds
+**If a step shows another ID:** use the one on screen.
+
+### Step 1 Launch and readiness | 0 to 30 s
 
 **Do in the terminal:** show the launcher output from 4 PM, then check readiness.
 
@@ -131,17 +137,17 @@ curl -s http://127.0.0.1:8387/health/ready
 
 **Say:** "The launcher runs its own Compose project from images built while online. Startup applies the migrations and seeds before serving."
 
-### Step 2 Read the portfolio as a member target 30 to 60 seconds
+### Step 2 Read the portfolio as a member | 30 to 60 s
 
 **Role:** tab A, Group 1, Profile `g1-member`.
 
 **Do:** look at the portfolio section, or select **Refresh portfolio**.
 
-> **Expect:** Group 1 portfolio CAD 100.00, version 0, holdings A 1, and the credential expiry time.
+> **Expect:** Group 1 portfolio **CAD 100.00, version 0**, holdings A 1, and the credential expiry time.
 
 **Say:** "The page got short-lived demo credentials from the service at launch. It never signs anything itself."
 
-### Step 3 Create a draft target 60 to 90 seconds
+### Step 3 Create a draft | 60 to 90 s
 
 **Role:** tab A, `g1-member`.
 
@@ -151,7 +157,7 @@ curl -s http://127.0.0.1:8387/health/ready
 
 **Say:** "A draft reserves nothing. The portfolio changes only when an approver commits."
 
-### Step 4 Analyze target 90 to 170 seconds
+### Step 4 Analyze | 90 to 170 s
 
 **Role:** tab A, `g1-member`.
 
@@ -161,6 +167,8 @@ curl -s http://127.0.0.1:8387/health/ready
 
 **Do:** click the **Inspect a date** slider and press End to show the final date, 2026-10-31, in the readout.
 
+> **Expect:** the readout shows the last two table rows for 2026-10-31.
+
 | Metric (prices-demo-v2) | Current | Proposed |
 | --- | --- | --- |
 | Mean daily return | 0.000386 | 0.000701 |
@@ -168,33 +176,35 @@ curl -s http://127.0.0.1:8387/health/ready
 | Final growth index | 102.04 | 104.13 |
 | Final rolling volatility, 20 returns | 0.007113 | 0.005461 |
 
-**Say:** "These match an independent exact-fraction oracle. The history has 61 dated points, and the rolling line starts on September 21 because it needs 20 returns. It's a historical illustration, not a forecast." See the [history oracle](../frontend/evidence/independent-history-oracle.md).
+**Say:** "These match an independent exact-fraction oracle. The history has 61 dated points, and the rolling line starts on September 21 because it needs 20 returns. It's a historical illustration, not a forecast."
+
+**Source:** [history oracle](../frontend/evidence/independent-history-oracle.md).
 
 **Say:** "Analysis completes synchronously behind the 202 contract today. Week 12 changes the internals."
 
-### Step 5 Commit as a member target 170 to 200 seconds
+### Step 5 Commit as a member | 170 to 200 s
 
 **Role:** tab A, `g1-member`.
 
 **Do:** select **Commit proposal**.
 
-> **Expect:** "403 FORBIDDEN: approver required" and a note that the key was not used. No receipt.
+> **Expect:** **"403 FORBIDDEN: approver required"** and a note that the key was not used. No receipt.
 
 **Say:** "The token says who I am. The database says this member can't approve."
 
-### Step 6 Commit a competing trade in tab B target 200 to 260 seconds
+### Step 6 Commit a competing trade in tab B | 200 to 260 s
 
 **Role:** tab B, Group 1, Profile `g1-approver2`.
 
 **Do:** set Side `SELL`, Security `A`, Quantity `1`. Select **Create proposal**, **Analyze proposal**, then **Commit proposal**.
 
-> **Expect:** a receipt with CAD 200.00, version 1 and no holdings.
+> **Expect:** a receipt with **CAD 200.00, version 1** and no holdings.
 
-### Step 7 Stale approval and recovery in tab A target 260 to 330 seconds
+### Step 7 Stale approval and recovery in tab A | 260 to 330 s
 
-**Role:** tab A, Profile `g1-approver1`. The BUY 1 B review from step 4 is still shown.
+**Role:** tab A. The BUY 1 B review from step 4 is still shown.
 
-**Do:** select **Commit proposal**.
+**Do:** choose Profile `g1-approver1`, then select **Commit proposal**.
 
 > **Expect:** "409 STALE_PORTFOLIO: the portfolio changed after this review". The old tables stay under "Reviewed evidence kept: approval refused (409 STALE_PORTFOLIO)".
 
@@ -202,9 +212,9 @@ curl -s http://127.0.0.1:8387/health/ready
 
 **Do:** select **Analyze again**, then **Commit proposal**.
 
-> **Expect:** a receipt with CAD 100.00, version 2 and B 1.
+> **Expect:** a receipt with **CAD 100.00, version 2 and B 1**.
 
-### Step 8 Replay the last commit target 330 to 350 seconds
+### Step 8 Replay the last commit | 330 to 350 s
 
 **Role:** tab A, `g1-approver1`.
 
@@ -214,9 +224,9 @@ curl -s http://127.0.0.1:8387/health/ready
 
 **Say:** "Same key, same body bytes, so the stored result comes back. Nothing trades twice."
 
-### Step 9 Show all four races target 350 to 390 seconds
+### Step 9 Show all four races | 350 to 390 s
 
-**Do in the terminal:** this uses the ordinary Compose `db` on port 5432.
+**Do in the terminal:** run the races. They use the ordinary Compose `db` on port 5432.
 
 ```sh
 python3 tests/run_races.py
@@ -231,9 +241,11 @@ python3 tests/run_races.py
 | One proposal and two keys | 201 plus 409 `PROPOSAL_ALREADY_COMMITTED` |
 | Same key and body | Identical 201s, same transaction ID, one ledger row |
 
-**Say:** "All protected cases reconcile to CAD20, eight C, version 1, one trade." Their starting fixture differs from this demo's trades.
+**Say:** "All protected cases reconcile to CAD20, eight C, version 1, one trade."
 
-### Step 10 Show identity and group rejection target 390 to 410 seconds
+Their starting fixture differs from this demo's trades.
+
+### Step 10 Show identity and group rejection | 390 to 410 s
 
 **Role:** tab A.
 
@@ -247,7 +259,7 @@ python3 tests/run_races.py
 
 **Say:** "401 means no identity. 404 hides whether a group I don't belong to exists. The member 403 was in step 5."
 
-### Step 11 Open the contract target 410 to 420 seconds
+### Step 11 Open the contract | 410 to 420 s
 
 **Do:** open [`/docs`](http://127.0.0.1:8387/docs) from the workspace.
 
@@ -267,15 +279,19 @@ docker compose exec -T api python3 -m clearfolio.auth g1-approver1
 docker compose exec -T api python3 -m clearfolio.auth g2-member
 ```
 
+> **Expect:** one token per command.
+
 **Say:** "This is a development CLI, and tokens last one hour. Whoever has the shared secret can mint, so the service has no HTTP login endpoint."
 
-**Role:** `g1-member`. In Swagger, choose **Authorize**, paste that token without `Bearer `, authorize and close.
+**Role:** `g1-member`.
 
-**Do:** `GET /groups/1/portfolio`, then `POST /groups/1/proposals` with:
+**Do:** in Swagger, choose **Authorize**, paste that token without `Bearer `, authorize and close. Then send `GET /groups/1/portfolio`, then `POST /groups/1/proposals` with:
 
 ```json
 {"side":"BUY","securityId":"B","quantity":1}
 ```
+
+> **Expect:** 200 with `cashCad: "100.00"`, one A and `version: 0`, then 201 with proposal `1`, DRAFT, `draftVersion: 0`.
 
 **Do:** `POST /groups/1/proposals/1/scenarios`, body `{}`, then GET the returned `statusUrl`.
 
