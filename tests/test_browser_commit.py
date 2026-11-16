@@ -35,7 +35,7 @@ from playwright.sync_api import expect
 from contract import validate_response
 from live_server import request_json
 from test_browser_analysis import (
-    analyze, expect_review, is_scenario_read, open_page, proposal_state, saved, wait,
+    analyze, expect_review, is_analyze, is_scenario_read, open_page, proposal_state, saved, wait,
 )
 from test_browser_proposals import create, is_read, watch_posts
 from test_browser_workspace import (  # noqa: F401 (fixtures used by name)
@@ -69,7 +69,7 @@ def outcomes(url):
             "FROM idempotency_outcomes ORDER BY id").fetchall()
 
 
-def state(url):
+def commit_state(url):
     """Everything a commit may change, for before/after comparisons."""
     return portfolio_rows(url, 1), portfolio_rows(url, 2), ledger_rows(url), outcomes(url)
 
@@ -215,7 +215,7 @@ def test_member_refusal_commit_receipt_and_exact_replay(
         "portfolio does not change them: if the portfolio has moved, the service refuses with "
         "409 STALE_PORTFOLIO and nothing is traded.")
     assert not [p for p in posts if COMMIT.search(p)]
-    seeded = state(fresh_db)
+    seeded = commit_state(fresh_db)
     assert seeded[2] == [] and seeded[3] == []
 
     # CM-02 (expected error demo): a member's attempt is the real 403; the key stays unbound.
@@ -234,7 +234,7 @@ def test_member_refusal_commit_receipt_and_exact_replay(
     expect(page.locator("#receipt")).to_be_hidden()
     expect(page.locator("#commit")).to_be_enabled()
     expect(page.locator("#replay-commit")).to_be_enabled()
-    assert state(fresh_db) == seeded
+    assert commit_state(fresh_db) == seeded
 
     # CM-03: an approver's Commit is a new attempt with a fresh key; in flight
     # both controls are locked and extra clicks send nothing; then the receipt.
@@ -292,14 +292,14 @@ def test_member_refusal_commit_receipt_and_exact_replay(
 
     # CM-04: Retry/replay after success resends the same bytes and key and
     # returns the stored receipt without another trade.
-    after = state(fresh_db)
+    after = commit_state(fresh_db)
     response = commit_ok(page, demo_origin, "#replay-commit")
     assert sent[2][:2] == (first_body, first_key)
     assert response.json() == receipt
     expect_receipt(page, receipt)
     expect(page.locator("#receipt-note")).to_contain_text(
         f"Replayed outcome of the commit sent with key {first_key}")
-    assert state(fresh_db) == after
+    assert commit_state(fresh_db) == after
 
     # CM-05: the receipt is not live state: another trade moves the portfolio,
     # and Refresh portfolio shows it while the receipt keeps its own values.
@@ -309,7 +309,7 @@ def test_member_refusal_commit_receipt_and_exact_replay(
     expect(page.locator("#portfolio-version")).to_have_text("2")
     expect(page.locator("#portfolio-cash")).to_have_text("CAD 180.00")
     expect_receipt(page, receipt)
-    moved = state(fresh_db)
+    moved = commit_state(fresh_db)
 
     # CM-06 (expected error demos): each replay is authorized again as the
     # current profile; refusals trade nothing and clear protected views.
@@ -335,7 +335,7 @@ def test_member_refusal_commit_receipt_and_exact_replay(
     assert refused.status == 401 and sent[5] == (first_body, first_key, False)
     validate_response("post", COMMIT_PATH, 401, refused.json())
     expect(page.locator("#commit-error-heading")).to_have_text("401 UNAUTHORIZED: no identity")
-    assert state(fresh_db) == moved
+    assert commit_state(fresh_db) == moved
 
     # CM-07: the same key with a changed body is refused over real HTTP; the
     # page's replay of the frozen attempt still returns the stored receipt.
@@ -344,12 +344,12 @@ def test_member_refusal_commit_receipt_and_exact_replay(
                                 "g1-approver1", changed, key=first_key)
     assert status == 409 and body["code"] == "IDEMPOTENCY_KEY_REUSED"
     validate_response("post", COMMIT_PATH, 409, body)
-    assert state(fresh_db) == moved
+    assert commit_state(fresh_db) == moved
     reread_as(page, "g1-approver1")
     response = commit_ok(page, demo_origin, "#replay-commit")
     assert response.json() == receipt and sent[-1][:2] == (first_body, first_key)
     expect_receipt(page, receipt)
-    assert state(fresh_db) == moved
+    assert commit_state(fresh_db) == moved
     assert len(ledger_rows(fresh_db)) == 2
 
     assert_no_token_leak(page, tokens)
@@ -370,7 +370,7 @@ def test_outcome_unknown_after_a_real_commit_and_exact_replay(
     pid = create(page, fresh_db, side="BUY", security="C", quantity="1").json()["proposalId"]
     response, _ = analyze(page)
     sid = response.json()["scenarioId"]
-    before = state(fresh_db)
+    before = commit_state(fresh_db)
 
     # CM-08: the service really commits; its response is lost before the page
     # sees it. The database change is proven before the response is dropped.
@@ -379,7 +379,7 @@ def test_outcome_unknown_after_a_real_commit_and_exact_replay(
     def lose_response(route):
         real = route.fetch()
         lost["status"], lost["body"] = real.status, real.json()
-        lost["state"] = state(fresh_db)
+        lost["state"] = commit_state(fresh_db)
         lost["proposal"] = proposal_state(fresh_db, pid)
         route.abort()
 
@@ -413,7 +413,7 @@ def test_outcome_unknown_after_a_real_commit_and_exact_replay(
         "until then.")
     expect(page.locator("#replay-commit")).to_be_enabled()
     expect_attempt(page, pid, sid, 0, key)
-    assert state(fresh_db) == lost["state"]
+    assert commit_state(fresh_db) == lost["state"]
     page.screenshot(path=tmp_path / "commit-unknown.png", full_page=True)
 
     # CM-09: the exact replay returns the stored receipt; still one trade.
@@ -423,7 +423,7 @@ def test_outcome_unknown_after_a_real_commit_and_exact_replay(
     validate_response("post", COMMIT_PATH, 201, response.json())
     expect(page.locator("#commit-unknown")).to_be_hidden()
     expect_receipt(page, lost["body"])
-    assert state(fresh_db) == lost["state"]
+    assert commit_state(fresh_db) == lost["state"]
     expect_committed_live(page, fresh_db, pid, lost["body"])
     page.screenshot(path=tmp_path / "commit-replayed.png", full_page=True)
 
@@ -455,7 +455,7 @@ def test_stale_conflict_stored_failure_legacy_commit_and_late_response(
     expect(page.locator("#portfolio-version")).to_have_text("1")
     expect(page.locator("#scenario-live-version")).to_have_text("1")
     expect_target(page, pid, old_sid, 0)
-    moved = state(fresh_db)
+    moved = commit_state(fresh_db)
     refused = commit_refused(page)
     assert refused.status == 409
     stale = refused.json()
@@ -474,25 +474,38 @@ def test_stale_conflict_stored_failure_legacy_commit_and_late_response(
     expect_target(page, pid, old_sid, 0)
     expect_review(page, saved(fresh_db, old_sid))
     expect(page.locator("#commit")).to_be_enabled()
-    portfolios, _, ledger, stored = state(fresh_db)
+    portfolios, _, ledger, stored = commit_state(fresh_db)
     assert (portfolios, ledger) == (moved[0], moved[2])
     assert stored == moved[3] + [(1, stale_key, "POST", f"/groups/1/proposals/{pid}/commit",
                                   409, stale)]
     page.screenshot(path=tmp_path / "commit-stale.png", full_page=True)
 
     # CM-11: replaying the stored business failure returns it unchanged.
-    after = state(fresh_db)
+    after = commit_state(fresh_db)
     replayed = commit_refused(page, "#replay-commit")
     assert replayed.status == 409 and replayed.json() == stale
     assert sent[1][:2] == (stale_body, stale_key)
     expect(page.locator("#commit-error-heading")).to_have_text(
         "409 STALE_PORTFOLIO: the portfolio changed after this review")
-    assert state(fresh_db) == after
+    assert commit_state(fresh_db) == after
 
     # CM-12: a repaired approval: Analyze again, review, then a new deliberate
-    # Commit with a fresh key and the new reviewed version.
-    response, _ = analyze(page)
-    new_sid = response.json()["scenarioId"]
+    # Commit with a fresh key and the new reviewed version. While the Analyze
+    # POST is held, neither commit control can send.
+    held = []
+    page.route(f"**/groups/1/proposals/{pid}/scenarios", lambda route: held.append(route))
+    page.click("#analyze")
+    expect(page.locator("#analyze")).to_have_text("Analyzing…")
+    expect(page.locator("#commit")).to_be_disabled()
+    expect(page.locator("#replay-commit")).to_be_disabled()
+    with page.expect_response(is_read):
+        with page.expect_response(is_scenario_read):
+            with page.expect_response(is_analyze) as accepted:
+                held[0].continue_()
+    page.unroute(f"**/groups/1/proposals/{pid}/scenarios")
+    expect(page.locator("#replay-commit")).to_be_enabled()
+    assert len(sent) == 2
+    new_sid = accepted.value.json()["scenarioId"]
     expect_target(page, pid, new_sid, 1)
     expect_attempt(page, pid, old_sid, 0, stale_key)  # the old attempt is not rewritten
     response = commit_ok(page, demo_origin)
@@ -507,7 +520,10 @@ def test_stale_conflict_stored_failure_legacy_commit_and_late_response(
     assert len(ledger_rows(fresh_db)) == 2
 
     # CM-13: an eligible legacy READY scenario without history still commits.
+    # Opening another proposal clears the previous proposal's receipt.
     pid = create(page, fresh_db, side="BUY", security="B", quantity="1").json()["proposalId"]
+    expect_no_outcome(page)
+    expect(page.locator("#commit-status")).to_have_text("")
     response, _ = analyze(page)
     legacy_id = response.json()["scenarioId"]
     with psycopg.connect(fresh_db) as conn:
@@ -556,7 +572,7 @@ def test_stale_conflict_stored_failure_legacy_commit_and_late_response(
     expect(page.locator("#attempt-note")).to_have_text(
         "No commit attempted in Group 2 from this tab.")
     assert ledger_rows(fresh_db)[-1][2] == pid  # it really committed
-    committed = state(fresh_db)
+    committed = commit_state(fresh_db)
     with page.expect_response(is_scenario_read):
         with page.expect_response(is_read):
             page.select_option("#group", "1")
@@ -565,7 +581,7 @@ def test_stale_conflict_stored_failure_legacy_commit_and_late_response(
     response = commit_ok(page, demo_origin, "#replay-commit")
     assert response.json() == late.json() and sent[-1][1] == late_key
     expect_receipt(page, late.json())
-    assert state(fresh_db) == committed
+    assert commit_state(fresh_db) == committed
 
     assert_no_token_leak(page, tokens)
     evidence["console"] = [t for t in evidence["console"] if not PLANNED.search(t)]

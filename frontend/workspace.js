@@ -841,6 +841,8 @@
   // Drop the review: a new proposal, identity or group, or a refused proposal read.
   function resetScenario() {
     reviewGeneration += 1;
+    // A commit outcome belongs to the proposal it was shown with, not the next one.
+    if (!committing) clearCommitOutcome();
     dropShownScenario();
     reviewed = null;
     $("scenario").setAttribute("aria-busy", "false");
@@ -1189,7 +1191,7 @@
             : `Choose a READY analysis of proposal ${p.proposalId} to commit it.`;
     const replay = $("replay-commit");
     replay.textContent = committing && replaying ? "Replaying…" : "Retry/replay last commit";
-    replay.disabled = committing || record === null;
+    replay.disabled = committing || analyzing || record === null;
     $("attempt-list").hidden = record === null;
     if (record === null) {
       $("attempt-note").textContent = `No commit attempted in Group ${group} from this tab.`;
@@ -1420,7 +1422,7 @@
 
   function replayCommit() {
     const record = attempts.get(context().group);
-    if (committing || record === undefined) return;
+    if (committing || analyzing || record === undefined) return;
     sendCommit(record.request, true);
   }
 
