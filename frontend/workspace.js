@@ -19,7 +19,7 @@
   const tokens = new Map(); // subject -> bearer token (memory only)
   const profiles = new Map(); // subject -> {groupId, role}
   let expiresAt = null;
-  let generation = 0; // portfolio: bumped on every context change or refresh
+  let portfolioGeneration = 0; // bumped on every context change or portfolio refresh
   let inflight = null; // AbortController of the current portfolio read
   let contextGeneration = 0; // bumped when the group or profile changes
   let proposalGeneration = 0; // bumped when the current proposal selection changes
@@ -121,6 +121,16 @@
     }
   }
 
+  // A new identity or group must not inherit the previous context's response body.
+  function clearDetails() {
+    $("details-empty").hidden = false;
+    $("details-list").hidden = true;
+    for (const id of ["detail-request", "detail-identity", "detail-authorization",
+      "detail-request-body", "detail-status", "detail-request-id", "detail-body"]) {
+      $(id).textContent = "";
+    }
+  }
+
   function recordDetails(method, path, ctx, response, body, requestBody) {
     $("details-empty").hidden = true;
     $("details-list").hidden = false;
@@ -156,8 +166,9 @@
         + `then select ${retry}.`];
     }
     if (status === 400 || status === 422) {
-      return [`${status} ${code}: request refused`, `${(body && body.message) || ""} The service's `
-        + "validation decides; nothing was saved."];
+      const message = body && body.message ? `${body.message} ` : "";
+      return [`${status} ${code}: request refused`, `${message}The service's validation `
+        + "decides; nothing was saved."];
     }
     return [`${status} ${code}`, (body && body.message) || `${what} could not be read.`];
   }
@@ -208,7 +219,7 @@
   }
 
   async function refreshPortfolio() {
-    const mine = ++generation;
+    const mine = ++portfolioGeneration;
     if (inflight) inflight.abort();
     const controller = new AbortController();
     inflight = controller;
@@ -223,7 +234,7 @@
 
     const { response, body } = await call("GET", path, ctx, { signal: controller.signal });
     // A newer context or refresh owns the page now: render nothing from this one.
-    if (mine !== generation) return;
+    if (mine !== portfolioGeneration) return;
     inflight = null;
     $("portfolio").setAttribute("aria-busy", "false");
     button.disabled = false;
@@ -345,7 +356,7 @@
     });
     $("remembered").replaceChildren(placeholder, ...options);
     $("remembered").value = active !== null && ids.includes(active) ? String(active) : "";
-    $("refresh-proposal").disabled = $("remembered").value === "";
+    $("refresh-proposal").disabled = creating || $("remembered").value === "";
   }
 
   // ---- saved proposal view ----
@@ -410,7 +421,7 @@
 
   function endProposal() {
     $("proposal").setAttribute("aria-busy", "false");
-    $("refresh-proposal").disabled = $("remembered").value === "";
+    $("refresh-proposal").disabled = creating || $("remembered").value === "";
   }
 
   // Read one saved proposal under the current identity. Resolves true on success.
@@ -463,6 +474,14 @@
     }
   }
 
+  // While a draft POST is in flight, Create and the same-group lookup controls are
+  // locked, so its outcome (including a lost response) is the one the view shows.
+  function setCreating(on) {
+    creating = on;
+    for (const id of ["create-proposal", "open-proposal", "remembered"]) $(id).disabled = on;
+    $("refresh-proposal").disabled = on || $("remembered").value === "";
+  }
+
   async function createProposal(event) {
     event.preventDefault();
     if (creating) return; // a draft POST is in flight: never send a second one
@@ -471,9 +490,7 @@
       $(checked.first).focus();
       return;
     }
-    creating = true;
-    const button = $("create-proposal");
-    button.disabled = true;
+    setCreating(true);
     const ctx = context();
     const ctxAtSend = contextGeneration;
     const mine = beginProposal(`Creating ${checked.terms.side} ${checked.terms.quantity} `
@@ -482,8 +499,7 @@
     const json = JSON.stringify(checked.terms);
     // No AbortController: aborting cannot undo a draft the service may already hold.
     const { response, body } = await call("POST", path, ctx, { json });
-    creating = false;
-    button.disabled = false;
+    setCreating(false);
     const created = response !== null && response.status === 201
       && isProposal(body, ctx.group);
     // Remember the new ID only for the group and identity it was created under.
@@ -516,6 +532,16 @@
         + "Open the proposal by ID to read what was saved.");
       return;
     }
+    if (response.status >= 500) {
+      // A server or gateway failure does not confirm that nothing was saved.
+      const code = body && typeof body.code === "string" ? body.code : `HTTP ${response.status}`;
+      showProposalError(`${response.status} ${code}: the proposal may have been created`,
+        "The service reported a failure, so this page cannot confirm whether the draft was "
+        + "saved. It does not retry automatically. If you know the proposal ID, enter it under "
+        + "Proposal ID and select Open to read what was saved. Select Create proposal again "
+        + "only if you want another draft.");
+      return;
+    }
     const [heading, text] = explain(response.status, body, ctx, `Group ${ctx.group}`,
       "Create proposal");
     showProposalError(heading, text);
@@ -524,6 +550,7 @@
 
   async function openProposal(event) {
     event.preventDefault();
+    if (creating) return;
     const raw = $("open-id").value;
     const message = /^[1-9]\d*$/.test(raw) && Number.isSafeInteger(Number(raw)) ? null
       : `Enter a proposal ID: digits only, 1 or more. "${raw}" is not an ID.`;
@@ -565,6 +592,7 @@
     contextGeneration += 1;
     session.set("clearfolio.group", ctx.group);
     session.set("clearfolio.subject", ctx.subject);
+    clearDetails();
     refreshPortfolio();
     showActiveProposal();
   }

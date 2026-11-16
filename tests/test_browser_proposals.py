@@ -15,10 +15,10 @@ schema and an SQL readback, and every draft is checked to leave cash,
 holdings, version and the ledger unchanged.
 
 Network control is used only to hold a response (loading, duplicate clicks,
-obsolete late responses) or to drop a response the service really produced
-(interrupted create). The data always comes from the real service.
+obsolete late responses), to drop a response the service really produced
+(interrupted create) or to return a contract 503 a healthy service cannot. The data always comes from the real service.
 
-Rows PR-01 to PR-14 of `docs/control-inventory.md` are executed here.
+Rows PR-01 to PR-16 of `docs/control-inventory.md` are executed here.
 Missing packages or browsers fail; nothing here is ever skipped.
 """
 
@@ -372,6 +372,9 @@ def test_create_in_flight_interrupted_and_late_responses(
     expect(page.locator("#proposal")).to_have_attribute("aria-busy", "true")
     expect(page.locator("#proposal-status")).to_contain_text(
         "Creating BUY 1 B in Group 1 as g1-member")
+    # Same-group lookups wait too, so the create's own outcome is what the view shows.
+    for locked in ("#open-proposal", "#remembered", "#refresh-proposal"):
+        expect(page.locator(locked)).to_be_disabled()
     page.click("#create-proposal", force=True)
     page.press("#quantity", "Enter")
     page.evaluate("() => document.getElementById('draft-form').requestSubmit()")
@@ -382,7 +385,8 @@ def test_create_in_flight_interrupted_and_late_responses(
     assert info.value.status == 201
     page.unroute("**/groups/1/proposals")
     single = info.value.json()
-    expect(page.locator("#create-proposal")).to_be_enabled()
+    for unlocked in ("#create-proposal", "#open-proposal", "#remembered", "#refresh-proposal"):
+        expect(page.locator(unlocked)).to_be_enabled()
     expect_saved(page, fresh_db, single["proposalId"])
     assert len(proposal_rows(fresh_db)) == 1 and len(posts) == 1
     assert both_portfolios(fresh_db) == before
@@ -559,6 +563,60 @@ def test_details_keyboard_and_narrow_layout_for_proposals(
     assert json.loads(page.locator("#detail-body").inner_text()) == body
     page.screenshot(path=tmp_path / "proposal-desktop.png", full_page=True)
 
+    # PR-15 (expected error demos): a new identity starts with empty details, and
+    # Create is refused by the service for an outsider (404) and with no token (401).
+    held = []
+    reads = (f"**/groups/1/proposals/{body['proposalId']}", "**/groups/1/portfolio")
+    for pattern in reads:
+        page.route(pattern, lambda route: held.append(route))
+    page.select_option("#profile", "g1-outsider")
+    expect(page.locator("#proposal-status")).to_contain_text("as g1-outsider")
+    expect(page.locator("#details-empty")).to_be_visible()
+    expect(page.locator("#details-list")).to_be_hidden()
+    expect(page.locator("#detail-body")).to_have_text("")
+    expect(page.locator("#detail-request-body")).to_have_text("")
+    assert len(held) == 2
+    for route in held:
+        with page.expect_response(lambda r: r.url == route.request.url) as info:
+            route.continue_()
+        assert info.value.status == 404
+    for pattern in reads:
+        page.unroute(pattern)
+    expect(page.locator("#proposal-error-heading")).to_have_text(
+        "404 NOT_FOUND: not visible to g1-outsider")
+    saved = proposal_rows(fresh_db)
+    for profile, status, heading in (
+        ("g1-outsider", 404, "404 NOT_FOUND: not visible to g1-outsider"),
+        ("", 401, "401 UNAUTHORIZED: no identity"),
+    ):
+        if page.locator("#profile").input_value() != profile:
+            with page.expect_response(demo_origin + "/groups/1/portfolio"):
+                page.select_option("#profile", profile)
+        response = create(page, fresh_db)
+        assert response.status == status
+        validate_response("post", "/groups/{g}/proposals", status, response.json())
+        if not profile:
+            assert response.request.header_value("authorization") is None
+        expect(page.locator("#proposal-error-heading")).to_have_text(heading)
+        expect(page.locator("#proposal-view")).to_be_hidden()
+        expect(page.locator("#create-proposal")).to_be_enabled()
+    assert proposal_rows(fresh_db) == saved and both_portfolios(fresh_db) == before
+
+    # PR-16: a server failure on Create is not a confirmed business failure
+    # (a contract-valid 503 from targeted response control).
+    with page.expect_response(is_read):
+        page.select_option("#profile", "g1-member")
+    failure = {"code": "SERVICE_UNAVAILABLE", "message": "The service is temporarily unavailable."}
+    validate_response("post", "/groups/{g}/proposals", 503, failure)
+    page.route("**/groups/1/proposals", lambda route: route.fulfill(status=503, json=failure))
+    page.click("#create-proposal")
+    expect(page.locator("#proposal-error-heading")).to_have_text(
+        "503 SERVICE_UNAVAILABLE: the proposal may have been created")
+    expect(page.locator("#proposal-error-text")).to_contain_text("does not retry automatically")
+    expect(page.locator("#create-proposal")).to_be_enabled()
+    page.unroute("**/groups/1/proposals")
+    assert proposal_rows(fresh_db) == saved
+
     # PR-13 (narrow): the form and lookup stack in one column without scrolling sideways.
     page.set_viewport_size({"width": 390, "height": 844})
     boxes = [page.locator(s).bounding_box() for s in ("#side", "#security", "#quantity",
@@ -567,11 +625,13 @@ def test_details_keyboard_and_narrow_layout_for_proposals(
         assert lower["y"] >= upper["y"] + upper["height"] - 1
     assert page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth")
     for selector in ("#side", "#quantity", "#create-proposal", "#open-id", "#open-proposal",
-                     "#remembered", "#refresh-proposal", "#proposal-view"):
+                     "#remembered", "#refresh-proposal", "#proposal-error"):
         box = page.locator(selector).bounding_box()
         assert box["x"] >= 0 and box["x"] + box["width"] <= 390, selector
     page.screenshot(path=tmp_path / "proposal-narrow.png", full_page=True)
     assert_no_token_leak(page, tokens)
+    evidence["console"] = [t for t in evidence["console"] if not PLANNED_ERRORS.search(t)
+                           and "status of 503" not in t]
     assert_clean_evidence(evidence, demo_origin)
 
 
@@ -581,5 +641,5 @@ EXECUTED_ROWS = {
     **{row: test_create_in_flight_interrupted_and_late_responses
        for row in ("PR-09", "PR-10", "PR-11", "PR-12")},
     **{row: test_details_keyboard_and_narrow_layout_for_proposals
-       for row in ("PR-13", "PR-14")},
+       for row in ("PR-13", "PR-14", "PR-15", "PR-16")},
 }
