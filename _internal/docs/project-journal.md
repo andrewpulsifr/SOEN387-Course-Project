@@ -1456,3 +1456,37 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Class alignment #26
 - **Decision:** Matches the pattern: Analyze follows the Location of its own 202 (proposal p3 §6, ADR-0002) with READY on the first read and no staged delay; the review shows the saved analyzed snapshot with analyzed, draft and live versions told apart and never rewritten by live refreshes (Ch. 7 §7.1.3 versions, A2 snapshot(), ADR-0006); 409 codes, legacy absent history, malformed history and non-READY results are separate explicit states (Ch. 3 §§3.6-3.7). Departures: the client tolerates unknown top-level fields (compatible evolution) while still rejecting a present-but-malformed history; opening a proposal auto-reads its latest saved analysis as a default selection.
 - **Reason:** Tolerant reading follows Ch. 3's compatible-evolution rule; the default selection is a display convenience and every choice is still read again from the service. Rejected review findings: an explicit scenario refresh reports its own failure; a late Analyze after a context change is discarded as the ticket requires.
+
+## X-0046 · ai-correction · 2026-11-15 23:43
+
+- **Stage:** 4
+- **Ticket:** #28
+- **Produced:** The commit area cleared its receipt, error and Outcome unknown banner only on group or identity changes
+- **Fault:** Opening or creating another proposal left the previous proposal's receipt or refusal on screen beside the new proposal
+- **Fix SHA:** dd7ec6f
+- **Found by:** review-agent
+
+## X-0047 · ai-correction · 2026-11-15 23:43
+
+- **Stage:** 4
+- **Ticket:** #28
+- **Produced:** Retry/replay last commit was disabled only while a commit was in flight
+- **Fault:** A replay mutation could be sent while the Analyze POST was in flight, unlike Commit proposal
+- **Fix SHA:** dd7ec6f
+- **Found by:** review-agent
+
+## X-0048 · ai-correction · 2026-11-15 23:43
+
+- **Stage:** 4
+- **Ticket:** #28
+- **Produced:** tests/test_browser_commit.py named its ledger, balance and outcome snapshot helper state()
+- **Fault:** The name did not say what was compared (Mysterious Name smell)
+- **Fix SHA:** dd7ec6f
+- **Found by:** review-agent
+
+## D-0087 · decision · 2026-11-15 23:43
+
+- **Stage:** 4
+- **Title:** Class alignment #28
+- **Decision:** Matches the pattern: the page freezes method, path, group, body bytes and Idempotency-Key per Commit click and Retry/replay resends exactly them (Ch.3 listing 3.1 replay of stored status/body, business failures included); browser rows prove one ledger row per commit under the row-locked atomic outcome (Ch.7 reserve_pessimistic, A2 claim_key/save_outcome); member 403 and per-replay reauthorization come from the service (Ch.8 requires_scope). Departures: lost or 5xx/invalid responses are Outcome unknown and block a new key for the same proposal until replayed; late responses after a context change are never shown and stay unresolved; frozen attempts live in page memory per group, not across reloads. Rejected review findings: reload persistence, late-201 display, clearing the frozen attempt on 401/404, the unexercised IDEMPOTENCY_KEY_REUSED branch, extracting a clear-protected-views helper and a code map for conflictText.
+- **Reason:** ADR-0005 keeps durable group-scoped keys, authorization before replay and 409 for changed-request reuse; ADR-0003 keeps the atomic outcome under the lock; ADR-0004 keeps backend roles authoritative. The spec forbids a new key for an uncertain attempt and showing obsolete-context outcomes; it does not require reload persistence, and the frozen attempt must stay replayable after access failures.
