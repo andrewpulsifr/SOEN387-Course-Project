@@ -1513,3 +1513,35 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Class alignment #29
 - **Decision:** Matches the pattern: each tab sends the scenario and expectedVersion it reviewed (optimistic version check across think time, storage.py save_versioned) under the existing portfolio lock (reserve_pessimistic); the stale 409 is shown with evidence kept; replay returns the stored failure for its key (listing_3_1 lines 43-50). Departures: no automatic reload-and-retry loop as in reserve_optimistic; a refused scenario is not offered for Commit again; recovery state lives only in frontend/.
 - **Reason:** ADR-0006 requires renewed review and explicit approval rather than retry; ADR-0003 keeps lock and version; ADR-0005 keeps durable per-key outcomes; the ticket confines recovery to the frontend
+
+## X-0050 · ai-correction · 2026-11-16 00:37
+
+- **Stage:** 4
+- **Ticket:** #27
+- **Produced:** frontend/workspace.js isHistory accepted a null rolling value after the 20-return warm-up, or a value inside it, and would plot it
+- **Fault:** Malformed-history validation checked value ranges and endpoints but not the null-iff-warm-up rule the ticket fixes (null through 2026-09-20, defined from 2026-09-21)
+- **Fix SHA:** 804198d
+- **Found by:** review-agent
+
+## X-0051 · ai-correction · 2026-11-16 00:37
+
+- **Stage:** 4
+- **Ticket:** #27
+- **Produced:** frontend/history-chart.js tested chart.key === growthIndex for the SVG title and readout ids, and listed the readout ids twice
+- **Fault:** Per-chart labels lived in branches instead of the CHARTS table, so a change meant edits in several places
+- **Fix SHA:** 804198d
+- **Found by:** review-agent
+
+## D-0090 · decision · 2026-11-16 00:37
+
+- **Stage:** 4
+- **Title:** Class alignment #27
+- **Decision:** Matches the posted pattern: the workspace plots only the persisted ScenarioHistory from GET /groups/{g}/scenarios/{s}; history-chart.js computes no return, weight, growth or volatility (only axis geometry from unrounded saved values; labels alone are rounded). Browser tests validate each read with the contract schema, compare it with the SQL-stored JSON and ticket 27's independent literals, and compare plotted vertices, readout and table cells with that response. Charts render and clear in the same task as the tables; legacy READY keeps tables and commit eligibility. Review (run on failed/27): fixed the warm-up-shape validation and the repeated chart-kind switches; rejected splitting HC-06 into one row per state, the narrow label overflow concern, the closed-by-default data table, click-to-inspect as scope creep, and the test-side duplicate geometry formula.
+- **Reason:** Listing 5.1 and service.py: one copy of each financial rule behind the service; listing 2.3 schema_for: validate real responses against the contract. Adaptation: two SVG line views, a keyboard inspector and an HTML table; no backend or contract change (ADR-0006, spec 21 F10).
+
+## D-0091 · decision · 2026-11-16 00:37
+
+- **Stage:** 4
+- **Title:** Accept failed/27 by cherry-pick
+- **Decision:** Ticket 27 failed the driver's class-alignment check only: the Class alignment comment on the issue came from a killed earlier run, before this run's claim. The owner chose to accept the branch. Its two code commits were cherry-picked onto main after tickets 28 and 29 (three additive conflicts in workspace.css, workspace.js and test_control_inventory.py, resolved by keeping both sides), the full suite passed (642 passed, Chromium included), and the journal entries were re-recorded with the new fix SHA instead of merging the branch's journal.
+- **Reason:** A merge would conflict in the append-only journal, which is written only through journal.py; failed/27 is kept unchanged.
