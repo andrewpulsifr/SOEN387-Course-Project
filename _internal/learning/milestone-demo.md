@@ -55,12 +55,12 @@ python3 scripts/check_dod.py
 ### Offline rehearsal
 
 - [ ] Turn Wi-Fi off. Run `python3 scripts/demo.py --fresh` and follow section 3 in the workspace. Time the talk and the demo. The network tab should show only the local host.
-- [ ] Start the ordinary stack too with `docker compose up -d --wait`. It serves the races and the Swagger backup on port 8000. The demo project uses ports 8387 and 55387, so the two stacks do not clash.
+- [ ] Start the ordinary stack too with `docker compose up -d --wait`. It serves the races and the Swagger backup on the `API_PORT` set in `.env`: 8000 by default, 8001 on this laptop. The demo project uses ports 8387 and 55387, so the two stacks do not clash.
 - [ ] Run `python3 tests/run_races.py` offline. It needs the ordinary `db` on port 5432, uses disposable databases and checks that demo rows do not change.
-- [ ] Reset the ordinary stack with `docker compose down -v` and `docker compose up -d --wait`, then run `sh scripts/demo_curl.sh` offline. It requires `jq` and changes group 1 demo state. Its output is now long, because every READY scenario carries its 61-point `history`.
+- [ ] Reset the ordinary stack with `docker compose down -v` and `docker compose up -d --wait`, then run `BASE=http://127.0.0.1:8001 sh scripts/demo_curl.sh` offline (leave out `BASE=` when `API_PORT` is 8000). It requires `jq` and changes group 1 demo state. Its output is now long, because every READY scenario carries its 61-point `history`.
 - [ ] Reset the ordinary stack to a clean seed again for the backup. Each `down -v` deletes that stack's database volume.
 
-> **Check:** the curl fallback was last verified before the saved history existed. Re-run it in this rehearsal before relying on it.
+> **Check:** the curl fallback passed on 16 November at `c4f333e`, with every expected status from readiness to the final portfolio. Re-run it once offline before relying on it.
 
 ### At 4 PM
 
@@ -71,7 +71,7 @@ python3 scripts/check_dod.py
 
 - [ ] Have the ordinary stack up with `docker compose up -d --wait` for the races and the Swagger backup.
 - [ ] Terminal at the repository root with a large font. Two browser tabs on the [workspace](http://127.0.0.1:8387/), both on Group 1 and `g1-member`.
-- [ ] For the backup, reload [local Swagger](http://127.0.0.1:8000/docs) so no authorization remains. Swagger keeps authorization in page memory only.
+- [ ] For the backup, reload local Swagger at `http://127.0.0.1:8001/docs` (or your `API_PORT`) so no authorization remains. Swagger keeps authorization in page memory only.
 - [ ] Keep this cue sheet, the [walkthrough](code-walkthrough.md) and the fallback command open.
 
 **Next:** rehearse the short talk, then begin the demo from its clean starting state.
@@ -147,7 +147,9 @@ curl -s http://127.0.0.1:8387/health/ready
 
 **Do:** keep Side `BUY`, Security `B`, Quantity `1` and select **Create proposal**.
 
-> **Expect:** a saved proposal, BUY, B, 1, DRAFT, drafted at portfolio version 0, and "No cash or shares were reserved".
+> **Expect:** "Proposal 1: BUY 1 B", State DRAFT, drafted at portfolio version 0.
+
+**Say:** "A draft reserves nothing. The portfolio changes only when an approver commits."
 
 ### Step 4 Analyze target 90 to 170 seconds
 
@@ -156,6 +158,8 @@ curl -s http://127.0.0.1:8387/health/ready
 **Do:** select **Analyze proposal**.
 
 > **Expect:** a READY scenario at analyzed version 0, with Current and Proposed tables, two charts and the date readout. The button now reads **Analyze again**.
+
+**Do:** click the **Inspect a date** slider and press End to show the final date, 2026-10-31, in the readout.
 
 | Metric (prices-demo-v2) | Current | Proposed |
 | --- | --- | --- |
@@ -251,7 +255,7 @@ python3 tests/run_races.py
 
 **Finish:** invite questions. Five minutes of talk plus seven minutes of demo leaves three minutes for questions.
 
-### If time or as backup: Swagger on port 8000
+### If time or as backup: Swagger on the ordinary stack
 
 Use this on the ordinary stack (prices-v1) if the workspace fails, or to show forged tokens and key reuse. Start from a clean seed. IDs assume this exact sequence: proposal `1`, scenario `1`, commit key `demo-commit-1`. Don't resubmit POSTs while navigating Swagger.
 
@@ -335,7 +339,7 @@ docker compose exec -T -e CLEARFOLIO_TOKEN_AUDIENCE=another-service api python3 
 ```sh
 docker compose down -v
 docker compose up -d --wait
-sh scripts/demo_curl.sh
+BASE=http://127.0.0.1:8001 sh scripts/demo_curl.sh
 ```
 
 > **Expect:** requests, statuses and bodies for the portfolio, draft, scenario, commit, replay and error cases, including forged, wrong-audience and expired tokens. It requires `jq`. Scenario bodies are long because of `history`. It does not run the races; run `python3 tests/run_races.py` separately. The replay reuses the stored body variable to keep the exact bytes.
