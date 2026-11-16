@@ -224,6 +224,64 @@
       </div>
     </section>
 
+    <section class="commit" id="commit-section" aria-labelledby="commit-heading" aria-busy="false">
+      <h2 id="commit-heading" class="section-title">Commit</h2>
+      <p class="note" id="commit-guidance"><strong>Approver required.</strong> Committing applies
+        the trade to the shared portfolio. Any profile may select Commit proposal: the service
+        checks the group's current membership and role on every attempt and replay, and answers
+        403 FORBIDDEN to a member.</p>
+      <div class="commit-target" id="commit-target" hidden>
+        <h3>This commit will send</h3>
+        <dl class="figures terms">
+          <div><dt>Proposal</dt><dd class="num" id="commit-proposal-id"></dd></div>
+          <div><dt>Scenario (reviewed)</dt><dd class="num" id="commit-scenario-id"></dd></div>
+          <div><dt>Reviewed portfolio version (expectedVersion)</dt><dd class="num" id="commit-expected-version"></dd></div>
+        </dl>
+      </div>
+      <p class="note" id="commit-note">Open a DRAFT proposal and choose a READY analysis to commit it.</p>
+      <div class="row commit-controls">
+        <div class="field action">
+          <button type="button" class="primary" id="commit" aria-describedby="commit-note"
+            disabled>Commit proposal</button>
+        </div>
+        <div class="field action">
+          <button type="button" class="secondary" id="replay-commit"
+            aria-describedby="attempt-note" disabled>Retry/replay last commit</button>
+        </div>
+      </div>
+      <p class="note" id="attempt-note">No commit attempted in this group from this tab.</p>
+      <dl class="audit" id="attempt-list" hidden>
+        <div><dt>Last attempt</dt><dd id="attempt-request"></dd></div>
+        <div><dt>Request body</dt><dd><pre id="attempt-body"></pre></dd></div>
+        <div><dt>Idempotency-Key</dt><dd id="attempt-key"></dd></div>
+      </dl>
+      <p id="commit-status" role="status" aria-live="polite"></p>
+      <div id="commit-error" class="error" role="alert" hidden>
+        <h3 class="error-heading" id="commit-error-heading"></h3>
+        <p id="commit-error-text"></p>
+      </div>
+      <div id="commit-unknown" class="unknown" role="alert" hidden>
+        <h3 class="unknown-heading" id="commit-unknown-heading">Outcome unknown</h3>
+        <p id="commit-unknown-text"></p>
+      </div>
+      <div id="receipt" class="receipt" hidden>
+        <h3 id="receipt-title">Commit receipt</h3>
+        <dl class="figures terms">
+          <div><dt>Transaction ID</dt><dd class="num" id="receipt-transaction"></dd></div>
+          <div><dt>Proposal ID</dt><dd class="num" id="receipt-proposal"></dd></div>
+          <div><dt>Resulting portfolio version</dt><dd class="num" id="receipt-version"></dd></div>
+          <div><dt>Cash after the trade</dt><dd class="num" id="receipt-cash"></dd></div>
+        </dl>
+        <table class="holdings" id="receipt-holdings">
+          <caption>Holdings after the trade</caption>
+          <thead><tr><th scope="col">Security</th><th scope="col" class="num">Quantity</th></tr></thead>
+          <tbody id="receipt-holdings-body"></tbody>
+        </table>
+        <p id="receipt-no-holdings" hidden>No holdings after the trade.</p>
+        <p class="note" id="receipt-note"></p>
+      </div>
+    </section>
+
     <section class="details" aria-labelledby="details-heading">
       <h2 id="details-heading" class="visually-hidden">Request details</h2>
       <details id="request-details">
@@ -234,6 +292,7 @@
           <div><dt>Identity</dt><dd id="detail-identity"></dd></div>
           <div><dt>Authorization</dt><dd id="detail-authorization"></dd></div>
           <div><dt>Request body</dt><dd><pre id="detail-request-body"></pre></dd></div>
+          <div><dt>Idempotency-Key</dt><dd id="detail-key"></dd></div>
           <div><dt>Status</dt><dd id="detail-status"></dd></div>
           <div><dt>Request ID</dt><dd id="detail-request-id"></dd></div>
           <div><dt>Response body</dt><dd><pre id="detail-body"></pre></dd></div>

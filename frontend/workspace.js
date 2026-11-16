@@ -1,4 +1,4 @@
-// ClearFolio workspace client (#24, #25, #26). Same-origin, no build step.
+// ClearFolio workspace client (#24, #25, #26, #28). Same-origin, no build step.
 //
 // The page calls the documented HTTP operations and renders their responses.
 // It holds no SQL, signing authority, financial calculation or permission
@@ -50,6 +50,10 @@
   let selectedScenario = null; // scenario ID whose saved result is shown or loading
   let shownScenario = null; // the validated scenario body on screen
   let livePortfolio = null; // {version, at} of the last portfolio read in this context
+  // group -> {request: the frozen commit attempt, unknown: its outcome is not known}
+  const attempts = new Map();
+  let committing = false; // one commit POST (new or replayed) at a time
+  let replaying = false; // the commit POST in flight is a replay
 
   const $ = (id) => document.getElementById(id);
   const session = {
@@ -128,10 +132,11 @@
 
   // One HTTP call. `response` is null when no response arrived (network error
   // or abort); the caller decides what that means for its operation.
-  async function call(method, path, ctx, { json, signal } = {}) {
+  async function call(method, path, ctx, { json, signal, key } = {}) {
     const headers = { Accept: "application/json" };
     const token = ctx.subject ? tokens.get(ctx.subject) : null;
     if (token) headers.Authorization = `Bearer ${token}`;
+    if (key !== undefined) headers["Idempotency-Key"] = key;
     const init = { method, headers, cache: "no-store", signal };
     if (json !== undefined) {
       headers["Content-Type"] = "application/json";
@@ -151,12 +156,12 @@
     $("details-empty").hidden = false;
     $("details-list").hidden = true;
     for (const id of ["detail-request", "detail-identity", "detail-authorization",
-      "detail-request-body", "detail-status", "detail-request-id", "detail-body"]) {
+      "detail-request-body", "detail-key", "detail-status", "detail-request-id", "detail-body"]) {
       $(id).textContent = "";
     }
   }
 
-  function recordDetails(method, path, ctx, response, body, requestBody) {
+  function recordDetails(method, path, ctx, response, body, requestBody, key) {
     $("details-empty").hidden = true;
     $("details-list").hidden = false;
     $("detail-request").textContent = `${method} ${path}`;
@@ -164,6 +169,7 @@
     $("detail-authorization").textContent = ctx.subject
       ? "Bearer token sent (value hidden)" : "none sent";
     $("detail-request-body").textContent = requestBody === undefined ? "none" : requestBody;
+    $("detail-key").textContent = key === undefined ? "none" : key;
     $("detail-status").textContent = response ? `${response.status} ${response.statusText}` : "no response";
     $("detail-request-id").textContent = (response && response.headers.get("X-Request-ID")) || "none";
     $("detail-body").textContent = body === undefined ? "" : JSON.stringify(body, null, 2);
@@ -794,6 +800,7 @@
       "provenance-list"]) {
       $(id).replaceChildren();
     }
+    renderCommitControls();
   }
 
   function showScenarioError(heading, text) {
@@ -807,7 +814,8 @@
     const button = $("analyze");
     button.textContent = analyzing ? "Analyzing…"
       : p !== null && p.scenarios.length ? "Analyze again" : "Analyze proposal";
-    button.disabled = analyzing || proposalLoading || p === null || p.state !== "DRAFT";
+    button.disabled = analyzing || committing || proposalLoading || p === null
+      || p.state !== "DRAFT";
     $("scenario-select").disabled = analyzing || p === null
       || $("scenario-select").options.length < 2;
     $("refresh-scenario").disabled = analyzing || proposalLoading || p === null;
@@ -816,6 +824,7 @@
         + "is not offered. Its earlier analyses stay readable here."
         : `Analyze saves a new scenario for proposal ${p.proposalId} against the live `
           + "portfolio. It reserves nothing and does not approve the proposal.";
+    renderCommitControls();
   }
 
   // Supersede any scenario read and clear the shown result (selection included).
@@ -901,6 +910,7 @@
   }
 
   function renderScenarioContext() {
+    renderCommitControls();
     if (shownScenario === null || reviewed === null) return;
     $("scenario-proposal-state").textContent = reviewed.state;
     $("scenario-draft-version").textContent = String(reviewed.draftVersion);
@@ -1020,7 +1030,8 @@
   }
 
   async function analyze() {
-    if (analyzing || proposalLoading || reviewed === null || reviewed.state !== "DRAFT") return;
+    if (analyzing || committing || proposalLoading || reviewed === null
+      || reviewed.state !== "DRAFT") return;
     const proposal = reviewed;
     const ctx = context();
     analyzing = true;
@@ -1116,12 +1127,312 @@
     }
   }
 
+  // ---- commit and exact replay (#28) ----
+  //
+  // Commit sends the proposal, the shown READY scenario and the portfolio
+  // version that scenario analyzed: the values actually reviewed. A portfolio
+  // refresh never rewrites them, so a moved portfolio is the service's 409
+  // STALE_PORTFOLIO, not a silently newer expectedVersion. Each Commit click
+  // freezes one attempt (group, method, path, serialized body and a fresh
+  // Idempotency-Key) before sending. Retry/replay resends exactly that frozen
+  // attempt with the current profile's token, so the service rechecks
+  // authorization and replays the outcome stored for the key. A lost or
+  // unconfirmed response is Outcome unknown, never a confirmed failure.
+
+  function newKey() {
+    const bytes = new Uint8Array(16);
+    window.crypto.getRandomValues(bytes);
+    return `commit-${Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("")}`;
+  }
+
+  // The reviewed values a new commit would send, or null when there are none.
+  function commitTarget() {
+    const p = reviewed;
+    const s = shownScenario;
+    if (p === null || s === null || p.state !== "DRAFT" || s.status !== "READY"
+      || s.proposalId !== p.proposalId) {
+      return null;
+    }
+    return { proposalId: p.proposalId, scenarioId: s.scenarioId,
+      expectedVersion: s.portfolioVersion };
+  }
+
+  function renderCommitControls() {
+    const { group } = context();
+    const target = commitTarget();
+    const record = attempts.get(group) || null;
+    // An attempt whose outcome is unknown is resolved by its own exact replay,
+    // never by a second attempt with a new key for the same proposal.
+    const blocked = record !== null && record.unknown && target !== null
+      && record.request.proposalId === target.proposalId;
+    $("commit-target").hidden = target === null;
+    $("commit-proposal-id").textContent = target ? String(target.proposalId) : "";
+    $("commit-scenario-id").textContent = target ? String(target.scenarioId) : "";
+    $("commit-expected-version").textContent = target ? String(target.expectedVersion) : "";
+    const button = $("commit");
+    button.textContent = committing && !replaying ? "Committing…" : "Commit proposal";
+    button.disabled = committing || analyzing || proposalLoading || target === null || blocked;
+    const p = reviewed;
+    $("commit-note").textContent = blocked
+      ? `The outcome of the last commit attempt for proposal ${target.proposalId} is unknown. `
+        + "Select Retry/replay last commit to resolve it with the same key; a new attempt is not "
+        + "offered until then."
+      : target !== null
+        ? `Commit sends scenario ${target.scenarioId} and expectedVersion `
+          + `${target.expectedVersion}, exactly as reviewed. Refreshing the portfolio does not `
+          + "change them: if the portfolio has moved, the service refuses with 409 "
+          + "STALE_PORTFOLIO and nothing is traded."
+        : p === null ? "Open a DRAFT proposal and choose a READY analysis to commit it."
+          : p.state === "COMMITTED" ? `Proposal ${p.proposalId} is COMMITTED, so a new commit `
+            + "is not offered. Retry/replay last commit stays available for this tab's last "
+            + "attempt."
+            : `Choose a READY analysis of proposal ${p.proposalId} to commit it.`;
+    const replay = $("replay-commit");
+    replay.textContent = committing && replaying ? "Replaying…" : "Retry/replay last commit";
+    replay.disabled = committing || record === null;
+    $("attempt-list").hidden = record === null;
+    if (record === null) {
+      $("attempt-note").textContent = `No commit attempted in Group ${group} from this tab.`;
+      for (const id of ["attempt-request", "attempt-body", "attempt-key"]) $(id).textContent = "";
+      return;
+    }
+    const r = record.request;
+    $("attempt-request").textContent = `${r.method} ${r.path} (proposal ${r.proposalId}, `
+      + `scenario ${r.scenarioId}, expectedVersion ${r.expectedVersion})`;
+    $("attempt-body").textContent = r.json;
+    $("attempt-key").textContent = r.key;
+    $("attempt-note").textContent = "Retry/replay last commit resends this frozen attempt: the "
+      + "same method, path, body bytes and key, whatever is selected now, with the current "
+      + "profile's token. The service checks that profile's role again; if it already stored an "
+      + "outcome for this key it returns that outcome and does not trade again.";
+  }
+
+  function clearCommitOutcome() {
+    $("commit-status").textContent = "";
+    $("commit-error").hidden = true;
+    $("commit-unknown").hidden = true;
+    $("receipt").hidden = true;
+    for (const id of ["commit-error-heading", "commit-error-text", "commit-unknown-text",
+      "receipt-transaction", "receipt-proposal", "receipt-version", "receipt-cash",
+      "receipt-note"]) {
+      $(id).textContent = "";
+    }
+    $("receipt-holdings-body").replaceChildren();
+  }
+
+  function showCommitError(heading, text) {
+    $("commit-error-heading").textContent = heading;
+    $("commit-error-text").textContent = text;
+    $("commit-error").hidden = false;
+  }
+
+  function showUnknown(reason) {
+    $("commit-unknown-heading").textContent = `Outcome unknown (${reason})`;
+    $("commit-unknown-text").textContent = "The service did not confirm this commit, so this "
+      + "page cannot tell whether the trade was applied. This is not a confirmed failure, and "
+      + "the page does not retry automatically. Select Retry/replay last commit to resend the "
+      + "same request with the same Idempotency-Key: if the service applied it, it returns the "
+      + "saved receipt without trading again.";
+    $("commit-unknown").hidden = false;
+  }
+
+  function isCommitResult(body, request) {
+    return body !== null && typeof body === "object"
+      && Number.isSafeInteger(body.transactionId) && body.transactionId > 0
+      && body.proposalId === request.proposalId
+      && Number.isInteger(body.portfolioVersion) && body.portfolioVersion >= 0
+      && isMoney(body.cashCad) && Array.isArray(body.holdings)
+      && body.holdings.every((h) => h !== null && typeof h === "object"
+        && isText(h.securityId) && Number.isSafeInteger(h.quantity) && h.quantity >= 1);
+  }
+
+  function showReceipt(body, request, replay) {
+    $("receipt-title").textContent = `Commit receipt: transaction ${body.transactionId}`;
+    $("receipt-transaction").textContent = String(body.transactionId);
+    $("receipt-proposal").textContent = String(body.proposalId);
+    $("receipt-version").textContent = String(body.portfolioVersion);
+    $("receipt-cash").textContent = `CAD ${body.cashCad}`;
+    const rows = body.holdings.map((h) => {
+      const row = document.createElement("tr");
+      row.append(header(h.securityId), cell("td", String(h.quantity)));
+      return row;
+    });
+    $("receipt-holdings-body").replaceChildren(...rows);
+    $("receipt-holdings").hidden = rows.length === 0;
+    $("receipt-no-holdings").hidden = rows.length !== 0;
+    $("receipt-note").textContent = `${replay ? "Replayed" : "Saved"} outcome of the commit sent `
+      + `with key ${request.key}, received at ${new Date().toLocaleTimeString()}. This receipt `
+      + "records the trade's result and does not change with later trades; the live portfolio "
+      + "above shows the current state.";
+    $("receipt").hidden = false;
+  }
+
+  // Business conflicts (409) are outcomes the service stored for the key.
+  function conflictText(code, body, request) {
+    const sent = `scenario ${request.scenarioId} at expectedVersion ${request.expectedVersion}`;
+    switch (code) {
+      case "STALE_PORTFOLIO":
+        return ["the portfolio changed after this review", `The service's portfolio is at `
+          + `version ${body.currentVersion}; this attempt sent the reviewed ${sent}. The reviewed `
+          + "values are kept as they were. To approve against the current portfolio, select "
+          + "Analyze again, review the new scenario, then select Commit proposal: a new attempt "
+          + "with a new key."];
+      case "STALE_SCENARIO":
+        return ["the scenario was analyzed at another version", `This attempt sent ${sent}, `
+          + "but that scenario describes a different portfolio version. Analyze again and "
+          + "review the new scenario before a new commit."];
+      case "SCENARIO_MISMATCH":
+        return ["the scenario does not belong to this proposal", `This attempt sent ${sent}.`];
+      case "SCENARIO_NOT_READY":
+        return ["the scenario has no READY result", `This attempt sent ${sent}.`];
+      case "INSUFFICIENT_CASH":
+      case "INSUFFICIENT_SHARES":
+        return ["the trade cannot execute", `The live portfolio does not hold enough `
+          + `${code === "INSUFFICIENT_CASH" ? "cash" : "shares"} for proposal `
+          + `${request.proposalId}.`];
+      case "PROPOSAL_ALREADY_COMMITTED":
+        return ["the proposal is already committed", "Select Refresh proposal to read its "
+          + "current state."];
+      default:
+        return ["commit refused", ""];
+    }
+  }
+
+  // Send one frozen attempt; `replay` marks the Retry/replay control.
+  async function sendCommit(request, replay) {
+    committing = true;
+    replaying = replay;
+    const ctx = context();
+    const mine = contextGeneration;
+    clearCommitOutcome();
+    updateScenarioControls();
+    $("commit-section").setAttribute("aria-busy", "true");
+    $("commit-status").textContent = `${replay ? "Replaying the last commit of" : "Committing"} `
+      + `proposal ${request.proposalId} (scenario ${request.scenarioId}, expectedVersion `
+      + `${request.expectedVersion}) as ${who(ctx)}…`;
+    // No AbortController: aborting cannot undo a trade the service may have applied.
+    const { response, body } = await call(request.method, request.path, ctx,
+      { json: request.json, key: request.key });
+    committing = false;
+    replaying = false;
+    const record = attempts.get(request.group);
+    const current = record !== undefined && record.request === request;
+    const status = response === null ? null : response.status;
+    const valid = status === 201 && isCommitResult(body, request);
+    if (mine !== contextGeneration) {
+      // A newer identity or group owns the page: show nothing from this one. Its
+      // outcome was never shown, so it stays unresolved until replayed.
+      if (current) record.unknown = true;
+      $("commit-section").setAttribute("aria-busy", "false");
+      updateScenarioControls();
+      return;
+    }
+    if (current) {
+      if (response === null || status >= 500 || (status >= 200 && status < 300 && !valid)) {
+        record.unknown = true;
+      } else if (valid || status === 409) {
+        record.unknown = false;
+      }
+    }
+    $("commit-section").setAttribute("aria-busy", "false");
+    updateScenarioControls();
+    recordDetails(request.method, request.path, ctx, response, body, request.json, request.key);
+    $("commit-status").textContent = "";
+    if (response === null) {
+      showUnknown("no response");
+      return;
+    }
+    const code = body && typeof body.code === "string" ? body.code : `HTTP ${status}`;
+    if (valid) {
+      showReceipt(body, request, replay);
+      $("commit-status").textContent = `${replay ? "Replay returned" : "Committed:"} transaction `
+        + `${body.transactionId} as ${ctx.subject}. The live portfolio and proposal above are `
+        + "read again from the service.";
+      refreshPortfolio();
+      if (reviewed !== null && reviewed.proposalId === request.proposalId) {
+        loadProposal(request.proposalId, `Refreshing proposal ${request.proposalId} as `
+          + `${who(ctx)}…`);
+      }
+      return;
+    }
+    if (status >= 200 && status < 300) {
+      showUnknown("invalid response");
+      return;
+    }
+    if (status >= 500) {
+      showUnknown(`${status} ${code}`);
+      return;
+    }
+    const message = body && typeof body.message === "string" ? `${body.message} ` : "";
+    if (status === 409 && code === "IDEMPOTENCY_KEY_REUSED") {
+      showCommitError(`409 ${code}: the key belongs to a different request`, `${message}The `
+        + "service already holds this key for another request, so nothing was traded.");
+      return;
+    }
+    if (status === 409) {
+      const [summary, detail] = conflictText(code, body, request);
+      showCommitError(`409 ${code}: ${summary}`, `${message}${detail} Nothing was traded. `
+        + "The service stored this refusal for the key, so Retry/replay last commit returns it "
+        + "unchanged.");
+      return;
+    }
+    if (status === 403) {
+      showCommitError(`403 ${code}: approver required`, `${who(ctx)} is not an approver of `
+        + `Group ${request.group}, so the service refused the commit before reading the request. `
+        + "Nothing was traded and the key was not used. Choose an approver profile, then select "
+        + "Retry/replay last commit to send this same attempt, or Commit proposal for a new one.");
+      return;
+    }
+    const [heading, text] = explain(status, body, ctx,
+      `proposal ${request.proposalId} in Group ${request.group}`, "Retry/replay last commit");
+    if (status === 401 || status === 404) {
+      // An access failure clears every protected view of this group.
+      resetScenario();
+      clearProposal();
+      clearPortfolio();
+      livePortfolio = null;
+      $("portfolio-status").textContent = "Not shown after the refused commit. Select Refresh "
+        + `portfolio to read it again as ${who(ctx)}.`;
+    }
+    showCommitError(heading, text);
+    showCredentials();
+  }
+
+  function commitProposal() {
+    const target = commitTarget();
+    if (committing || analyzing || proposalLoading || target === null) return;
+    const { group } = context();
+    const prior = attempts.get(group);
+    if (prior && prior.unknown && prior.request.proposalId === target.proposalId) return;
+    // Freeze everything that identifies the request before it is sent.
+    const request = Object.freeze({
+      group,
+      method: "POST",
+      path: `/groups/${group}/proposals/${target.proposalId}/commit`,
+      json: JSON.stringify({ scenarioId: target.scenarioId,
+        expectedVersion: target.expectedVersion }),
+      key: newKey(),
+      ...target,
+    });
+    attempts.set(group, { request, unknown: false });
+    sendCommit(request, false);
+  }
+
+  function replayCommit() {
+    const record = attempts.get(context().group);
+    if (committing || record === undefined) return;
+    sendCommit(record.request, true);
+  }
+
   function onContextChange() {
     const ctx = context();
     contextGeneration += 1;
     session.set("clearfolio.group", ctx.group);
     session.set("clearfolio.subject", ctx.subject);
-    // A new identity or group never inherits the previous context's analyses.
+    // A new identity or group never inherits the previous context's analyses
+    // or commit outcome (its frozen attempt stays, bound to its own group).
+    clearCommitOutcome();
+    $("commit-section").setAttribute("aria-busy", "false");
     resetScenario();
     clearDetails();
     refreshPortfolio();
@@ -1152,6 +1463,8 @@
     $("analyze").addEventListener("click", analyze);
     $("scenario-select").addEventListener("change", onScenarioChange);
     $("refresh-scenario").addEventListener("click", refreshScenarios);
+    $("commit").addEventListener("click", commitProposal);
+    $("replay-commit").addEventListener("click", replayCommit);
     refreshPortfolio();
     showActiveProposal();
   }
