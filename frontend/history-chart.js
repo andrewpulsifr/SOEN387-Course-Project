@@ -18,10 +18,15 @@ window.ClearFolioHistory = (() => {
     w: VIEW.width - VIEW.left - VIEW.right, h: VIEW.height - VIEW.top - VIEW.bottom,
   };
   const SERIES = [["current", "Current"], ["proposed", "Proposed"]];
+  // `readout` names the readout cells: readout-<readout>-<series>.
   const CHARTS = [
-    { id: "growth-chart", key: "growthIndex", digits: 2, fromZero: false },
-    { id: "risk-chart", key: "rollingVolatility", digits: 6, fromZero: true },
+    { id: "growth-chart", key: "growthIndex", digits: 2, fromZero: false, readout: "growth",
+      title: "Growth index, base 100" },
+    { id: "risk-chart", key: "rollingVolatility", digits: 6, fromZero: true, readout: "risk",
+      title: "Rolling sample daily volatility, 20 observations" },
   ];
+  const READOUTS = ["readout-date",
+    ...CHARTS.flatMap((c) => SERIES.map(([name]) => `readout-${c.readout}-${name}`))];
   const UNAVAILABLE = "unavailable (fewer than 20 returns)";
   let points = null; // the saved history on screen
   const domains = new Map(); // chart id -> {min, max}, fixed while inspecting
@@ -174,8 +179,7 @@ window.ClearFolioHistory = (() => {
     svg.dataset.yMax = String(d.max);
     svg.dataset.plot = [PLOT.x, PLOT.y, PLOT.w, PLOT.h].join(" ");
     svg.replaceChildren(
-      node("title", { id: `${chart.id}-title` }, chart.key === "growthIndex"
-        ? "Growth index, base 100" : "Rolling sample daily volatility, 20 observations"),
+      node("title", { id: `${chart.id}-title` }, chart.title),
       node("desc", { id: `${chart.id}-desc` }, summary(chart)),
       grid(d), dateAxis(), ...SERIES.map(([name]) => line(chart, d, name)),
       directLabels(chart, d), cursor());
@@ -224,8 +228,7 @@ window.ClearFolioHistory = (() => {
       mark.setAttribute("x2", x);
       for (const [name] of SERIES) {
         const value = point[name][chart.key];
-        const kind = chart.key === "growthIndex" ? "growth" : "risk";
-        exact($(`readout-${kind}-${name}`), value, label(value, chart.digits));
+        exact($(`readout-${chart.readout}-${name}`), value, label(value, chart.digits));
         const dot = svg.querySelector(`.cursor circle.${name}`);
         dot.setAttribute("cx", x);
         if (value === null) {
@@ -258,8 +261,7 @@ window.ClearFolioHistory = (() => {
       for (const key of ["yMin", "yMax", "plot", "inspected"]) delete svg.dataset[key];
     }
     $("history-table-body").replaceChildren();
-    for (const id of ["readout-date", "readout-growth-current", "readout-growth-proposed",
-      "readout-risk-current", "readout-risk-proposed", "history-fixture", "history-valuation",
+    for (const id of [...READOUTS, "history-fixture", "history-valuation",
       "history-first-rolling"]) {
       $(id).textContent = "";
       delete $(id).dataset.value;

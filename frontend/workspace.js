@@ -693,9 +693,12 @@
     if (Object.entries(HISTORY_METHOD).some(([key, value]) => history[key] !== value)) return false;
     const { points } = history;
     if (!Array.isArray(points) || points.length !== scenario.observationCount + 1) return false;
+    // Rolling values are null exactly while fewer than `rollingWindow` returns exist.
+    const warmingUp = (i, v) => (v.rollingVolatility === null) === (i < history.rollingWindow);
     const valid = points.every((p, i) => p !== null && typeof p === "object" && isDate(p.date)
       && (i === 0 || p.date > points[i - 1].date)
-      && isHistoryValue(p.current) && isHistoryValue(p.proposed));
+      && isHistoryValue(p.current) && isHistoryValue(p.proposed)
+      && warmingUp(i, p.current) && warmingUp(i, p.proposed));
     if (!valid) return false;
     const [first] = points;
     return first.date === scenario.dateRange.start

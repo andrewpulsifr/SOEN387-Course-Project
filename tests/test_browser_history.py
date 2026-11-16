@@ -531,6 +531,30 @@ def test_legacy_invalid_inaccessible_and_late_reads_clear_the_plots(
     page.screenshot(path=tmp_path / "history-invalid-error.png", full_page=True)
     page.unroute(url)
 
+    # A broken warm-up shape is malformed too: a gap after the 20-return
+    # warm-up, or a rolling value before it (the schema alone allows both).
+    def reshape(index, value):
+        def handler(route):
+            real = route.fetch()
+            changed = real.json()
+            changed["history"]["points"][index]["current"]["rollingVolatility"] = value
+            route.fulfill(response=real, json=changed)
+        return handler
+
+    for index, value in ((30, None), (5, 0.01)):
+        reshaped = reshape(index, value)
+        with page.expect_response(is_scenario_read):
+            with page.expect_response(is_read):
+                page.click("#refresh-scenario")
+        expect_charts(page, first)
+        page.route(url, reshaped)
+        with page.expect_response(is_scenario_read):
+            with page.expect_response(is_read):
+                page.click("#refresh-scenario")
+        expect(page.locator("#scenario-error-heading")).to_have_text("Invalid response")
+        expect_no_plot(page)
+        page.unroute(url)
+
     # HC-06: a contract-valid non-READY scenario (targeted control) clears them too.
     with page.expect_response(is_scenario_read):
         with page.expect_response(is_read):
