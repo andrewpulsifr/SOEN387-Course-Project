@@ -473,7 +473,8 @@ def test_stale_conflict_stored_failure_legacy_commit_and_late_response(
         "Retry/replay last commit returns it unchanged")
     expect_target(page, pid, old_sid, 0)
     expect_review(page, saved(fresh_db, old_sid))
-    expect(page.locator("#commit")).to_be_enabled()
+    expect(page.locator("#scenario-stale")).to_be_visible()
+    expect(page.locator("#commit")).to_be_disabled()  # the refused scenario is not resent
     portfolios, _, ledger, stored = commit_state(fresh_db)
     assert (portfolios, ledger) == (moved[0], moved[2])
     assert stored == moved[3] + [(1, stale_key, "POST", f"/groups/1/proposals/{pid}/commit",

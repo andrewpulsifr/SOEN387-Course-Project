@@ -1,4 +1,4 @@
-// ClearFolio workspace client (#24, #25, #26, #28). Same-origin, no build step.
+// ClearFolio workspace client (#24, #25, #26, #28, #29). Same-origin, no build step.
 //
 // The page calls the documented HTTP operations and renders their responses.
 // It holds no SQL, signing authority, financial calculation or permission
@@ -52,6 +52,10 @@
   let livePortfolio = null; // {version, at} of the last portfolio read in this context
   // group -> {request: the frozen commit attempt, unknown: its outcome is not known}
   const attempts = new Map();
+  // group -> Map(scenario ID -> {currentVersion, request}): reviewed scenarios
+  // whose commit this tab saw refused with 409 STALE_PORTFOLIO (#29). The label
+  // only describes a scenario the service shows again; it grants nothing.
+  const refusals = new Map();
   let committing = false; // one commit POST (new or replayed) at a time
   let replaying = false; // the commit POST in flight is a replay
 
@@ -792,10 +796,12 @@
     $("scenario-error").hidden = true;
     for (const id of ["scenario-title", "scenario-state", "scenario-proposal-state",
       "scenario-version", "scenario-draft-version", "scenario-live-version",
-      "scenario-freshness", "scenario-approval", "compare-date", "history-state"]) {
+      "scenario-freshness", "scenario-approval", "compare-date", "history-state",
+      "scenario-stale-heading", "scenario-stale-text"]) {
       $(id).textContent = "";
     }
     $("scenario-freshness").classList.remove("differs");
+    $("scenario-stale").hidden = true;
     for (const id of ["compare-body", "current-holdings-body", "proposed-holdings-body",
       "provenance-list"]) {
       $(id).replaceChildren();
@@ -873,7 +879,8 @@
     const want = same ? selectedScenario : latest;
     const options = body.scenarios.map((s) => option(String(s.scenarioId),
       `Scenario ${s.scenarioId} · ${s.status} · portfolio version ${s.portfolioVersion}`
-        + (s.scenarioId === latest ? " · latest" : "")));
+        + (s.scenarioId === latest ? " · latest" : "")
+        + (refusalFor(s.scenarioId) ? REFUSED_LABEL : "")));
     $("scenario-select").replaceChildren(option("", body.scenarios.length
       ? "Choose a saved analysis…" : "No analyses saved yet"), ...options);
     if (want !== null) ensureOption(want);
@@ -911,8 +918,55 @@
         + "not the live portfolio." + caveat;
   }
 
+  // ---- stale reviewed evidence (#29) ----
+  //
+  // A scenario whose commit the service refused as stale keeps its saved
+  // figures exactly as reviewed; this label says why approval failed and what
+  // a fresh approval needs. It never rewrites the scenario or its version.
+
+  const REFUSED_LABEL = " · approval refused (stale)";
+
+  function refusalFor(id) {
+    const byScenario = refusals.get(context().group);
+    return (byScenario && byScenario.get(id)) || null;
+  }
+
+  function recordRefusal(request, body) {
+    if (!refusals.has(request.group)) refusals.set(request.group, new Map());
+    refusals.get(request.group).set(request.scenarioId,
+      { currentVersion: body.currentVersion, request });
+    const entry = [...$("scenario-select").options]
+      .find((o) => o.value === String(request.scenarioId));
+    if (entry && !entry.textContent.endsWith(REFUSED_LABEL)) entry.textContent += REFUSED_LABEL;
+    renderStale();
+    renderCommitControls();
+  }
+
+  function renderStale() {
+    const refusal = shownScenario === null ? null : refusalFor(shownScenario.scenarioId);
+    $("scenario-stale").hidden = refusal === null;
+    if (refusal === null) {
+      $("scenario-stale-heading").textContent = "";
+      $("scenario-stale-text").textContent = "";
+      return;
+    }
+    const r = refusal.request;
+    const draft = reviewed !== null && reviewed.state === "DRAFT";
+    $("scenario-stale-heading").textContent = "Reviewed evidence kept: approval refused "
+      + "(409 STALE_PORTFOLIO)";
+    $("scenario-stale-text").textContent = `Scenario ${r.scenarioId} is the analysis reviewed for `
+      + `the commit attempt sent with key ${r.key} and expectedVersion ${r.expectedVersion}. `
+      + `The service refused it because the portfolio had moved to version `
+      + `${refusal.currentVersion}. Its saved figures and provenance below are kept exactly as `
+      + "reviewed; they are not updated to the live portfolio. "
+      + (draft ? "To approve against the current portfolio, select Analyze again, review the new "
+        + "scenario, then select Commit proposal: a new attempt with a new key."
+        : "The proposal's state is shown above; this analysis stays readable as history.");
+  }
+
   function renderScenarioContext() {
     renderCommitControls();
+    renderStale();
     if (shownScenario === null || reviewed === null) return;
     $("scenario-proposal-state").textContent = reviewed.state;
     $("scenario-draft-version").textContent = String(reviewed.draftVersion);
@@ -1167,18 +1221,27 @@
     // never by a second attempt with a new key for the same proposal.
     const blocked = record !== null && record.unknown && target !== null
       && record.request.proposalId === target.proposalId;
+    // A scenario already refused as stale would be refused again (versions only
+    // grow): approval needs a fresh analysis, never a resend of the old one.
+    const refused = target === null ? null : refusalFor(target.scenarioId);
     $("commit-target").hidden = target === null;
     $("commit-proposal-id").textContent = target ? String(target.proposalId) : "";
     $("commit-scenario-id").textContent = target ? String(target.scenarioId) : "";
     $("commit-expected-version").textContent = target ? String(target.expectedVersion) : "";
     const button = $("commit");
     button.textContent = committing && !replaying ? "Committing…" : "Commit proposal";
-    button.disabled = committing || analyzing || proposalLoading || target === null || blocked;
+    button.disabled = committing || analyzing || proposalLoading || target === null || blocked
+      || refused !== null;
     const p = reviewed;
     $("commit-note").textContent = blocked
       ? `The outcome of the last commit attempt for proposal ${target.proposalId} is unknown. `
         + "Select Retry/replay last commit to resolve it with the same key; a new attempt is not "
         + "offered until then."
+      : refused !== null
+        ? `The service refused scenario ${target.scenarioId} at expectedVersion `
+          + `${target.expectedVersion} as stale (409 STALE_PORTFOLIO; the portfolio was at version `
+          + `${refused.currentVersion}), so it is not offered again. Select Analyze again, review `
+          + "the new scenario, then select Commit proposal."
       : target !== null
         ? `Commit sends scenario ${target.scenarioId} and expectedVersion `
           + `${target.expectedVersion}, exactly as reviewed. Refreshing the portfolio does not `
@@ -1276,7 +1339,8 @@
       case "STALE_PORTFOLIO":
         return ["the portfolio changed after this review", `The service's portfolio is at `
           + `version ${body.currentVersion}; this attempt sent the reviewed ${sent}. The reviewed `
-          + "values are kept as they were. To approve against the current portfolio, select "
+          + "values are kept as they were, and the reviewed analysis stays shown above, labelled "
+          + "as refused. To approve against the current portfolio, select "
           + "Analyze again, review the new scenario, then select Commit proposal: a new attempt "
           + "with a new key."];
       case "STALE_SCENARIO":
@@ -1306,6 +1370,9 @@
     replaying = replay;
     const ctx = context();
     const mine = contextGeneration;
+    // The proposal and scenario selection this outcome would be shown beside.
+    const review = reviewGeneration;
+    const scenario = selectedScenario;
     clearCommitOutcome();
     updateScenarioControls();
     $("commit-section").setAttribute("aria-busy", "true");
@@ -1321,10 +1388,13 @@
     const current = record !== undefined && record.request === request;
     const status = response === null ? null : response.status;
     const valid = status === 201 && isCommitResult(body, request);
-    if (mine !== contextGeneration) {
-      // A newer identity or group owns the page: show nothing from this one. Its
+    if (mine !== contextGeneration || review !== reviewGeneration
+      || scenario !== selectedScenario) {
+      // A newer identity, group, proposal or scenario selection owns the page:
+      // show nothing from this one (no receipt, error, status or details). Its
       // outcome was never shown, so it stays unresolved until replayed.
       if (current) record.unknown = true;
+      if (mine === contextGeneration) clearCommitOutcome();
       $("commit-section").setAttribute("aria-busy", "false");
       updateScenarioControls();
       return;
@@ -1372,6 +1442,9 @@
       return;
     }
     if (status === 409) {
+      if (code === "STALE_PORTFOLIO" && Number.isInteger(body.currentVersion)) {
+        recordRefusal(request, body);
+      }
       const [summary, detail] = conflictText(code, body, request);
       showCommitError(`409 ${code}: ${summary}`, `${message}${detail} Nothing was traded. `
         + "The service stored this refusal for the key, so Retry/replay last commit returns it "

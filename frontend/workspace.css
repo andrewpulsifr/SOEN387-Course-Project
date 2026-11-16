@@ -152,6 +152,7 @@ table.compare { border-collapse: collapse; margin-top: 12px; min-width: 18rem; }
 .unknown { border: 2px dashed var(--copper); padding: 8px 16px; margin: 8px 0; }
 .unknown-heading { color: var(--copper); font-family: var(--sans); font-size: 16px; font-weight: 700; margin: 0; }
 .unknown p { margin: 4px 0 0; }
+.stale { border-style: solid; }
 .receipt { border: 3px double var(--ink); padding: 8px 16px 12px; margin-top: 8px; background: var(--paper); }
 .receipt h3 { margin-top: 4px; }
 .receipt caption { text-align: left; font-weight: 600; padding-bottom: 4px; }
