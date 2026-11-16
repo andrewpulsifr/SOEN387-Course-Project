@@ -76,7 +76,9 @@ def snapshot(url):
                     for table in ("portfolios", "holdings", "proposals", "scenarios",
                                   "ledger_transactions")}
     except psycopg.OperationalError as error:
-        return f"unavailable: {type(error).__name__}"
+        return f"unreachable: {type(error).__name__}"
+    except psycopg.Error as error:  # reachable, but not migrated (API never started)
+        return f"no tables: {type(error).__name__}"
 
 
 def ordinary_project_state():
@@ -159,6 +161,8 @@ def test_launcher_preserves_refreshes_and_resets_only_its_own_project(
     for option in CAPTURE_OPTIONS:
         assert pytestconfig.getoption(option) == "off", f"--{option} must stay off"
     ordinary_before = ordinary_project_state()
+    # The ordinary PostgreSQL server must be reachable, or the comparison proves nothing.
+    assert not str(ordinary_before["data"]).startswith("unreachable"), ordinary_before["data"]
     api_port, db_port = free_port(), free_port()
     ports = ("--api-port", str(api_port), "--db-port", str(db_port))
 

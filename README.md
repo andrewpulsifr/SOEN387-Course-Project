@@ -162,8 +162,11 @@ is never opened. A port already in use is reported as a conflict.
 Demo mode is on only in the demo project (`CLEARFOLIO_DEMO_MODE=1`); ordinary
 startup leaves it off and `/demo/bootstrap` answers 404. At startup the demo
 API signs one-hour tokens for the eight seeded subjects and keeps them in
-memory. The page fetches them from `/demo/bootstrap` (no-store, and only for a
-loopback host) and keeps them in page memory, never in browser storage.
+memory. The page fetches them from `/demo/bootstrap` (no-store) and keeps them
+in page memory, never in browser storage. The demo project publishes the API
+on `127.0.0.1` only, which is what keeps the page on host loopback; the route
+also refuses a request whose `Host` is not a loopback name, so a page on
+another site cannot reach it through a rebound DNS name.
 Only the chosen group and profile name are kept, per tab, in session storage.
 There is no endpoint that mints a token for a chosen subject, and the signing
 secret never leaves the server.
@@ -205,7 +208,8 @@ local process and a disposable database, then checks the response against the
 contract and the database with SQL. The launcher case
 (`tests/test_demo_launcher.py`) needs Docker: it builds the demo image from the
 checkout, runs `scripts/demo.py` against a disposable `clearfolio-demo-test-*`
-project on free ports, and removes that project and its volume afterwards. `docs/control-inventory.md` lists every control and the
+project on free ports, and removes that project and its volume afterwards.
+`docs/control-inventory.md` lists every control and the
 test that executes it. Keep pytest-playwright's `--tracing`, `--video` and
 `--screenshot` options off: those captures would contain the bearer token, so
 the tests fail if they are turned on.

@@ -15,6 +15,12 @@ SUBJECT_ROLES = (
     ("member", "member"), ("approver1", "approver"),
     ("approver2", "approver"), ("outsider", None),
 )
+SEEDED_GROUPS = (1, 2)
+
+
+def subject_name(group_id, suffix):
+    """The seeded token subject, e.g. g1-member."""
+    return f"g{group_id}-{suffix}"
 DATA_TABLES = (
     "users", "groups", "memberships", "portfolios", "holdings", "proposals",
     "ledger_transactions", "scenarios", "idempotency_outcomes",
@@ -41,13 +47,13 @@ def seed(conninfo):
             _check_initialized(conn)
             return False
 
-        for group_id in (1, 2):
+        for group_id in SEEDED_GROUPS:
             conn.execute("INSERT INTO groups (id, name) VALUES (%s, %s)",
                          (group_id, f"Group {group_id}"))
             for suffix, role in SUBJECT_ROLES:
                 user_id = conn.execute(
                     "INSERT INTO users (subject) VALUES (%s) RETURNING id",
-                    (f"g{group_id}-{suffix}",),
+                    (subject_name(group_id, suffix),),
                 ).fetchone()[0]
                 if role is not None:
                     conn.execute(
@@ -75,11 +81,11 @@ def _check_initialized(conn):
             "SELECT group_id, cash_cents, version FROM portfolios FOR SHARE"
         )
     }
-    for group_id in (1, 2):
+    for group_id in SEEDED_GROUPS:
         if group_id not in groups or group_id not in portfolios:
             _partial(f"missing group {group_id} or its portfolio")
         for suffix, role in SUBJECT_ROLES:
-            subject = f"g{group_id}-{suffix}"
+            subject = subject_name(group_id, suffix)
             user_id = users.get(subject)
             if user_id is None:
                 _partial(f"missing subject {subject}")

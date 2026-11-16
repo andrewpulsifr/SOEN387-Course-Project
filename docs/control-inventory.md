@@ -72,7 +72,9 @@ stay in page memory. Rows WS-01 to WS-08 run in order in
 `tests/test_browser_workspace.py::test_selectors_refresh_and_details_show_real_verdicts`;
 WS-09 and WS-10 in `::test_tabs_keep_their_own_context_and_late_responses_never_render`;
 WS-11 and WS-12 in `::test_expired_credentials_explain_recovery_and_narrow_layout_stacks`;
-WS-13 in `::test_ordinary_startup_keeps_demo_mode_off`. Every visible portfolio
+WS-13 in `::test_ordinary_startup_keeps_demo_mode_off`; WS-14 to WS-17 in
+`::test_failure_states_clear_the_view_and_recover`, which uses targeted
+response control only for states a healthy service cannot produce. Every visible portfolio
 is compared with an SQL readback of the same group.
 
 | ID | Prerequisites | Action | Control states | Visible result | HTTP outcome | Persisted effect |
@@ -86,10 +88,14 @@ is compared with an SQL readback of the same group.
 | WS-07 | WS-06 (last result g2-outsider 404) | Click **Refresh portfolio**, then the **Request and result details** disclosure (open, then close) | Disclosure closed, open, closed | `GET /groups/2/portfolio`, identity g2-outsider, "Bearer token sent (value hidden)", status 404, the response's `X-Request-ID`, the error body; no token text | `GET /groups/2/portfolio` 404 | none |
 | WS-08 | WS-07 | Click **API docs** | Opens a new tab | Swagger UI at `/docs` with the portfolio operation | `GET /docs` 200 | none |
 | WS-09 | Two tabs at `/` | In tab B choose Group 2 and `g2-approver1`, reload tab B; reload tab A | Each tab keeps its own selections after reload | Tab B: Group 2 CAD 100.00, no holdings; tab A: Group 1 member, CAD 100.00, A 1 | `GET /groups/2/portfolio` 200 (B), `GET /groups/1/portfolio` 200 (A) | none; no token in DOM or browser storage |
-| WS-10 | Tab A as g1-member | Click **Refresh portfolio** with the Group 1 response held; choose Group 2, then `g2-member`; release the held response | Loading Group 1 shown, then superseded | Only the Group 2 result is shown (CAD 100.00, no holdings); details name `GET /groups/2/portfolio` | Group 1 read aborted or ignored; `GET /groups/2/portfolio` 404 then 200 | none |
+| WS-10 | Tab A as g1-member; then a second tab whose `AbortController` cannot cancel | In each tab: click **Refresh portfolio** with the Group 1 response held; choose Group 2, then `g2-member`; release the held response | Loading Group 1 shown, then superseded | Only the Group 2 result is shown (CAD 100.00, no holdings); details name `GET /groups/2/portfolio` | Tab A: the obsolete read is aborted. Second tab: the Group 1 200 (holding A 1) is delivered and ignored by the context-generation guard. `GET /groups/2/portfolio` 404 then 200 in both | none |
 | WS-11 | `/` loaded, browser clock installed | Advance the browser clock past the launch's token expiry | Credentials section switches to its expired state | "Demo credentials expired at …. Rerun python3 scripts/demo.py (your demo data is kept) and reload this page" | none | none |
 | WS-12 | WS-11 | Press Tab to reach a selector; resize to 390 px wide | Selector shows a 3 px solid Pine focus outline | Masthead, selectors and sheet stack in one column; no horizontal scrolling; refresh, docs link and disclosure stay within the width | none | none |
 | WS-13 | Service started without demo mode | Open `/` | Profile offers only Unauthenticated | "Demo mode is off …" and the 401 explanation | `GET /demo/bootstrap` 404; `GET /groups/1/portfolio` 401 | none |
+| WS-14 | WS-01 state; the portfolio request is made to fail in the network (targeted control) | Click **Refresh portfolio**, then remove the fault and click it again | Button enabled again after the failure; recovery on the second click | "No response" with a retry hint and the view cleared; details status "no response"; then the SQL-matching portfolio | none, then `GET /groups/1/portfolio` 200 | none |
+| WS-15 | WS-14; a 200 with a body that is not a `Portfolio` (targeted control) | Click **Refresh portfolio**, then recover as in WS-14 | As WS-14 | "Invalid response"; nothing from the body is rendered; then the real portfolio | Fulfilled 200 (invalid), then real 200 | none |
+| WS-16 | WS-15; a contract-valid 503 `SERVICE_UNAVAILABLE` (targeted control) | Click **Refresh portfolio**, then recover as in WS-14 | As WS-14 | "503 SERVICE_UNAVAILABLE: service unavailable" with the view cleared; then the real portfolio | Fulfilled 503 with a valid `Error` body, then real 200 | none |
+| WS-17 | `/demo/bootstrap` made to fail in the network (targeted control) | Reload; remove the fault; reload | Profile offers only Unauthenticated, then all nine choices | "The demo profiles could not be loaded (network error)…" with the real 401; then the expiry notice and g1-member portfolio | `GET /groups/1/portfolio` 401, then bootstrap 200 and portfolio 200 | none |
 
 ## Demo launcher: `python3 scripts/demo.py`
 

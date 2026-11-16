@@ -88,6 +88,10 @@
     return { group: $("group").value, subject: $("profile").value };
   }
 
+  function who(ctx) {
+    return ctx.subject || "Unauthenticated";
+  }
+
   function clearPortfolio() {
     $("portfolio-view").hidden = true;
     $("portfolio-error").hidden = true;
@@ -97,12 +101,12 @@
     $("no-holdings").hidden = true;
   }
 
-  function recordDetails(path, subject, response, body) {
+  function recordDetails(path, ctx, response, body) {
     $("details-empty").hidden = true;
     $("details-list").hidden = false;
     $("detail-request").textContent = `GET ${path}`;
-    $("detail-identity").textContent = subject || "Unauthenticated";
-    $("detail-authorization").textContent = subject
+    $("detail-identity").textContent = who(ctx);
+    $("detail-authorization").textContent = ctx.subject
       ? "Bearer token sent (value hidden)" : "none sent";
     $("detail-status").textContent = response ? `${response.status} ${response.statusText}` : "no response";
     $("detail-request-id").textContent = (response && response.headers.get("X-Request-ID")) || "none";
@@ -139,19 +143,19 @@
 
   function explain(status, body, ctx) {
     const code = body && typeof body.code === "string" ? body.code : `HTTP ${status}`;
-    const who = ctx.subject || "Unauthenticated";
     if (status === 401 && !ctx.subject) {
       return [`401 ${code}: no identity`, "No bearer token was sent, so the service refuses "
         + "the read. Choose a profile to send that identity's token."];
     }
     if (status === 401) {
-      return [`401 ${code}: credential rejected`, `The service did not accept ${who}'s demo `
+      return [`401 ${code}: credential rejected`, `The service did not accept ${who(ctx)}'s demo `
         + "token. Demo tokens last one hour and are replaced on every launch: rerun "
         + `${RELAUNCH} (your demo data is kept) and reload this page.`];
     }
     if (status === 404) {
-      return [`404 ${code}: not visible to ${who}`, `${who} is not a member of Group `
-        + `${ctx.group}, so the service hides this portfolio instead of revealing it exists.`];
+      return [`404 ${code}: not visible to ${who(ctx)}`, `The service did not show Group `
+        + `${ctx.group}'s portfolio to ${who(ctx)}. It answers 404 to a caller without `
+        + "access instead of revealing whether the group exists."];
     }
     if (status === 503) {
       return [`503 ${code}: service unavailable`, "The database is unavailable. Wait a moment, "
@@ -176,7 +180,7 @@
     const button = $("refresh-portfolio");
     clearPortfolio();
     $("portfolio-heading").textContent = `Group ${ctx.group} portfolio`;
-    $("portfolio-status").textContent = `Loading Group ${ctx.group} as ${ctx.subject || "Unauthenticated"}…`;
+    $("portfolio-status").textContent = `Loading Group ${ctx.group} as ${who(ctx)}…`;
     $("portfolio").setAttribute("aria-busy", "true");
     button.disabled = true;
 
@@ -196,7 +200,7 @@
     inflight = null;
     $("portfolio").setAttribute("aria-busy", "false");
     button.disabled = false;
-    recordDetails(path, ctx.subject, response, body);
+    recordDetails(path, ctx, response, body);
     if (response === null) {
       $("portfolio-status").textContent = "";
       showError("No response", "The request did not complete (network error). "

@@ -3,9 +3,11 @@
 Ch. 5 §5.3: the interface layer only translates. The workspace's HTML, CSS
 and JavaScript live in top-level `frontend/` and are sent as files; no
 markup or application script is kept here. The demo bootstrap hands the
-startup-prepared credentials to the enabled demo page only: it is no-store,
-404 unless demo mode is on, and 404 for any Host that is not loopback (the
-Compose demo also publishes the port on 127.0.0.1 only).
+startup-prepared credentials to the enabled demo page only: it is no-store
+and 404 unless demo mode is on. Host loopback is enforced by the demo
+Compose file publishing the port on 127.0.0.1 only; the Host-name check here
+is a second guard against DNS rebinding, not an access control (a local
+client can set any Host header).
 """
 
 from pathlib import Path
@@ -22,12 +24,12 @@ LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
 
 
 @bp.get("/")
-def page():
+def serve_page():
     return send_from_directory(FRONTEND_DIR, "index.html", max_age=0)
 
 
 @bp.get("/frontend/<path:name>")
-def asset(name):
+def serve_asset(name):
     return send_from_directory(FRONTEND_DIR, name, max_age=0)
 
 

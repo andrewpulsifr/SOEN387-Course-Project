@@ -11,9 +11,7 @@ from dataclasses import dataclass
 import time
 
 from clearfolio.auth import TOKEN_LIFETIME_SECONDS
-from clearfolio.db.seed import SUBJECT_ROLES
-
-DEMO_GROUPS = (1, 2)
+from clearfolio.db.seed import SEEDED_GROUPS, SUBJECT_ROLES, subject_name
 
 
 @dataclass(frozen=True)
@@ -36,12 +34,13 @@ def prepare_demo_credentials(token_auth, launch_id, now=None):
     issued = int(time.time()) if now is None else int(now)
     profiles = tuple(
         {
-            "subject": f"g{group}-{suffix}",
+            "subject": subject,
             "groupId": group,
             "role": role or "outsider",
-            "token": token_auth.mint(f"g{group}-{suffix}", now=issued),
+            "token": token_auth.mint(subject, now=issued),
         }
-        for group in DEMO_GROUPS
+        for group in SEEDED_GROUPS
         for suffix, role in SUBJECT_ROLES
+        for subject in (subject_name(group, suffix),)
     )
     return DemoCredentials(launch_id or "", issued + TOKEN_LIFETIME_SECONDS, profiles)

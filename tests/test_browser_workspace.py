@@ -12,7 +12,7 @@ Network control is used only where the spec allows it: to hold a response
 so the loading state and an obsolete, late response can be observed. The
 portfolio data always comes from the real service.
 
-Rows WS-01 to WS-13 of `docs/control-inventory.md` are executed here.
+Rows WS-01 to WS-17 of `docs/control-inventory.md` are executed here.
 Missing packages or browsers fail; nothing here is ever skipped.
 """
 
@@ -23,7 +23,7 @@ import pytest
 
 try:
     import pytest_playwright  # noqa: F401 (the plugin supplies the page fixture)
-    from playwright.sync_api import expect
+    from playwright.sync_api import Error as PlaywrightError, expect
 except ImportError as exc:  # pragma: no cover - exercised only on a broken setup
     pytest.fail(
         f"Browser tests need the pinned Playwright stack ({exc}). Run "
@@ -324,16 +324,113 @@ def test_tabs_keep_their_own_context_and_late_responses_never_render(
     late = held[0].request.url
     try:
         held[0].continue_()  # the page aborted it; the service still answers if it can
-    except Exception:  # noqa: BLE001 - an aborted route may refuse continuation
+    except PlaywrightError:  # an aborted request may refuse continuation
         pass
     page.unroute("**/groups/1/portfolio")
-    page.wait_for_timeout(300)
     expect(page.locator("#portfolio-heading")).to_have_text("Group 2 portfolio")
     expect(page.locator("#detail-request")).to_have_text("GET /groups/2/portfolio")
     assert shown_portfolio(page) == ("CAD 100.00", 0, [], True)
     expect(page.locator("#portfolio-error")).to_be_hidden()
     assert_no_token_leak(page, tokens)
+
+    # WS-10, guard without abort: in a tab whose AbortController cannot cancel,
+    # the obsolete Group 1 response is really delivered, then ignored because
+    # its context generation is no longer current.
+    guarded = page.context.new_page()
+    guarded.add_init_script("AbortController.prototype.abort = function () {};")
+    with guarded.expect_response(demo_origin + "/groups/1/portfolio"):
+        guarded.goto(demo_origin + "/")
+    expect(guarded.locator("#portfolio-cash")).to_have_text("CAD 100.00")
+    held = []
+    guarded.route("**/groups/1/portfolio", lambda route: held.append(route))
+    guarded.click("#refresh-portfolio")
+    expect(guarded.locator("#portfolio-status")).to_contain_text("Loading Group 1")
+    assert select_context(guarded, demo_origin, group="2").status == 404
+    assert select_context(guarded, demo_origin, profile="g2-member").status == 200
+    expect(guarded.locator("#portfolio-cash")).to_have_text("CAD 100.00")
+    with guarded.expect_response(demo_origin + "/groups/1/portfolio") as info:
+        held[0].continue_()
+    delivered = info.value
+    assert delivered.status == 200 and delivered.json()["holdings"] == [
+        {"securityId": "A", "quantity": 1}]
+    delivered.finished()
+    guarded.unroute("**/groups/1/portfolio")
+    # Let the page's promise chain for the late response run to completion.
+    guarded.evaluate("() => new Promise(r => setTimeout(r, 100))")
+    expect(guarded.locator("#portfolio-heading")).to_have_text("Group 2 portfolio")
+    expect(guarded.locator("#detail-request")).to_have_text("GET /groups/2/portfolio")
+    assert shown_portfolio(guarded) == ("CAD 100.00", 0, [], True)
+    expect(guarded.locator("#portfolio-error")).to_be_hidden()
+    guarded.close()
     assert_clean_evidence(evidence, demo_origin, aborted=(late,))
+
+
+@pytest.mark.browser
+def test_failure_states_clear_the_view_and_recover(page, demo_origin, fresh_db, evidence):
+    """Targeted response control for states a healthy service cannot produce."""
+    with page.expect_response(demo_origin + "/groups/1/portfolio"):
+        page.goto(demo_origin + "/")
+    expect(page.locator("#portfolio-cash")).to_have_text("CAD 100.00")
+    route = "**/groups/1/portfolio"
+
+    def recover():
+        page.unroute(route)
+        with page.expect_response(demo_origin + "/groups/1/portfolio") as info:
+            page.click("#refresh-portfolio")
+        assert info.value.status == 200
+        expect(page.locator("#portfolio-error")).to_be_hidden()
+        expect_matches_database(page, fresh_db, 1)
+
+    # WS-14: a request that gets no response, then recovery by refresh.
+    page.route(route, lambda r: r.abort())
+    page.click("#refresh-portfolio")
+    expect(page.locator("#portfolio-error-heading")).to_have_text("No response")
+    expect(page.locator("#portfolio-view")).to_be_hidden()
+    expect(page.locator("#refresh-portfolio")).to_be_enabled()
+    expect(page.locator("#detail-status")).to_have_text("no response")
+    recover()
+
+    # WS-15: a 200 whose body is not a portfolio is refused, never rendered.
+    page.route(route, lambda r: r.fulfill(status=200, json={"groupId": 1, "cashCad": 100}))
+    page.click("#refresh-portfolio")
+    expect(page.locator("#portfolio-error-heading")).to_have_text("Invalid response")
+    expect(page.locator("#portfolio-view")).to_be_hidden()
+    expect(page.locator("#portfolio-cash")).to_have_text("")
+    recover()
+
+    # WS-16: a contract 503 is explained, with the view cleared.
+    body = {"code": "SERVICE_UNAVAILABLE", "message": "The service is temporarily unavailable."}
+    validate_response("get", "/groups/{g}/portfolio", 503, body)
+    page.route(route, lambda r: r.fulfill(status=503, json=body))
+    page.click("#refresh-portfolio")
+    expect(page.locator("#portfolio-error-heading")).to_have_text(
+        "503 SERVICE_UNAVAILABLE: service unavailable")
+    expect(page.locator("#portfolio-view")).to_be_hidden()
+    recover()
+
+    # WS-17: the demo bootstrap cannot be reached; only Unauthenticated remains
+    # (real 401), and a reload once it is reachable restores the profiles.
+    page.route("**/demo/bootstrap", lambda r: r.abort())
+    with page.expect_response(demo_origin + "/groups/1/portfolio") as info:
+        page.reload()
+    assert info.value.status == 401
+    expect(page.locator("#credentials-status")).to_contain_text(
+        "The demo profiles could not be loaded (network error)")
+    expect(page.locator("#profile option")).to_have_count(1)
+    page.unroute("**/demo/bootstrap")
+    with page.expect_response(demo_origin + "/groups/1/portfolio") as info:
+        page.reload()
+    assert info.value.status == 200
+    expect(page.locator("#profile option")).to_have_count(9)
+    expect(page.locator("#credentials-status")).to_contain_text("expire at")
+
+    # Only the deliberately aborted requests failed; the network-error console
+    # lines belong to those planned aborts.
+    planned = {demo_origin + "/groups/1/portfolio", demo_origin + "/demo/bootstrap"}
+    assert set(evidence["failed"]) <= planned and evidence["failed"]
+    evidence["console"] = [t for t in evidence["console"] if "net::ERR_FAILED" not in t
+                           and "status of 503" not in t]
+    assert_clean_evidence(evidence, demo_origin, aborted=planned)
 
 
 @pytest.mark.browser
@@ -401,4 +498,6 @@ EXECUTED_ROWS = {
     **{row: test_expired_credentials_explain_recovery_and_narrow_layout_stacks
        for row in ("WS-11", "WS-12")},
     "WS-13": test_ordinary_startup_keeps_demo_mode_off,
+    **{row: test_failure_states_clear_the_view_and_recover
+       for row in ("WS-14", "WS-15", "WS-16", "WS-17")},
 }
