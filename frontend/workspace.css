@@ -109,6 +109,28 @@ table.holdings { border-collapse: collapse; min-width: 16rem; margin-top: 8px; }
 .error-heading { color: var(--error); font-family: var(--sans); font-size: 16px; font-weight: 700; margin: 0; }
 .error p { margin: 4px 0 0; }
 
+/* Proposals */
+.section-title { font-size: 26px; margin-top: 0; }
+h3 { font-family: var(--serif); font-weight: 400; font-size: 18px; margin: 16px 0 8px; }
+.error h3.error-heading { margin: 0; }
+.row, .lookup, .open { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 16px; }
+.lookup { margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--rule); }
+.field.action { padding-top: 25px; }
+input[type="text"] {
+  font: inherit; min-height: 40px; padding: 6px 10px; width: 10rem;
+  background: var(--surface); color: var(--ink);
+  border: 1px solid var(--muted); border-radius: 4px;
+}
+.draft select, .lookup select { min-width: 8rem; }
+#remembered { min-width: 14rem; }
+[aria-invalid="true"] { border-color: var(--error); border-width: 2px; }
+.hint { margin: 0; color: var(--muted); font-size: 13px; max-width: 18rem; }
+.field-error { margin: 0; color: var(--error); font-size: 14px; font-weight: 600; max-width: 18rem; }
+#proposal-status { color: var(--muted); min-height: 1.5em; margin: 8px 0; }
+.saved { border-left: 4px solid var(--pine); padding: 0 16px; margin-top: 8px; }
+.terms dd { font-size: 20px; }
+#proposal-state { font-family: var(--mono); letter-spacing: 0.04em; }
+
 details summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
 .audit div { display: grid; grid-template-columns: 9rem 1fr; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--rule); }
 .audit dt { color: var(--muted); font-size: 14px; }
@@ -120,6 +142,10 @@ details summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
   .masthead { padding: 16px; flex-direction: column; align-items: stretch; }
   .context { flex-direction: column; }
   select { min-width: 0; width: 100%; }
+  .row, .lookup, .open { flex-direction: column; align-items: stretch; }
+  .draft select, .lookup select, #remembered, input[type="text"] { min-width: 0; width: 100%; }
+  .field.action { padding-top: 0; }
+  .hint, .field-error { max-width: none; }
   .sheet { margin: 16px 0 0; padding: 0 16px 16px; border-left: 0; border-right: 0; border-radius: 0; }
   .audit div { grid-template-columns: 1fr; gap: 0; }
 }

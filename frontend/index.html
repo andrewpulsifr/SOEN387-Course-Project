@@ -68,6 +68,89 @@
       </div>
     </section>
 
+    <section class="proposal" id="proposal" aria-labelledby="proposal-heading" aria-busy="false">
+      <h2 id="proposal-heading" class="section-title">Proposals</h2>
+      <form class="draft" id="draft-form" aria-labelledby="draft-heading" novalidate>
+        <h3 id="draft-heading">Draft a proposal</h3>
+        <div class="row">
+          <div class="field">
+            <label for="side">Side</label>
+            <select id="side" name="side" aria-describedby="side-error">
+              <option value="BUY" selected>BUY</option>
+              <option value="SELL">SELL</option>
+            </select>
+            <p class="field-error" id="side-error" hidden></p>
+          </div>
+          <div class="field">
+            <label for="security">Security</label>
+            <select id="security" name="security" aria-describedby="security-error">
+              <option value="A">A</option>
+              <option value="B" selected>B</option>
+              <option value="C">C</option>
+            </select>
+            <p class="field-error" id="security-error" hidden></p>
+          </div>
+          <div class="field">
+            <label for="quantity">Quantity (whole shares)</label>
+            <input id="quantity" name="quantity" type="text" inputmode="numeric" autocomplete="off"
+              value="1" class="num" aria-describedby="quantity-hint quantity-error">
+            <p class="hint" id="quantity-hint">A whole number, 1 or more. Nothing is rounded.</p>
+            <p class="field-error" id="quantity-error" hidden></p>
+          </div>
+          <div class="field action">
+            <button type="submit" class="primary" id="create-proposal">Create proposal</button>
+          </div>
+        </div>
+        <p class="note">Drafting records the terms and the current portfolio version. It reserves
+          no cash or shares; the portfolio changes only when an approver commits.</p>
+      </form>
+
+      <div class="lookup">
+        <form class="open" id="open-form" aria-label="Open a saved proposal" novalidate>
+          <div class="field">
+            <label for="open-id">Proposal ID</label>
+            <input id="open-id" name="open-id" type="text" inputmode="numeric" autocomplete="off"
+              class="num" aria-describedby="open-id-error">
+            <p class="field-error" id="open-id-error" hidden></p>
+          </div>
+          <div class="field action">
+            <button type="submit" class="secondary" id="open-proposal">Open</button>
+          </div>
+        </form>
+        <div class="field">
+          <label for="remembered" id="remembered-label">Opened in this tab (Group 1)</label>
+          <select id="remembered" name="remembered" aria-describedby="remembered-note">
+            <option value="">None opened in Group 1</option>
+          </select>
+          <p class="hint" id="remembered-note">IDs this tab created or opened. Each choice is read
+            again from the service as the current profile.</p>
+        </div>
+        <div class="field action">
+          <button type="button" class="secondary" id="refresh-proposal" disabled>Refresh proposal</button>
+        </div>
+      </div>
+
+      <p id="proposal-status" role="status" aria-live="polite"></p>
+      <div id="proposal-error" class="error" role="alert" hidden>
+        <h3 class="error-heading" id="proposal-error-heading"></h3>
+        <p id="proposal-error-text"></p>
+      </div>
+      <div id="proposal-view" class="saved" hidden>
+        <h3 id="proposal-title"></h3>
+        <dl class="figures terms">
+          <div><dt>Proposal ID</dt><dd class="num" id="proposal-id"></dd></div>
+          <div><dt>Side</dt><dd id="proposal-side"></dd></div>
+          <div><dt>Security</dt><dd id="proposal-security"></dd></div>
+          <div><dt>Quantity</dt><dd class="num" id="proposal-quantity"></dd></div>
+          <div><dt>State</dt><dd id="proposal-state"></dd></div>
+          <div><dt>Drafted at portfolio version</dt><dd class="num" id="proposal-draft-version"></dd></div>
+        </dl>
+        <p id="proposal-analysis"></p>
+        <p class="note">Saved terms are fixed. The draft version is the portfolio version when the
+          proposal was drafted; the live version is in the portfolio above.</p>
+      </div>
+    </section>
+
     <section class="details" aria-labelledby="details-heading">
       <h2 id="details-heading" class="visually-hidden">Request details</h2>
       <details id="request-details">
@@ -77,6 +160,7 @@
           <div><dt>Request</dt><dd id="detail-request"></dd></div>
           <div><dt>Identity</dt><dd id="detail-identity"></dd></div>
           <div><dt>Authorization</dt><dd id="detail-authorization"></dd></div>
+          <div><dt>Request body</dt><dd><pre id="detail-request-body"></pre></dd></div>
           <div><dt>Status</dt><dd id="detail-status"></dd></div>
           <div><dt>Request ID</dt><dd id="detail-request-id"></dd></div>
           <div><dt>Response body</dt><dd><pre id="detail-body"></pre></dd></div>
