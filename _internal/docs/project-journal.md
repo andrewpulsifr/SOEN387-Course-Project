@@ -1607,3 +1607,8 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Give the learning editions one emphasis vocabulary in HTML and Word
 - **Decision:** Bold lead labels are classified once in the toolkit theme (do, say, state, look, verify, recover, optional, topic; plum reserved for spoken lines) and rendered the same way by both exporters, with step timing badges, code captions and a Word Summary style; both learning docs had the emphasis pass applied and were rebuilt in place after the owner approved the visual check.
 - **Reason:** Both editions read as one flat run of dark text and Word showed every Q&A summary as a heading. Review fixed eight toolkit findings (label near-miss too broad, pipe in code splitting headings, duplicate Word borders, summary class mismatch, hard-coded Expect, CSS not generated from the theme, inherited caption keys, quotation lint gaps) and nine content findings, including a missing profile switch in demo step 7 and tab B's starting profile; a fact lock showed no code, link, number or UI string was lost.
+
+## I-0070 · issue · 2026-11-16 15:44
+
+- **Title:** Submission zip suite failed outside a git checkout
+- **Body:** In an unzipped copy of dist/clearfolio-submission.zip, python3 -m pytest gave 606 passed, 8 failed: test_runtime_demo_files_go_into_the_submission ran git check-attr, which exits 128 without git metadata. The test now asserts each file is present and checks export-ignore only when .git exists (4fc86b5); the zip was rebuilt.
