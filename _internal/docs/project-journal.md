@@ -1361,3 +1361,55 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Class alignment #24
 - **Decision:** Matches the pattern: frontend/ is a same-origin static client served by a thin blueprint registered at the composition root (Ch. 5 app.py: translators only, no rules); demo tokens are issued server-side at startup like Ch. 8 issue(), and every portfolio read still passes the authenticated() style verify plus database membership; the demo volume persists across relaunches like Assignment 2's restart run. Departures: HS256 shared secret and database roles instead of RS256 and route scopes; the static client sits beside the three backend layers; launcher and Compose orchestration have no course example.
 - **Reason:** HS256 and database roles follow ADR-0004; a same-origin client without a build step is the spec's accepted frontend boundary; the orchestration gap is noted in the class-alignment comment and filled with online preparation separated from offline launch.
+
+## X-0037 · ai-correction · 2026-11-15 19:17
+
+- **Stage:** 4
+- **Ticket:** #25
+- **Produced:** frontend/workspace.js createProposal sent 500/502/503/504 through explain(), which said the read failed or told the user to select Create proposal again
+- **Fault:** A server or gateway failure on the non-idempotent draft POST does not confirm that nothing was saved; the ticket forbids presenting an interruption as a confirmed business failure
+- **Fix SHA:** c886cd6
+- **Found by:** review-agent
+
+## X-0038 · ai-correction · 2026-11-15 19:17
+
+- **Stage:** 4
+- **Ticket:** #25
+- **Produced:** frontend/workspace.js onContextChange cleared the portfolio and proposal views but left the request-and-result disclosure showing the prior identity's response body until a new response landed
+- **Fault:** The ticket requires clearing protected or obsolete views on identity or group change; a superseded response never refilled it, so stale protected JSON could stay
+- **Fix SHA:** c886cd6
+- **Found by:** review-agent
+
+## X-0039 · ai-correction · 2026-11-15 19:17
+
+- **Stage:** 4
+- **Ticket:** #25
+- **Produced:** frontend/workspace.js let Open, the remembered selector and Refresh proposal run while a draft POST was in flight, and the selection guard then hid a lost create's may-have-been-created message
+- **Fault:** The uncertainty notice is required whenever a create loses its response; a same-context lookup could suppress it
+- **Fix SHA:** c886cd6
+- **Found by:** review-agent
+
+## X-0040 · ai-correction · 2026-11-15 19:17
+
+- **Stage:** 4
+- **Ticket:** #25
+- **Produced:** tests/test_browser_proposals.py proved 401 and 404 only for proposal reads
+- **Fault:** The ticket requires real backend rejection paths for the create request as well; added PR-15 (outsider 404, no-token 401 on Create) and PR-16 (Create 503)
+- **Fix SHA:** c886cd6
+- **Found by:** review-agent
+
+## X-0041 · ai-correction · 2026-11-15 19:17
+
+- **Stage:** 4
+- **Ticket:** #25
+- **Produced:** frontend/workspace.js kept the portfolio counter named generation beside contextGeneration and proposalGeneration, and explain() began a 400/422 text with a space when the body had no message
+- **Fault:** Mysterious Name smell and a formatting defect; renamed to portfolioGeneration and built the message prefix only when present
+- **Fix SHA:** c886cd6
+- **Found by:** review-agent
+
+## D-0085 · decision · 2026-11-15 19:17
+
+- **Stage:** 4
+- **Title:** Class alignment #25
+- **Decision:** Matches the pattern: the workspace only collects input and renders the service's saved proposal (Ch. 5 Event.reserve/EncoreService.reserve split kept in domain and service, routes unchanged); every open, select, refresh and context change re-reads under the current token and shows the real 401/404 (Ch. 8 authenticated/requires_scope, server-side); contract errors are shown as refusals while a lost or 5xx create is an unknown outcome (Ch. 3 error contract). Departures: drafting reserves nothing, unlike Event.reserve; per-tab group-scoped remembered IDs are lookup candidates, not scopes; the draft POST is never retried, unlike the Ch. 3 retry-with-same-key rule. Review rejected: refactoring portfolio/proposal duplication (keeps #24 code stable), showing latest analysis status (needed to prove DRAFT stays unresolved when READY), extra late-response tests for Open and Refresh (same loadProposal guard as PR-12), leading-zero and too-large rejections (explained, not coerced).
+- **Reason:** ADR-0004 (database membership replaces route scopes), ADR-0005 (only commit is idempotency-protected), ADR-0006 (no separate approval state); the ticket's non-reserving draft and no-auto-retry rules
