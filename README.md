@@ -121,7 +121,7 @@ initial default is BUY 1 B.
 | Directory | Holds | Never holds |
 | --- | --- | --- |
 | `frontend/` | The workspace page (`index.html`), its stylesheet, its script and the folio mark. Plain files, no build step, served from the same origin. | SQL, the signing secret, token minting, financial calculations or permission rules |
-| `clearfolio/` | HTTP routes, services, domain and risk calculations, persistence, and demo credential preparation (`services/demo.py`) | Workspace markup or application JavaScript |
+| `clearfolio/` | HTTP routes, services, domain and risk calculations, persistence, and demo credential preparation (`clearfolio/services/demo.py`) | Workspace markup or application JavaScript |
 
 `clearfolio/routes/workspace.py` only sends the frontend files (`/` and
 `/frontend/...`) and, in demo mode, the demo bootstrap. The page calls the
@@ -330,4 +330,5 @@ and healthy. `CLEARFOLIO_TEST_DATABASE_URL` selects the database host/port
 as above. Default `python3 -m pytest` exercises harness failure handling
 without restarting containers; the actual restart runs only with the command
 above, separately from pytest. The course basis is Chapter 6 durability,
-Chapter 7 transactions and Assignment 2's `tests/run_restart.py`.
+Chapter 7 transactions and the restart run of Assignment 2 (its own
+`run_restart.py`, not part of this repository).

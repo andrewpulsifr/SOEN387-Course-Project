@@ -287,6 +287,21 @@ The ordinary project's container ids and start times, database rows and
 | LA-03 | LA-02 | Run with `--fresh`; reload | "Fresh start: deleting only the <project> project's containers and volume." | CAD 100.00, version 0, A 1 | 200 | Demo database back to the seed: no proposals or ledger rows |
 | LA-04 | LA-03, another program listening on the chosen API port (expected error demo) | Run with that `--api-port` | Exit 1 | "Port conflict: …" on stderr; no "ready at" line | none | none |
 
+### Offline rehearsal of the packaged demo
+
+Executed in order by
+`tests/test_demo_launcher.py::test_offline_rehearsal_runs_the_whole_workflow_on_prepared_images`
+in its own disposable project. Images are prepared online first with
+`--prepare`; from then on the launch and the browser need no external network.
+Chromium runs with no external name resolution (every host name fails to
+resolve), and every request to another origin is aborted and recorded.
+
+| ID | Prerequisites | Action | Control states | Visible result | HTTP outcome | Persisted effect |
+| --- | --- | --- | --- | --- | --- | --- |
+| LA-05 | Images prepared | Run `--fresh --no-open` with port overrides | Exit 0 | "ClearFolio demo ready at …"; no Docker image pull, build or tag event during the launch and the same image ids; both ports bound to 127.0.0.1 only; the image holds `clearfolio/`, `contracts/` and `frontend/` (byte-equal to the checkout) and no `_internal/`, `tests/`, `scripts/`, `docs/` or `.env` | Bootstrap 200 `no-store`, expiry one hour after the launch; with a non-loopback `Host` 404 and no profiles | Demo database seeded |
+| LA-06 | LA-05; Chromium with no external name resolution (proved: `https://example.com/` fails `ERR_NAME_NOT_RESOLVED`) | Tab A as g1-member: **Create proposal** BUY 1 B, **Analyze proposal**, **Commit proposal** (expected error demo); tab B as g1-approver2: create, analyze and commit SELL 1 A; tab A as g1-approver1: **Commit proposal** (expected error demo), **Analyze again**, **Commit proposal**; open `/docs` | Empty state first (no proposal, **Commit proposal** disabled, "No commit attempted in Group 1 from this tab."); every view fits 390 px with no horizontal scrolling | Charts, table and readout equal the saved JSON and the independent literals; "403 FORBIDDEN: approver required"; tab B's receipt CAD 200.00 version 1; tab A's stale label, then its receipt CAD 100.00 version 2, B 1; Swagger UI's portfolio operation | 201, 202, 200, 403, 201, 409 `STALE_PORTFOLIO`, 202, 201; no request leaves the origin, none fails, and the only console errors are the planned 403 and 409 | Two ledger rows (SELL 1 A, BUY 1 B); CAD 100.00, B 1, version 2; no token in the DOM or browser storage |
+| LA-07 | LA-06 | Run again without `--fresh` (the API container is recreated) | Exit 0, same origin | none | Bootstrap 200 with new tokens; `GET` of tab A's first scenario 200, equal to its JSON before the relaunch and to the stored row (prices-demo-v2) | Demo rows kept; the ordinary project's containers, rows and `.env` unchanged |
+
 ## Extending the inventory
 
 Each later workspace ticket that adds a button, form, selector, link,

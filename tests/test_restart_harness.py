@@ -10,7 +10,7 @@ from scripts import run_restart
 
 
 @pytest.mark.dod7
-@pytest.mark.parametrize("corrupt", [None, "ledger", "proposal", "history"])
+@pytest.mark.parametrize("corrupt", [None, "ledger", "proposal", "history", "legacy"])
 def test_restart_evidence_and_mismatch_cleanup(monkeypatch, capsys, corrupt):
     events = []
     databases = []
@@ -50,6 +50,10 @@ def test_restart_evidence_and_mismatch_cleanup(monkeypatch, capsys, corrupt):
         elif corrupt == "history":
             with psycopg.connect(databases[0]) as conn:
                 conn.execute("UPDATE scenarios SET results = results - 'history'")
+        elif corrupt == "legacy":  # a rewritten legacy snapshot must be noticed
+            with psycopg.connect(databases[0]) as conn:
+                conn.execute("UPDATE scenarios SET results = jsonb_set(results, "
+                             "'{current,cashCad}', '\"1.00\"') WHERE NOT results ? 'history'")
 
     monkeypatch.setattr(run_restart, "disposable_database", database)
     monkeypatch.setattr(run_restart, "live_server", server)
@@ -64,7 +68,8 @@ def test_restart_evidence_and_mismatch_cleanup(monkeypatch, capsys, corrupt):
     output = capsys.readouterr()
     assert "Before restart:" in output.out
     # Read failures stop before the after-state prints.
-    assert ("After restart:" in output.out) == (corrupt not in {"proposal", "history"})
+    assert ("After restart:" in output.out) == (corrupt not in {"proposal", "history",
+                                                                 "legacy"})
     assert events == ["start", "stop", "restart", "start", "stop", "dropped", "ready"]
     # Saved on the demo fixture, read back on the default one (no recompute).
     assert fixtures == ["prices-demo-v2", "default"]
@@ -74,6 +79,8 @@ def test_restart_evidence_and_mismatch_cleanup(monkeypatch, capsys, corrupt):
         assert "Read committed proposal failed" in output.err
     elif corrupt == "history":
         assert "Scenario lacks demo history" in output.err
+    elif corrupt == "legacy":
+        assert "Legacy scenario changed" in output.err
     else:
         assert not output.err
 

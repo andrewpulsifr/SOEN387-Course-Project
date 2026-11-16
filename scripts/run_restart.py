@@ -8,6 +8,8 @@ Ticket #23 adds a saved scenario history: the service before the restart runs
 on prices-demo-v2, saves a group 1 BUY 1 B scenario and commits it (a portfolio
 change). The service after the restart runs on the default prices-v1, so an
 unchanged readback proves GET returns the stored history and never recomputes.
+Ticket #30 adds a legacy scenario (its history removed with SQL) committed as
+a second portfolio change: it must read back unchanged, still without history.
 """
 
 from pathlib import Path
@@ -36,8 +38,13 @@ HISTORY_FINAL = {"current": (102.03675505890406504774, 0.00711308607851144246159
                  "proposed": (104.12526543335814410642, 0.0054607465988065103163374)}
 
 
-def prepare_history_case(url):
-    """Save a demo-fixture scenario with history, then commit it to change group 1."""
+def prepare_history_case(url, conninfo):
+    """Save a demo-fixture scenario with history, commit it, then save and commit a legacy one.
+
+    Ticket #30: the second scenario's stored history is removed with SQL, as an
+    analysis saved before histories were recorded; it is then committed, so the
+    first scenario must also survive another portfolio commit unchanged.
+    """
     status, proposal = request_json(url, "/groups/1/proposals", "g1-member",
                                     {"side": "BUY", "securityId": "B", "quantity": 1})
     require(status == 201, f"History draft failed: HTTP {status} {proposal}")
@@ -50,7 +57,38 @@ def prepare_history_case(url):
         {"scenarioId": accepted["scenarioId"], "expectedVersion": 0}, key="restart-history")
     require(status == 201 and committed["portfolioVersion"] == 1,
             f"History commit failed: HTTP {status} {committed}")
-    return {"statusUrl": accepted["statusUrl"], "saved": scenario}
+    legacy = save_legacy_and_commit(url, conninfo)
+    return {"statusUrl": accepted["statusUrl"], "saved": scenario, "legacy": legacy}
+
+
+def save_legacy_and_commit(url, conninfo):
+    """SELL 1 A analyzed at version 1, its history removed (legacy), then committed."""
+    status, proposal = request_json(url, "/groups/1/proposals", "g1-member",
+                                    {"side": "SELL", "securityId": "A", "quantity": 1})
+    require(status == 201, f"Legacy draft failed: HTTP {status} {proposal}")
+    path = f"/groups/1/proposals/{proposal['proposalId']}"
+    status, accepted = request_json(url, path + "/scenarios", "g1-member", {})
+    require(status == 202, f"Legacy scenario failed: HTTP {status} {accepted}")
+    with psycopg.connect(conninfo, connect_timeout=3) as conn:
+        conn.execute("UPDATE scenarios SET results = results - 'history' WHERE id = %s",
+                     (accepted["scenarioId"],))
+    legacy = read_legacy(url, accepted["statusUrl"])
+    status, committed = request_json(
+        url, path + "/commit", "g1-approver1",
+        {"scenarioId": accepted["scenarioId"], "expectedVersion": 1}, key="restart-legacy")
+    require(status == 201 and committed["portfolioVersion"] == 2,
+            f"Legacy commit failed: HTTP {status} {committed}")
+    return {"statusUrl": accepted["statusUrl"], "saved": legacy}
+
+
+def read_legacy(url, status_url):
+    """A legacy scenario reads back valid and without history; nothing is backfilled."""
+    status, scenario = request_json(url, status_url, "g1-member")
+    require(status == 200, f"Read legacy scenario failed: HTTP {status} {scenario}")
+    validate_response("get", "/groups/{g}/scenarios/{s}", 200, scenario)
+    require("history" not in scenario and scenario["status"] == "READY",
+            f"Legacy scenario gained a history or changed state: {scenario}")
+    return scenario
 
 
 def read_scenario(url, status_url):
@@ -101,9 +139,11 @@ def read_evidence(url, conninfo, case, history_case):
     scenario = read_scenario(url, history_case["statusUrl"])
     require(scenario == history_case["saved"],
             "Saved scenario changed after the portfolio change")
+    legacy = read_legacy(url, history_case["legacy"]["statusUrl"])
+    require(legacy == history_case["legacy"]["saved"], "Legacy scenario changed")
     status, group1 = request_json(url, "/groups/1/portfolio", "g1-member")
-    require(status == 200 and group1["version"] == 1,
-            f"Group 1 portfolio did not change: HTTP {status} {group1}")
+    require(status == 200 and group1["version"] == 2,
+            f"Group 1 portfolio did not change twice: HTTP {status} {group1}")
     status, portfolio = request_json(url, "/groups/2/portfolio", "g2-member")
     require(status == 200, f"Read portfolio failed: HTTP {status} {portfolio}")
     proposal_path = case["path"].removesuffix("/commit")
@@ -122,8 +162,8 @@ def read_evidence(url, conninfo, case, history_case):
         )]
     require(len(ledger) == 1 and ledger[0]["id"] == transaction["transactionId"],
             f"Expected exactly one matching ledger transaction: {ledger}")
-    return {"portfolio": portfolio, "proposal": proposal,
-            "transaction": transaction, "ledger": ledger, "scenario": scenario}
+    return {"portfolio": portfolio, "proposal": proposal, "transaction": transaction,
+            "ledger": ledger, "scenario": scenario, "legacy": legacy}
 
 
 def run_restart():
@@ -133,7 +173,7 @@ def run_restart():
             migrate(conninfo)
             seed(conninfo)
             with live_server(conninfo, config=DEMO_FIXTURE) as url:
-                history_case = prepare_history_case(url)
+                history_case = prepare_history_case(url, conninfo)
                 case = prepare_case(url, count=1)[0]
                 status, committed = request_json(
                     url, case["path"], "g2-approver1", case["body"], key="restart-durability",
