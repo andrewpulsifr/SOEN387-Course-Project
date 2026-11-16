@@ -925,6 +925,9 @@
   // a fresh approval needs. It never rewrites the scenario or its version.
 
   const REFUSED_LABEL = " · approval refused (stale)";
+  // The one recovery path after a stale refusal, shown wherever it is explained.
+  const APPROVE_AGAIN = "To approve against the current portfolio, select Analyze again, "
+    + "review the new scenario, then select Commit proposal: a new attempt with a new key.";
 
   function refusalFor(id) {
     const byScenario = refusals.get(context().group);
@@ -959,9 +962,7 @@
       + `The service refused it because the portfolio had moved to version `
       + `${refusal.currentVersion}. Its saved figures and provenance below are kept exactly as `
       + "reviewed; they are not updated to the live portfolio. "
-      + (draft ? "To approve against the current portfolio, select Analyze again, review the new "
-        + "scenario, then select Commit proposal: a new attempt with a new key."
-        : "The proposal's state is shown above; this analysis stays readable as history.");
+      + (draft ? APPROVE_AGAIN : "The proposal's state is shown above; this analysis stays readable as history.");
   }
 
   function renderScenarioContext() {
@@ -1240,8 +1241,7 @@
       : refused !== null
         ? `The service refused scenario ${target.scenarioId} at expectedVersion `
           + `${target.expectedVersion} as stale (409 STALE_PORTFOLIO; the portfolio was at version `
-          + `${refused.currentVersion}), so it is not offered again. Select Analyze again, review `
-          + "the new scenario, then select Commit proposal."
+          + `${refused.currentVersion}), so it is not offered again. ${APPROVE_AGAIN}`
       : target !== null
         ? `Commit sends scenario ${target.scenarioId} and expectedVersion `
           + `${target.expectedVersion}, exactly as reviewed. Refreshing the portfolio does not `
@@ -1340,9 +1340,7 @@
         return ["the portfolio changed after this review", `The service's portfolio is at `
           + `version ${body.currentVersion}; this attempt sent the reviewed ${sent}. The reviewed `
           + "values are kept as they were, and the reviewed analysis stays shown above, labelled "
-          + "as refused. To approve against the current portfolio, select "
-          + "Analyze again, review the new scenario, then select Commit proposal: a new attempt "
-          + "with a new key."];
+          + `as refused. ${APPROVE_AGAIN}`];
       case "STALE_SCENARIO":
         return ["the scenario was analyzed at another version", `This attempt sent ${sent}, `
           + "but that scenario describes a different portfolio version. Analyze again and "

@@ -174,8 +174,9 @@ def test_two_tabs_stale_approval_conflict_and_deliberate_recovery(
     expect(page.locator("#commit")).to_be_disabled()
     expect(page.locator("#commit-note")).to_have_text(
         f"The service refused scenario {old_sid} at expectedVersion 0 as stale (409 "
-        "STALE_PORTFOLIO; the portfolio was at version 1), so it is not offered again. Select "
-        "Analyze again, review the new scenario, then select Commit proposal.")
+        "STALE_PORTFOLIO; the portfolio was at version 1), so it is not offered again. To "
+        "approve against the current portfolio, select Analyze again, review the new scenario, "
+        "then select Commit proposal: a new attempt with a new key.")
     expect(page.locator("#analyze")).to_be_enabled()
     expect(page.locator("#analyze")).to_have_text("Analyze again")
     expect(page.locator("#replay-commit")).to_be_enabled()
