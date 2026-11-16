@@ -1490,3 +1490,26 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Class alignment #28
 - **Decision:** Matches the pattern: the page freezes method, path, group, body bytes and Idempotency-Key per Commit click and Retry/replay resends exactly them (Ch.3 listing 3.1 replay of stored status/body, business failures included); browser rows prove one ledger row per commit under the row-locked atomic outcome (Ch.7 reserve_pessimistic, A2 claim_key/save_outcome); member 403 and per-replay reauthorization come from the service (Ch.8 requires_scope). Departures: lost or 5xx/invalid responses are Outcome unknown and block a new key for the same proposal until replayed; late responses after a context change are never shown and stay unresolved; frozen attempts live in page memory per group, not across reloads. Rejected review findings: reload persistence, late-201 display, clearing the frozen attempt on 401/404, the unexercised IDEMPOTENCY_KEY_REUSED branch, extracting a clear-protected-views helper and a code map for conflictText.
 - **Reason:** ADR-0005 keeps durable group-scoped keys, authorization before replay and 409 for changed-request reuse; ADR-0003 keeps the atomic outcome under the lock; ADR-0004 keeps backend roles authoritative. The spec forbids a new key for an uncertain attempt and showing obsolete-context outcomes; it does not require reload persistence, and the frozen attempt must stay replayable after access failures.
+
+## X-0049 · ai-correction · 2026-11-15 23:56
+
+- **Stage:** 4
+- **Ticket:** #29
+- **Produced:** 9695f77 wrote the Analyze again / review / Commit recovery sentence three times in frontend/workspace.js (stale label, commit note, STALE_PORTFOLIO conflict text)
+- **Fault:** Duplicated user-facing guidance could drift between the three places that explain one recovery path
+- **Fix SHA:** 29c4941
+- **Found by:** review-agent
+
+## D-0088 · decision · 2026-11-15 23:56
+
+- **Stage:** 4
+- **Title:** Refused stale scenarios are not offered for Commit again
+- **Decision:** After a 409 STALE_PORTFOLIO shown in a tab, that scenario keeps its evidence under a refusal label and Commit proposal is disabled for it; recovery is Analyze again then a separate Commit with a new key. The label is per-tab page memory; late commit responses after a selection change are ignored and left for Retry/replay. Rejected review findings: chart attachment (no chart is rendered yet), persisting the label across reloads (would need a listing operation the spec forbids), clearing refusals, message-chain and data-clump smells (minor at this size).
+- **Reason:** Versions only grow, so resending a refused scenario can only fail again (ADR-0003, ADR-0006); the service still decides every commit
+
+## D-0089 · decision · 2026-11-15 23:56
+
+- **Stage:** 4
+- **Title:** Class alignment #29
+- **Decision:** Matches the pattern: each tab sends the scenario and expectedVersion it reviewed (optimistic version check across think time, storage.py save_versioned) under the existing portfolio lock (reserve_pessimistic); the stale 409 is shown with evidence kept; replay returns the stored failure for its key (listing_3_1 lines 43-50). Departures: no automatic reload-and-retry loop as in reserve_optimistic; a refused scenario is not offered for Commit again; recovery state lives only in frontend/.
+- **Reason:** ADR-0006 requires renewed review and explicit approval rather than retry; ADR-0003 keeps lock and version; ADR-0005 keeps durable per-key outcomes; the ticket confines recovery to the frontend
