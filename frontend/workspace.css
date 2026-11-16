@@ -157,6 +157,46 @@ table.compare { border-collapse: collapse; margin-top: 12px; min-width: 18rem; }
 .receipt h3 { margin-top: 4px; }
 .receipt caption { text-align: left; font-weight: 600; padding-bottom: 4px; }
 
+/* Saved history charts (#27): two date-aligned line views on the same sheet. */
+h4 { font-family: var(--serif); font-weight: 400; font-size: 18px; margin: 20px 0 4px; }
+.history { margin-top: 16px; padding-top: 8px; border-top: 1px dashed var(--rule); }
+.assumptions { margin: 4px 0 8px; padding-left: 20px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 8px 0; font-size: 14px; }
+.legend .key::before {
+  content: ""; display: inline-block; width: 28px; margin: 0 8px 4px 0;
+  vertical-align: middle; border-top: 3px solid var(--pine);
+}
+.legend .key.proposed::before { border-top: 3px dashed var(--copper); }
+.inspector { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 32px; margin: 8px 0; }
+.inspector .field { flex: 1 1 16rem; }
+input[type="range"] { width: 100%; min-height: 40px; accent-color: var(--pine); margin: 0; }
+.readout { display: grid; grid-template-columns: repeat(2, minmax(0, auto)); gap: 2px 16px; margin: 0; flex: 1 1 18rem; }
+.readout div { display: contents; }
+.readout dt { color: var(--muted); font-size: 14px; }
+.readout dd { margin: 0; font-weight: 600; }
+figure.chart { margin: 16px 0 0; }
+figure.chart figcaption { font-size: 14px; color: var(--muted); margin-bottom: 4px; }
+figure.chart figcaption strong { color: var(--ink); }
+svg.history-chart { display: block; width: 100%; height: auto; cursor: crosshair; background: var(--surface); }
+.history-chart .grid line { stroke: var(--rule); stroke-width: 1; }
+.history-chart .axis line { stroke: var(--ink); stroke-width: 1; }
+.history-chart text { fill: var(--muted); font: 12px var(--sans); font-variant-numeric: tabular-nums; }
+.history-chart .series path { fill: none; stroke-width: 2; stroke-linejoin: miter; }
+.history-chart .series.current path { stroke: var(--pine); }
+.history-chart .series.proposed path { stroke: var(--copper); stroke-dasharray: 6 4; }
+.history-chart .series.current circle { fill: var(--pine); }
+.history-chart .series.proposed circle { fill: var(--copper); }
+.history-chart .direct-label { font-weight: 600; font-size: 13px; }
+.history-chart .direct-label.current { fill: var(--pine); }
+.history-chart .direct-label.proposed { fill: var(--copper); }
+.history-chart .cursor line { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 2 3; }
+.history-chart .cursor circle { stroke: var(--surface); stroke-width: 1.5; }
+.history-chart .cursor circle.current { fill: var(--pine); }
+.history-chart .cursor circle.proposed { fill: var(--copper); }
+#history-table-disclosure { margin-top: 12px; }
+.table-scroll { overflow-x: auto; max-width: 100%; }
+#history-table tbody th { white-space: nowrap; }
+
 details summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
 .audit div { display: grid; grid-template-columns: 9rem 1fr; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--rule); }
 .audit dt { color: var(--muted); font-size: 14px; }
@@ -178,4 +218,10 @@ details summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
   .sides { flex-direction: column; }
   table.compare { min-width: 0; width: 100%; }
   .compare th, .compare td { padding-right: 6px; font-size: 14px; }
+  .inspector { flex-direction: column; align-items: stretch; }
+  .inspector .field, .readout { flex: none; width: 100%; }
+  svg.history-chart { overflow: visible; }
+  .history-chart text { font-size: 20px; }
+  .history-chart .direct-label { font-size: 18px; }
+  #history-table th, #history-table td { font-size: 13px; padding-right: 4px; }
 }

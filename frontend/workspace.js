@@ -1,4 +1,5 @@
-// ClearFolio workspace client (#24, #25, #26, #28, #29). Same-origin, no build step.
+// ClearFolio workspace client (#24, #25, #26, #27, #28, #29). Same-origin, no build step.
+// The saved history charts are drawn by history-chart.js, loaded first.
 //
 // The page calls the documented HTTP operations and renders their responses.
 // It holds no SQL, signing authority, financial calculation or permission
@@ -807,6 +808,7 @@
       $(id).replaceChildren();
     }
     renderCommitControls();
+    window.ClearFolioHistory.clear(); // no obsolete plot survives a load, error or switch
   }
 
   function showScenarioError(heading, text) {
@@ -1000,8 +1002,10 @@
       ? "Historical chart unavailable: this older analysis was saved before history was "
         + "recorded. Its tables and provenance remain valid."
       : `Historical comparison saved with this analysis: ${history.points.length} dated points `
-        + `from ${history.points[0].date} to ${history.points[history.points.length - 1].date}. `
-        + "The chart is not shown on this page yet.";
+        + `from ${history.points[0].date} to ${history.points[history.points.length - 1].date}.`;
+    // The charts change in the same task as the tables (history-chart.js).
+    if (history === undefined) window.ClearFolioHistory.clear();
+    else window.ClearFolioHistory.render(history, body);
     $("provenance-list").replaceChildren(...provenance(body, url).map(([term, value]) => {
       const row = document.createElement("div");
       const dt = document.createElement("dt");

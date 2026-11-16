@@ -6,6 +6,7 @@
   <title>ClearFolio · Shared Paper Portfolio</title>
   <link rel="icon" type="image/svg+xml" href="/frontend/folio-mark.svg">
   <link rel="stylesheet" href="/frontend/workspace.css">
+  <script src="/frontend/history-chart.js" defer></script>
   <script src="/frontend/workspace.js" defer></script>
 </head>
 <body>
@@ -220,7 +221,69 @@
           value. Mean daily return and volatility are historical daily decimals over the full
           window (volatility is the sample standard deviation); they are not percentages,
           annualized figures or forecasts.</p>
-        <p id="history-state"></p>
+        <section class="history" id="history" aria-labelledby="history-heading">
+          <h4 id="history-heading">Historical comparison</h4>
+          <p id="history-state"></p>
+          <div id="history-view" hidden>
+            <ul class="note assumptions" id="history-assumptions">
+              <li>Synthetic daily prices from fixture <span id="history-fixture"></span>. The
+                dates include weekends, so 20 observations are not 20 trading sessions.</li>
+              <li>Each allocation keeps the weights it has on the valuation date
+                (<span id="history-valuation"></span>) for the whole window: a hypothetical
+                portfolio rebalanced daily, with fractional positions and no trading costs.</li>
+              <li>This is a historical illustration, not a forecast. It does not guarantee that
+                either allocation will do better.</li>
+            </ul>
+            <p class="legend"><span class="key current">Current: solid Pine line</span>
+              <span class="key proposed">Proposed: dashed Copper line</span></p>
+            <div class="inspector">
+              <div class="field">
+                <label for="history-date">Inspect a date</label>
+                <input type="range" id="history-date" min="0" max="60" step="1" value="0"
+                  aria-describedby="history-date-hint">
+                <p class="hint" id="history-date-hint">Arrow keys move one date; Home and End jump
+                  to the first and last date. Clicking either chart picks the nearest date.</p>
+              </div>
+              <dl class="readout" id="history-readout" aria-live="polite">
+                <div><dt>Date</dt><dd class="num" id="readout-date"></dd></div>
+                <div><dt>Growth index · Current</dt><dd class="num" id="readout-growth-current"></dd></div>
+                <div><dt>Growth index · Proposed</dt><dd class="num" id="readout-growth-proposed"></dd></div>
+                <div><dt>Rolling volatility · Current</dt><dd class="num" id="readout-risk-current"></dd></div>
+                <div><dt>Rolling volatility · Proposed</dt><dd class="num" id="readout-risk-proposed"></dd></div>
+              </dl>
+            </div>
+            <figure class="chart" id="growth-figure">
+              <figcaption><strong>Growth index, base 100.</strong> Both allocations start at
+                100 on the first date. This is an index, not a CAD value or ledger
+                performance.</figcaption>
+              <svg id="growth-chart" class="history-chart" viewBox="0 0 640 240" role="img"
+                aria-labelledby="growth-chart-title growth-chart-desc"></svg>
+            </figure>
+            <figure class="chart" id="risk-figure">
+              <figcaption><strong>Rolling volatility, 20 observations.</strong> The sample
+                standard deviation of the last 20 daily returns, as a daily decimal. It is not
+                annualized and is not the full-window volatility in the table above. It is
+                unavailable (a gap) until <span id="history-first-rolling"></span>.</figcaption>
+              <svg id="risk-chart" class="history-chart" viewBox="0 0 640 240" role="img"
+                aria-labelledby="risk-chart-title risk-chart-desc"></svg>
+            </figure>
+            <details id="history-table-disclosure">
+              <summary>Data table: every saved date</summary>
+              <div class="table-scroll">
+                <table class="compare" id="history-table">
+                  <caption>Growth index (base 100) and rolling sample daily volatility (20
+                    observations) by date</caption>
+                  <thead><tr><th scope="col">Date</th>
+                    <th scope="col" class="num">Growth · Current</th>
+                    <th scope="col" class="num">Growth · Proposed</th>
+                    <th scope="col" class="num">Rolling volatility · Current</th>
+                    <th scope="col" class="num">Rolling volatility · Proposed</th></tr></thead>
+                  <tbody id="history-table-body"></tbody>
+                </table>
+              </div>
+            </details>
+          </div>
+        </section>
         <details id="scenario-provenance">
           <summary>Provenance and method</summary>
           <dl class="audit" id="provenance-list"></dl>

@@ -11,6 +11,7 @@ from pathlib import Path
 
 import test_browser_analysis
 import test_browser_commit
+import test_browser_history
 import test_browser_proposals
 import test_browser_scenario
 import test_browser_stale
@@ -21,8 +22,8 @@ import test_demo_launcher
 REPO = Path(__file__).resolve().parent.parent
 INVENTORY = REPO / "docs" / "control-inventory.md"
 BROWSER_MODULES = (test_browser_swagger, test_browser_scenario, test_browser_workspace,
-                   test_browser_proposals, test_browser_analysis, test_browser_commit,
-                   test_browser_stale, test_demo_launcher)
+                   test_browser_proposals, test_browser_analysis, test_browser_history,
+                   test_browser_commit, test_browser_stale, test_demo_launcher)
 ROW = re.compile(r"^\| ([A-Z]{2,}-\d{2}) \|", re.MULTILINE)
 
 

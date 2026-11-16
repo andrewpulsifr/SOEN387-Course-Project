@@ -342,8 +342,7 @@ def test_analyze_follows_its_own_202_and_reviews_the_saved_snapshot(
     }
     expect(page.locator("#history-state")).to_have_text(
         f"Historical comparison saved with this analysis: 61 dated points from "
-        f"{history['points'][0]['date']} to {history['points'][-1]['date']}. "
-        "The chart is not shown on this page yet.")
+        f"{history['points'][0]['date']} to {history['points'][-1]['date']}.")
     page.click("#scenario-provenance summary")
     expect(page.locator("#scenario-provenance")).not_to_have_attribute("open", "")
 
@@ -728,6 +727,12 @@ def test_analysis_keyboard_details_and_narrow_layout(
     assert page.evaluate("() => document.activeElement.id") == "scenario-select"
     page.keyboard.press("Tab")
     assert page.evaluate("() => document.activeElement.id") == "refresh-scenario"
+    # The history inspector and its data table (#27, rows HC-02 and HC-07) come next.
+    page.keyboard.press("Tab")
+    assert page.evaluate("() => document.activeElement.id") == "history-date"
+    page.keyboard.press("Tab")
+    assert page.evaluate("() => document.activeElement.closest('details').id") == (
+        "history-table-disclosure")
     page.keyboard.press("Tab")
     assert page.evaluate("() => document.activeElement.closest('details').id") == (
         "scenario-provenance")

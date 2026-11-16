@@ -144,7 +144,7 @@ def test_bootstrap_accepts_no_subject_and_mints_nothing_on_request(demo):
 
 
 RUNTIME_FILES = ["frontend/index.html", "frontend/workspace.css", "frontend/workspace.js",
-                 "frontend/folio-mark.svg", "compose.demo.yaml", "scripts/demo.py",
+                 "frontend/history-chart.js", "frontend/folio-mark.svg", "compose.demo.yaml", "scripts/demo.py",
                  "clearfolio/fixtures/prices-demo-v2.json"]
 
 
