@@ -154,6 +154,9 @@ def test_runtime_demo_files_go_into_the_submission(path):
     from pathlib import Path
     repo = Path(__file__).resolve().parent.parent
     assert (repo / path).is_file()
+    if not (repo / ".git").exists():
+        # An unzipped submission has no git metadata; the file being present is the proof.
+        return
     attr = subprocess.run(["git", "check-attr", "export-ignore", "--", path], cwd=repo,
                           capture_output=True, text=True, check=True).stdout
     assert attr.strip().endswith("unspecified"), attr
