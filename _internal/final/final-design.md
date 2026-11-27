@@ -121,12 +121,16 @@ ADR-0007 (D-0111) records R1 to R4a.
 
 Owner's choice A. Replay follows the commit rule: only the author, still a group member, may replay; anyone else gets 403, and the stored outcome returns unchanged. ADR-0007 supersedes the ADR-0005 sentence "any current approver in the group may replay the same request"; ADR-0005 itself is not edited. The DoD 3 replay test and the workspace replay button run as the author.
 
+### R5. Add an "awaiting my review" queue (D-0113, 2026-11-27)
+
+Owner's choice C (assistant suggested A). The workspace keeps one proposal sheet, adds a Reviews panel (author, each approver's latest verdict and reason, Approve / Request changes with a reason box) and turns commit into the author's Apply step, and adds an "awaiting my review" queue. The queue needs a proposal-list operation: a second scope expansion beyond R1, superseding spec #21's exclusion of proposal-list operations. Course basis for a filtered collection: CR-76 (Ch. 2 2.2 p4, 2.7 p16, TAUGHT). Draft demo flow, to confirm at the demo-plan stage: member drafts BUY 1 B and the analysis goes QUEUED to READY; the proposal appears in the approvers' queue; approver 1 requests changes and the member's Apply gets 409; approver 1 approves; approver 2's Apply gets 403; the member applies and sees the receipt.
+
 ## Open questions
 
 Q1 (prep Q6, provider deployment) was asked on 2026-11-27 and is still open.
 
 Review-workflow questions, inserted before Q4 (transitions), which they affect:
 
-- **R5, what each role sees in the workspace, and the demo flow** (asked now).
+- **R5a, the shape of the proposal list behind the queue** (asked now).
 
 Baseline order (prep numbering): Q6 provider deployment and API, Q1 outbox and worker, Q2 crash recovery, Q4 transitions, Q11 feasibility placement, Q3 date alignment, Q5 retry bounds, Q9 stability measure, Q7 worker health, Q10 correlation id, Q8 contract change, Q12 other POST keys, Q13 worker-to-provider identity.

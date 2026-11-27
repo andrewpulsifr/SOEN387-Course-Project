@@ -1836,3 +1836,10 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Decision:** Commit replay follows the commit rule: only the proposal's author, still a member of the group, may replay a key; anyone else gets 403 (owner's choice A, 2026-11-27). The stored outcome returns unchanged, including a stored 409. ADR-0007 supersedes the ADR-0005 sentence 'any current approver in the group may replay the same request'; ADR-0005 is not edited. The DoD 3 replay test and the workspace replay button run as the author.
 - **Reason:** A replay is the same request again, so it passes the same authorization; ADR-0005 rechecks current authorization for that reason. Raised as a question because it conflicts with accepted ADR-0005.
 - **ADR:** 0007
+
+## D-0113 · decision · 2026-11-27 17:15
+
+- **Stage:** 2
+- **Title:** Final grill R5: add an awaiting-my-review queue
+- **Decision:** The workspace adds an 'awaiting my review' queue (owner's choice C, 2026-11-27), on top of one proposal sheet with a Reviews panel and the author's Apply step. The queue needs a proposal-list operation, a second scope expansion beyond R1 that supersedes spec #21's exclusion of proposal-list operations. Its shape is settled by R5a.
+- **Reason:** Owner wants the most realistic reviewer experience. Assistant suggested A (shared sheet, open by ID, no list operation); owner chose C. Course basis for a filtered collection: Ch. 2 2.2 p4 and 2.7 p16 (CR-76).
