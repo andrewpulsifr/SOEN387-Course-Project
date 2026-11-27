@@ -181,6 +181,22 @@ Owner's choice A (assistant suggested B, provider-side failure mode). The mock p
 
 Owner's choice A, after comparing the A3 grill's control-endpoint option. Supersedes the header part of D-0115; Q1a (how headers reach the provider) is withdrawn. Failures are armed on the provider with `POST /_control {mode, times, key?}` (modes: timeout, 503, misaligned dates). Without a key it arms the next N calls, which suits the live demo because the worker claims a job seconds after the 202; with a key it arms one job, which suits tests that control when the worker runs. State is in memory (the crash demo kills the worker, not the provider). The provider has no host port and sits on the internal Compose network; an optional control token from the environment is a spec detail. The API and worker carry no demo input (CP-14). EXT on CR-49: the course forwards `X-Demo-Fail` from its worker (`<Ref>/chapter9/worker.py` L19-23; `demo.py` L40-55).
 
+### Q1b investigation: where a side-effecting foreign call fits (2026-11-27)
+
+The owner asked whether a purchase at trade commit, or a card charge paying the stock-data provider, fits better than billing per price snapshot, noting that data is usually bought by subscription.
+
+Evidence:
+- Outline §2 (p1): the foreign step must be "made safe to retry, with compensation when a later step fails"; it lists "a maps or weather API" as acceptable services, so a read-only call is allowed. §6.2 (p4) and §7 (p5) accept "compensation, or a human step". p5 lists "a declined payment, a timeout, a retried request" as graceful failures. CR-55 records that a read-only lookup has nothing to compensate.
+- Proposal p3 §6: the foreign service is a mock returning deterministic daily prices for scenario analysis; p4 §9: "no trading costs"; paper trades only.
+- Real market-data pricing (public pages, 2026-11-27): [Marketstack](https://marketstack.com/pricing) sells monthly or yearly plans with a monthly request quota (Basic "10,000 Requests / mo") and per-request overage ("+ 0.003996 each"); [EODHD](https://eodhd.com/pricing?via=kmg) sells monthly plans with a daily call quota ("API calls / day"), weighted credits ("1 for EOD/live"), and an "extra-calls buffer". Both include historical end-of-day data. ClearFolio's 61 daily closes are historical end-of-day data, not real time. So a subscription with metered calls is the realistic model; a bare per-snapshot price is not.
+
+| Rank | Option | Alignment with proposal and CP rows | Time | Makes sense as a workflow |
+| --- | --- | --- | --- | --- |
+| 1 | **Metered calls under a data plan.** Each snapshot request counts against the company's plan quota under its key, so a retry is never metered twice; an exhausted quota is a 402 decline (terminal, FAILED); a later failure (misaligned dates, result write) returns the usage with a credit-back by key, and a credit that keeps failing leaves a dead-letter record | High: one price provider as proposed; meets CP-07 with a real effect, CP-08 by compensation, the p5 decline demo | About one day (same as per-snapshot billing) | Good: matches quota and overage plans; "bad data gets credited" is the one stretch |
+| 2 | **Read-only snapshots with a subscription API key** (key from the environment, CR-64; idempotency key only fixes the price window) | Medium: compensation stays the human step (CR-55), allowed by §6.2/§7 but not §2's wording; no decline demo | Least | Best: what a real client does |
+| 3 | **The group buys a data plan by card.** New `POST /groups/{g}/data-plan` (202); the worker charges a payment sandbox (key `plan-{g}-{period}`), activates the plan at the data vendor, and refunds the charge if activation fails; scenarios fail without an active plan | Low: a new feature and a second mock service the proposal never mentions; the scenario worker is still needed for CP-25 to CP-29 | 1.5 to 2.5 days, plus UI and contract | Good and easy to explain (it is the course's charge/refund flow), but it is a billing product, not portfolio review |
+| 4 | **A purchase at trade commit** (a broker or commission call) | Lowest: contradicts paper trading and "no trading costs" (p4); makes the 201 commit asynchronous or reversible, rewriting ADR-0003, DoD 1 and the race script | 2+ days | Natural in a real brokerage, wrong for a paper portfolio |
+
 ## Open questions
 
 The review-workflow questions are complete (R1 to R5a).
