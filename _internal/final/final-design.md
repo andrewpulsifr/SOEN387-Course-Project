@@ -197,10 +197,14 @@ Evidence:
 | 3 | **The group buys a data plan by card.** New `POST /groups/{g}/data-plan` (202); the worker charges a payment sandbox (key `plan-{g}-{period}`), activates the plan at the data vendor, and refunds the charge if activation fails; scenarios fail without an active plan | Low: a new feature and a second mock service the proposal never mentions; the scenario worker is still needed for CP-25 to CP-29 | 1.5 to 2.5 days, plus UI and contract | Good and easy to explain (it is the course's charge/refund flow), but it is a billing product, not portfolio review |
 | 4 | **A purchase at trade commit** (a broker or commission call) | Lowest: contradicts paper trading and "no trading costs" (p4); makes the 201 commit asynchronous or reversible, rewriting ADR-0003, DoD 1 and the race script | 2+ days | Natural in a real brokerage, wrong for a paper portfolio |
 
+### Q1b. Metered provider calls under a data plan (D-0117, 2026-11-27)
+
+Owner's choice 1 from the ranking above, with a caveat: the compensation case must be one that actually happens. The worker's price call is metered against the company's plan quota under a key derived from the scenario id, so a retried call is never metered twice (CR-52, EXT). An exhausted quota is a 402 decline: terminal, FAILED (CR-54). Usage is the company's cost, never the group's ledger (CP-29). Q1c settles the compensation case.
+
 ## Open questions
 
 The review-workflow questions are complete (R1 to R5a).
 
-- **Q1b, the idempotency key on the provider call** (asked now).
+- **Q1c, which compensation case to build** (asked now).
 
 Baseline order (prep numbering): Q6 provider deployment and API, Q1 outbox and worker, Q2 crash recovery, Q4 transitions, Q11 feasibility placement, Q3 date alignment, Q5 retry bounds, Q9 stability measure, Q7 worker health, Q10 correlation id, Q8 contract change, Q12 other POST keys, Q13 worker-to-provider identity.
