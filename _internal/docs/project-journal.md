@@ -1650,3 +1650,10 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Stage:** 0
 - **Title:** AI correction: CR-19
 - **Body:** Produced: the Stage 1-2 row for the race harness cited Ch. 7 section 7.1.6 p12, which is the ACID summary table. Fault: wrong locator; the barrier race is Listing 7.3 on p11 (rechecked by the main thread). Found by the C4(a) evidence pass. Fix: e0bd12d.
+
+## D-0097 · decision · 2026-11-26 22:44
+
+- **Stage:** 0
+- **Title:** Pause the final-phase source work and hand off to Codex
+- **Decision:** Claude's ClearFolio track stops after C5 and C4 (last work commit 34a251d). Codex resumes at C6 from _internal/docs/final-phase-handoff.md, which lists what is done, the remaining plan steps (C6, C7, F), open issues and a ready Codex prompt. V3-R4 and V3-R5 are skipped unless the owner says otherwise. No push.
+- **Reason:** Owner request in thread T-C on 2026-11-26: the owner's Claude usage is nearly spent, so the final steps move to Codex at a clean point with every finished step committed.
