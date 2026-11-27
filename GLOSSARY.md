@@ -55,6 +55,18 @@ A person with a membership in a group. A member may draft proposals, request sce
 **Idempotency key**:
 A client-chosen token, unique within a group, that identifies one commit request by method, proposal path and exact body bytes. Replaying it returns the stored outcome; reusing it for a different request returns 409.
 
+**Price provider**:
+The separately run service, not owned by ClearFolio, that supplies dated end-of-day prices for fictional securities under ClearFolio's data plan.
+_Avoid_: Price API, feed
+
+**Data plan**:
+ClearFolio's metered allowance with the price provider. Each price request draws on it, and an exhausted plan declines further requests.
+_Avoid_: Subscription (when meaning the allowance)
+
+**Usage hold**:
+A provisional draw on the data plan, placed when the provider delivers prices. It is captured when the scenario becomes READY, voided when a later step fails, and released by the provider if never captured.
+_Avoid_: Reservation, refund
+
 **Fixture**:
 A versioned JSON file of fictional securities with 61 aligned dated decimal-string CAD prices, from which scenarios and the final valuation date are derived.
 

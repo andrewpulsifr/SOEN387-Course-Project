@@ -1872,3 +1872,18 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Final grill Q1b: metered provider calls under a data plan
 - **Decision:** The worker's price call is metered against the company's data-plan quota at the mock provider (owner's choice 1 of the ranking, 2026-11-27). The idempotency key, derived from the scenario id, means a retried call is never metered twice; an exhausted quota is a 402 decline, terminal, so the job goes FAILED. Caveat from the owner: the compensation case must be one that really happens; the credit-back-for-bad-data form is replaced by whatever Q1c settles. Usage is the company's cost, never the group's portfolio ledger (CP-29).
 - **Reason:** Real market-data plans meter calls against monthly or daily quotas with overage (Marketstack, EODHD pricing pages, 2026-11-27); ClearFolio's 61 closes are historical end-of-day data. Gives CP-07's key a real effect, a decline demo (outline p5), and a path to CP-08 compensation (outline section 2 p1). EXT on CR-52, CR-54, CR-55. Alternatives ranked: read-only with an API key, a group data-plan purchase by card, a purchase at commit.
+
+## D-0118 · decision · 2026-11-27 18:10
+
+- **Stage:** 2
+- **Title:** Final grill Q1c: authorize on fetch, capture on READY, void when a later step fails
+- **Decision:** The provider's snapshot call places a usage hold against the data plan and returns the prices; the worker captures the hold when the scenario reaches READY and voids it when a later step fails (misaligned or missing dates, the proposal committed meanwhile, or retries exhausted after the fetch). Capture and void are keyed calls (capture-{scenarioId}, void-{scenarioId}). The provider releases an uncaptured hold when it expires, so a dead worker never leaves the company billed. Void is ClearFolio's compensation for CP-08 (owner's choice A, 2026-11-27). Failure handling for capture and void belongs to Q2 to Q5.
+- **Reason:** Authorize-then-capture-or-cancel is everyday practice (Stripe holds docs: holds are captured, cancelled, or released on expiry); delivered work is rarely refunded (OpenRouter docs) and failed calls are often simply unbilled (AssemblyAI, happi). Course fit: Ch. 9 hold confirmed or released (9.1 pp1-2), compensation as a forward action (9.4 pp6-7, CR-55), expiry by rule not sweep (9.5 p7, CR-58). EXT.
+
+## D-0119 · decision · 2026-11-27 18:10
+
+- **Stage:** 2
+- **Title:** ADR-0008: metered mock price provider with usage holds
+- **Decision:** ADR-0008 records the provider design (D-0115 to D-0118).
+- **Reason:** Hard to reverse, surprising against the course's header-driven charge provider, and the result of a ranked trade-off.
+- **ADR:** 0008

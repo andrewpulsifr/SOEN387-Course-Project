@@ -214,10 +214,16 @@ Owner's choice 1 from the ranking above, with a caveat: the compensation case mu
 | 2 | **Charge on fetch, credit back when a later step fails** (the previous form) | Rarely: delivered work stays billed | Medium: compensation, but a stretch in this domain | Same calls as 1 |
 | 3 | **Provider does not bill failed calls** | Yes, commonly | Weak: no compensating action by ClearFolio; CP-08 falls back to the human step | Least |
 
+### Q1c. Authorize on fetch, capture on READY, void when a later step fails (D-0118, 2026-11-27)
+
+Owner's choice A from the ranking above. The snapshot call places a usage hold and returns the prices; READY captures it; missing or misaligned dates, a proposal committed meanwhile, or retries exhausted after the fetch void it; the provider releases an uncaptured hold on expiry. Capture and void are keyed (`capture-{id}`, `void-{id}`). Void is the CP-08 compensation. Q2 to Q5 must cover failures of capture and void. ADR-0008 (D-0119) records Q1 to Q1c. GLOSSARY: Price provider, Data plan, Usage hold.
+
+Provider items carried to later questions: whether the API keeps its local fixture for the synchronous feasibility check (Q11); the provider stays out of the API's readiness (CR-66, TAUGHT; Q7).
+
 ## Open questions
 
-The review-workflow questions are complete (R1 to R5a).
+The review-workflow and provider questions are complete (R1 to R5a, Q1 to Q1c).
 
-- **Q1c, which compensation case to build** (asked now).
+- **Q2 (prep Q1), outbox and worker shape** (asked now).
 
 Baseline order (prep numbering): Q6 provider deployment and API, Q1 outbox and worker, Q2 crash recovery, Q4 transitions, Q11 feasibility placement, Q3 date alignment, Q5 retry bounds, Q9 stability measure, Q7 worker health, Q10 correlation id, Q8 contract change, Q12 other POST keys, Q13 worker-to-provider identity.
