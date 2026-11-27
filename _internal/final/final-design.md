@@ -171,8 +171,16 @@ All buttons stay clickable for every identity so the backend's real 403/409 show
 - Q12 (other POST keys): decide whether the review POST takes an `Idempotency-Key`.
 - DoD 1 and 4, `tests/race_harness.py` and the frontend browser tests need updating in the tickets.
 
+## Baseline decisions
+
+### Q1 (prep Q6). Same-repo Flask provider with header-triggered failures (D-0115, 2026-11-27)
+
+Owner's choice A (assistant suggested B, provider-side failure mode). The mock price provider is a small Flask app in this repository, run as its own Compose service with its own port and fixture copy, and never called inside a database transaction (CR-49, TAUGHT). Demo failures are triggered by request headers, as `<Ref>/chapter9/payment_provider.py` L17-52 does with `X-Demo-Fail` and `X-Demo-Slow`. Because the worker is the caller, Q1a settles how those headers get onto the worker's requests.
+
 ## Open questions
 
-Q1 (prep Q6, provider deployment) was asked on 2026-11-27 and is still open. The review-workflow questions are complete (R1 to R5a).
+The review-workflow questions are complete (R1 to R5a).
+
+- **Q1a, how the failure headers reach the provider** (asked now).
 
 Baseline order (prep numbering): Q6 provider deployment and API, Q1 outbox and worker, Q2 crash recovery, Q4 transitions, Q11 feasibility placement, Q3 date alignment, Q5 retry bounds, Q9 stability measure, Q7 worker health, Q10 correlation id, Q8 contract change, Q12 other POST keys, Q13 worker-to-provider identity.

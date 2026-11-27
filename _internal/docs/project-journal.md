@@ -1851,3 +1851,10 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Decision:** The queue uses one additive operation, GET /groups/{g}/proposals, with optional filters awaiting=me and author=me, returning an object {"proposals": [...]} of summaries (terms, state, author, latest scenario status, review status) (owner's choice A, 2026-11-27). Any member may call it; outsiders get 404. awaiting=me means: DRAFT, at least one READY scenario, the caller is an approver who is not the author, and the caller's latest review is not an approval. The service owns that rule.
 - **Reason:** Course pattern for a collection viewed through a predicate and a wrapped list (Ch. 2 2.2 p4, 2.7 p16; CR-76 TAUGHT). Serves both the approver's queue and the author's own list; keeps the who-may-review rule in the service (CP-02).
 - **ADR:** 0007
+
+## D-0115 · decision · 2026-11-27 17:24
+
+- **Stage:** 2
+- **Title:** Final grill Q1 (prep Q6): same-repo Flask provider with header-triggered failures
+- **Decision:** The mock price provider is a small Flask app in the same repository, run as its own Compose service with its own port and fixture copy, never called inside a database transaction; demo failures are triggered by request headers, following the course's payment_provider.py knobs (owner's choice A, 2026-11-27). How the headers reach the provider when the worker is the caller is settled by Q1a.
+- **Reason:** Closest to the course reference (CR-49 TAUGHT: Ch. 9 9.1 p1, <Ref>/chapter9/payment_provider.py L17-52 X-Demo-Fail / X-Demo-Slow). Assistant suggested B (provider-side failure mode); owner chose A. CP-05, CP-30, CP-33.
