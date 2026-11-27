@@ -1,9 +1,10 @@
 # Course source register: SHA-256 of every source the tickets cite.
-# Aliases (expanded by scripts/run-tickets.sh; never write the real Drive path):
+# Aliases (expanded by scripts/alignment-checks.sh; never write the real Drive path):
 #   <Drive>     = ~/Library/CloudStorage/GoogleDrive-*/My Drive/Concordia Files/5th Year/SOEN387
+#   <KB>        = <Drive>/ChatGPT Workspace
 #   <Notes>     = <Drive>/ChatGPT Workspace/10-course-notes
 #   <Ref>       = <Drive>/ChatGPT Workspace/40-code-examples/EnterpriseApplicationDesign_CodeBase-main
-#   <A2>        = <Drive>/Assignments/SOEN387-Assignment1
+#   <A2>        = <Drive>/Assignments/SOEN387-Assignment1 (hashed at the pin 971c1f4 through git show)
 #   <Ch8>       = ~/Documents/Codex/Moodle Weekly Sync/staging/SOEN387/4709967
 #   <Milestone> = ~/Desktop/SOEN387_Milestone_Material
 # A missing or changed file is a warning, never a blocker (docs/agents/class-alignment.md).
@@ -12,7 +13,7 @@ ec004f508205a6a751e3b40004084195d9cce95378366d732b53fdd93aa3cbcf  <Notes>/ch02-t
 df87ffd8995a71d8b7127bb4355e1036f47c6716b7b76658aed85d1bafb1dc94  <Notes>/SOEN387_Ch5_LectureNotes_student.pdf
 305faca7315a5c8b891ae273c4a8734c8fe7ce1038a80518343437e462a7ffe3  <Notes>/versions/4698596/SOEN387_Ch6_LectureNotes_instructor.pdf
 af5aa7290c814d98abc392b3b407f72518c35273798f778028de065341e615f3  <Notes>/chapter7.pdf
-d4bc42b07b9f5e35259c9a883636ec414c8c38387e2580c7bde1d4f4651e5ae6  <Ch8>/chapter8.pdf
+d4bc42b07b9f5e35259c9a883636ec414c8c38387e2580c7bde1d4f4651e5ae6  <Notes>/chapter8.pdf
 8a808bf4f35352f6a1b2bb25552b19ff89ac702e5f60a0cd075dcfea8dc880ab  <Milestone>/SOEN 387 Proposal_ Shared Paper Portfolio (1).pdf
 05b46fedb8e63948598ce2337a4c86627514af84c065f0d3da4115a0f6e5ce84  <Ref>/chapter2/encore-openapi.yaml
 cc5a5366046b2ebee9b448166901ce4d47b01a846e3239dab4429cf04692403d  <Ref>/chapter2/listing_2_3_conformance.py
@@ -40,3 +41,23 @@ bd5dcd1751a140963de29562ebd8d784e6aeccab17eed5aedf4c9dc782b156d5  <A2>/postgres_
 b8e522a25b0c5c8086384194430bde87cf1067c61ae53912335accf6bd98bfb7  <A2>/tests/run_conformance.py
 dc38ca915198c39ce2d88aaa230dbef339208f40e159f1e97a42e98bd84e2d06  <A2>/tests/run_races.py
 59d7c5bfe4711b37cfbb0885e3df3528b6bb0879beb70b9542fac19f184ba946  <A2>/tests/run_restart.py
+778cfd89b809e81f5e4429d07b56bb9f5ebe953da1cf928e2bdcd2486911ec8b  <KB>/00-course-admin/project/SOEN387_CourseProject_2026.pdf
+999c40328c9c078c4fa50d495cfe95d57d203ead5140f9b2bedc0cd4ce51ccee  <Notes>/notes_ch9_en.pdf
+640fe63c12d0626c563c6aa300842323b5a53108c73b778e931385a1904af30b  <Notes>/SOEN387_Chapter10_EN.pdf
+99efff8e73a5abddc47557923428dc8fe23447e5ed1f3f4a2004511eccc9f702  <Notes>/SOEN387_Chapter11_EN (1).pdf
+ef52cf98d1bb5e7d8cbb9565295398801c1468603b64d3b9d47a8802bb1f0bcc  <Notes>/book-drafts/Service_Design_BOOK_STUDENT.pdf
+d5e5ca383f3a08eea8a12b4eca9800d38ad5e65808c02e869d44b4b139026eb9  <KB>/30-tutorials/chapter11-tutor.md
+c373118149b5d12b37357fb0c3af192bf24b4d2370fb5e4ee9696bfd52578d8c  <KB>/30-tutorials/2026_FALL_SOEN387_Tutorial5.pdf
+698c64f2a8752589586bfd1cc9487c746d16280f2eb14bae116d6a60eb4f8196  <KB>/30-tutorials/2026_FALL_SOEN387_Tutorial5_Ans.pdf
+3d37871f2ed86656af43e67d4d3e5e72365656c7af72b12db91e0038b3619f5e  <KB>/30-tutorials/2026_FALL_SOEN387_Tutorial6.pdf
+961de88f2ab145aa888736e4c49a229bd623bda505867f66ce0d6f225dc2c924  <KB>/30-tutorials/2026_FALL_SOEN387_Tutorial7.pdf
+339c8bce5433be6d5d0f23ba5ad3e0c16d454be9548b023401ccda1af088431f  <Ref>/chapter9/demo.py
+3a8a6af5de0dfa13aa87f7a1f8f1d258f10aad2ece69e3ca07e315ec616216fd  <Ref>/chapter9/payment_provider.py
+eec36d1ca3171ad71caf77424e3553ad5131bef51e00a9f60718eecdbfb63799  <Ref>/chapter9/storage.py
+8a243145aadfd57117bc5e5001d21a64cc8b6861be8624997351f0ec2c909df7  <Ref>/chapter9/worker.py
+16fe90571c5d75df33dc4e55a17394fecaba66792b8bd0f22c194d5765c5653a  <Ref>/chapter10/consumer_contract.py
+518b8a1841bdfc4ebf651a7f2c75d84bcdca1f8a1f16c64f5f183c80950c4121  <Ref>/chapter10/observability.py
+b85cc4f77d03750d67c817d39c77bbcca1f5a9f89f23445cd0492dd6ca78bfb7  <Ref>/chapter11/config.py
+09cf396916ba523d41a0179a7a128e16612319bb9d3cf608d5c7df510699e487  <Ref>/chapter12/caching.py
+f22ef5e4a1ddacf73241c70e78f62ad4703122aac2128d4781eeca10d9613399  <Ref>/chapter12/circuit_breaker.py
+f006dbd8a9cda3925250bc28526e9bd1dab6cf92de97300b0e61d83ea9c0644a  <Ref>/chapter12/rate_limit.py
