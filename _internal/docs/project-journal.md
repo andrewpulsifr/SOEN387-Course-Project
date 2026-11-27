@@ -1772,3 +1772,10 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Final-phase V4-C3 result
 - **Decision:** V4-C3 passed on a3f3ecc: docker compose db healthy; full python3 -m pytest 676 passed; course_source.py verify silent; scripts/package_submission.sh wrote dist/clearfolio-submission.zip from a3f3ecc and tests/test_submission_package.py passed; the GoogleDrive and @gmail greps found only the two command examples in the handoff file. This closes the gap recorded in I-0080; V3-R4 and V3-R5 were not run.
 - **Reason:** The Codex session could not reach Docker or create git locks; the checks were rerun locally by the owner's request.
+
+## D-0105 · decision · 2026-11-26 23:28
+
+- **Stage:** 0
+- **Title:** Final cross-check F
+- **Decision:** F passed on 2026-11-26. Shared locators agree between the A3 E- records and the CR rows: 9.4 p6, 9.6 pp7-8, Listing 9.3 pp13-15 (both correct plan section 5.2), Listing 9.4 pp15-16 with SKIP LOCKED p16, book Chapter 12 pp139-147, and the worker.py limits (_resolve marks the outbox entry needs_refund at L76, run_once commits at L99, process_one always POSTs /charges). Ownership: ClearFolio tree clean after commits; A3 work_journal status shows no unresolved changes or gaps; catalog.md still hashes to 181d8e4a; ClearFolio edits stayed in the T-C files plus the owner-requested handoff file. Both handoffs name their next command (/grill-with-docs). Two A3 record differences are left to the A3 thread: E-012 (Ch. 11 p10 keeps the provider out of readiness) and E-014 (chapter7/service.py L66-88 implements jittered backoff).
+- **Reason:** Plan step F; A3 wrote Checkpoint A7-done at 2026-11-26 22:31 EST.
