@@ -98,7 +98,7 @@ Owner's choice A, after the GitHub merge-permission follow-up. Only the proposal
 | --- | --- | --- |
 | Draft a proposal | Any member (becomes its author) | Any time |
 | Request a scenario | Any member | Proposal not committed |
-| Approve or request changes | An approver who is not the author | Proposal not committed; R4a settles whether a READY scenario must exist |
+| Approve or request changes | An approver who is not the author | Proposal not committed and at least one READY scenario (R4a) |
 | Commit (final apply) | The author only | With a current approval (R4) and a READY, current scenario (ADR-0006) |
 
 Consequences: the proposal records its author (migration 003); proposal p3 §7 is reread as "every commit needs an approver's approval" in the ADR and report; DoD 4's member 403 moves to approving and to committing another person's proposal; the race script adds an approval in setup, and the author sends the competing commits. GLOSSARY: Approver, Author, Member and Proposal commit updated.
@@ -111,13 +111,19 @@ Owner's choice A. Request changes needs a short reason and blocks commit; there 
 
 Owner's choice B (assistant suggested A, approval bound to one READY scenario). An approval attaches to the proposal and keeps counting across new scenarios and portfolio changes, as GitHub approvals survive new pushes by default. Commit still needs a READY scenario at the current portfolio version (ADR-0006, unchanged), so a stale author refreshes the analysis and commits without a new review. A change request stays in force until that approver reviews again. Report limitation: the author may commit numbers the reviewer did not see.
 
+### R4a. Reviewing needs a READY scenario (D-0110, 2026-11-27)
+
+Owner's choice A (assistant suggested C). Approving and requesting changes both need at least one READY scenario on the proposal; otherwise 409 `SCENARIO_NOT_READY`. The workspace unlocks the review actions once a READY analysis is shown.
+
+ADR-0007 (D-0111) records R1 to R4a.
+
 ## Open questions
 
 Q1 (prep Q6, provider deployment) was asked on 2026-11-27 and is still open.
 
 Review-workflow questions, inserted before Q4 (transitions), which they affect:
 
-- **R4a, whether approving needs a READY analysis to exist** (asked now).
+- **R4b, who may replay a commit key** (asked now). ADR-0005 says "any current approver in the group may replay the same request", which no longer matches R2.
 - R5, what each role sees in the workspace, and the demo script.
 
 Baseline order (prep numbering): Q6 provider deployment and API, Q1 outbox and worker, Q2 crash recovery, Q4 transitions, Q11 feasibility placement, Q3 date alignment, Q5 retry bounds, Q9 stability measure, Q7 worker health, Q10 correlation id, Q8 contract change, Q12 other POST keys, Q13 worker-to-provider identity.

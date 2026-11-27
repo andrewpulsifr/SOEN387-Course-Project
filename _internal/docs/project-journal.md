@@ -1813,3 +1813,18 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Final grill R4: an approval attaches to the proposal and survives new scenarios
 - **Decision:** An approval attaches to the proposal, not to a scenario or portfolio version, and keeps counting across new scenarios and portfolio changes (owner's choice B, 2026-11-27). Commit still needs a READY scenario at the current portfolio version (ADR-0006, unchanged), so a stale author refreshes the analysis and commits without a new review. A change request stays in force until that approver reviews again. Known consequence for the report: the author may commit numbers the reviewer did not see.
 - **Reason:** Matches GitHub's default, where approvals survive new pushes unless the opt-in stale-dismissal setting is on (About protected branches docs). Assistant suggested A (approval bound to one READY scenario); owner chose B. ENG; gap CR-75.
+
+## D-0110 · decision · 2026-11-27 17:05
+
+- **Stage:** 2
+- **Title:** Final grill R4a: reviewing needs a READY scenario
+- **Decision:** Approving and requesting changes both need at least one READY scenario on the proposal; otherwise 409 SCENARIO_NOT_READY (owner's choice A, 2026-11-27). The workspace unlocks the review actions once a READY analysis is shown.
+- **Reason:** Keeps CP-33's order (compare current and proposed risk, then commit) now that approvals attach to the proposal (D-0109) and analysis becomes asynchronous. Assistant suggested C (request changes allowed at any time); owner chose A. ENG; gap CR-75.
+
+## D-0111 · decision · 2026-11-27 17:06
+
+- **Stage:** 2
+- **Title:** ADR-0007: review proposals before the author commits them
+- **Decision:** ADR-0007 records the final-phase review workflow (D-0106 to D-0110).
+- **Reason:** Hard to reverse, surprising against proposal p3 section 7, and the result of a real trade-off.
+- **ADR:** 0007
