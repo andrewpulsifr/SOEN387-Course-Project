@@ -53,6 +53,20 @@ The proposal is the natural fit, and it already behaves like a pull request with
 | Who may merge, and whether the author may merge after approval | Not stated on the pages read; owners and admins "can merge a pull request even if it hasn't received an approving review" (approving page) | The approver applies | The owner's "author applies" rule is a team convention, not a GitHub rule |
 | Updating a change | The author pushes commits to the same pull request | Terms cannot change; the author drafts a new proposal, and only the analysis can be refreshed | Partial: "request changes" would mean "draft a new proposal" |
 
+### GitHub merge and push permissions (follow-up for R2, 2026-11-27)
+
+The owner asked for a closer look at who may merge or push to another person's pull request.
+
+| Question | Official docs | Source |
+| --- | --- | --- |
+| Who may merge | Role grid, "Merge a pull request": Read no, Triage no, Write yes, Maintain yes, Admin yes. Nothing limits merging to the author | [Repository roles](https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization) |
+| Merge with no approval | "Merge pull requests on protected branches, even if there are no approving reviews" is Admin only; by default "the restrictions of a branch protection rule do not apply to people with admin permissions" unless "Do not allow bypassing the above settings" is on | Repository roles; [About protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) |
+| Push to another person's branch | Write can push to the repository's branches; on a fork only with "Allow edits from maintainers", which lets "anyone with push access to the upstream repository to make changes to your pull request" | Repository roles; [Allowing changes to a fork branch](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/working-with-forks/allowing-changes-to-a-pull-request-branch-created-from-a-fork) |
+| Guard against a reviewer pushing then approving | Opt-in: "the most recent reviewable push must be approved by someone other than the person who pushed it", so "at least one other authorized reviewer has approved any changes"; stale reviews are kept, and "if you are concerned about pull requests being 'hijacked'… it is safer to dismiss stale reviews" | About protected branches |
+| Best practice | No page calls self-merge, merging others' pull requests or pushing to others' branches good or bad. The only guidance is least privilege: "without giving people more access to the project than they need" | Repository roles |
+
+Reading: the owner is right that write access lets a reviewer merge, or push to, another person's pull request. GitHub's default is permissive and leaves "the author merges" to team convention. Its opt-in guards target a narrower risk: the last person to change the work should not be its only approver. In ClearFolio, nobody can change another person's proposal terms. A reviewer can request a fresh scenario, but the service computes it (closer to rerunning checks or "Update branch" than to authoring), so that alone need not bar the reviewer from approving.
+
 ### Reuse, revise, replace (recommendation input, not decisions)
 
 - Reuse: the single proposal sheet, the identity switcher, the stale-analysis recovery (already GitHub's stale dismissal), the approver role as "write access", the real 401/403/404 demonstrations.
