@@ -1612,3 +1612,17 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 
 - **Title:** Submission zip suite failed outside a git checkout
 - **Body:** In an unzipped copy of dist/clearfolio-submission.zip, python3 -m pytest gave 606 passed, 8 failed: test_runtime_demo_files_go_into_the_submission ran git check-attr, which exits 128 without git metadata. The test now asserts each file is present and checks export-ignore only when .git exists (4fc86b5); the zip was rebuilt.
+
+## D-0095 · decision · 2026-11-26 22:14
+
+- **Stage:** 0
+- **Title:** Final-phase source infrastructure
+- **Decision:** Execute the consolidated SOEN387 source-mapping plan (SHA-256 70fb2031e54ef8006f0b92a2f131151b39867c1daf9505409209d2679ba76970), DEC-01 to DEC-19, as the ClearFolio track. Earlier owner decisions carry over: Q1 kept (DEC-13, book draft primary for Ch. 12, supplementary for Ch. 9-11, with the provenance caveat); Q2 kept (DEC-15, Codex stage runbooks for ClearFolio only); Q3 (defer the catalog pass) superseded by DEC-01; Q4 kept with the DEC-04 wording (A2 pin 971c1f4 is the last pushed A2 revision, matching every existing ClearFolio line citation, never the graded revision).
+- **Reason:** User approved plan 70fb2031 in thread T-C on 2026-11-26. The final phase covers Chapters 8-12, which the existing source infrastructure does not; the plan is the single authority for scope, sequence and ownership, and repo conventions still govern.
+
+## D-0096 · decision · 2026-11-26 22:14
+
+- **Stage:** 0
+- **Title:** S1 catalog receipt
+- **Decision:** The KB catalog now holds the section 'Assignment 3 and course-project final intake - 2026-11-26' with 19 rows (18 Moodle-receipt files and the book draft). Receipt derived from the file on 2026-11-26: postwrite SHA-256 181d8e4af37df6456d6d1cf2a858a17cf8286e0d765a55083c4889002a0b4ac4 (39,712 B); the first 32,376 B hash to the prewrite 320bb2e07f6bf42c942f036e905ddf3fccbf28d675748e1891bf6e51aaf53a47, so the change is append-only; the intro paragraph records the owner's in-thread approval and the prewrite hash.
+- **Reason:** DEC-01 requires the receipt in both journals; it is read from the file, not from the catalog thread's message, so C2 and C4 can rely on the new rows as finding aids.
