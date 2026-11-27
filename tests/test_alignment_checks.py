@@ -247,6 +247,22 @@ def test_find_prints_alias_locator_and_snippet_with_a_total(tmp_path):
     ]
 
 
+def test_find_accepts_bare_notes_folder_alias(tmp_path):
+    drive = tmp_path / "drive"
+    notes = drive / "ChatGPT Workspace" / "10-course-notes"
+    notes.mkdir(parents=True)
+    (notes / "ch9.md").write_text("transactional outbox\n")
+    (notes.parent / "outside.md").write_text("outbox\n")
+
+    result = helper("find", "outbox", "--src", "<Notes>", env={"ALIGN_DRIVE": str(drive)})
+
+    assert result.returncode == 0
+    assert result.stdout.splitlines() == [
+        "<Notes>/ch9.md:L1  transactional outbox",
+        "total: 1 hit",
+    ]
+
+
 def test_find_defaults_to_registered_sources_and_src_narrows_by_name_prefix(tmp_path):
     folder, env = find_fixture(tmp_path)
     (folder / "c.py").write_text("skip locked again\n")

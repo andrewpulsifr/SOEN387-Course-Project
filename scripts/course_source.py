@@ -222,6 +222,8 @@ def walk(root, prefix=None):
 
 def src_files(prefix):
     """Aliases and real paths for a --src prefix. An A2 prefix lists the pinned tree, not the working tree."""
+    if prefix.startswith("<") and prefix.endswith(">") and "/" not in prefix:
+        prefix += "/"
     split = a2_split(prefix)
     if split:
         rev, path = split
