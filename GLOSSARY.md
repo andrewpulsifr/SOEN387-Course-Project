@@ -36,6 +36,10 @@ _Avoid_: Reviewer (when meaning the role)
 **Author**:
 The member who drafted a proposal, and the only person who may commit it.
 
+**Review**:
+An approver's verdict on another member's proposal: an approval, or a change request with a reason. Each approver's latest review counts, and an outstanding change request blocks the proposal commit.
+_Avoid_: Sign-off
+
 **Outsider**:
 A person without membership in the target group, regardless of membership in another group.
 

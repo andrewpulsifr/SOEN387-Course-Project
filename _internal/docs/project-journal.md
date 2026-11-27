@@ -1799,3 +1799,10 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Final grill R2: only the author applies, after a current approval from another approver
 - **Decision:** Only the proposal's author may apply (commit) it, and only with a current approval from an approver who is not the author (owner's choice A, 2026-11-27). A non-author's commit returns 403; an author's commit without a current approval returns 409. The approver role becomes the review permission. Proposal p3 section 7 ('Only group approvers can commit a READY scenario') is reread as 'every commit needs an approver's approval'; the ADR and report explain the deviation. DoD 4's member 403 moves to approving and to applying another person's proposal; the race script adds an approval in setup and the author sends the competing commits.
 - **Reason:** Owner's convention that the author performs the final apply. GitHub's default lets any Write role merge (Repository roles docs) and offers opt-in guards (most recent push approved by someone else; dismiss stale approvals), so this is a stricter team policy encoded in the service. ENG; closest course idea CR-26 (Ch. 8 8.5 p7 item check in the service); gap CR-75. Requires recording the proposal author (migration 003).
+
+## D-0108 · decision · 2026-11-27 16:58
+
+- **Stage:** 2
+- **Title:** Final grill R3: request changes is a blocking review with no edit
+- **Decision:** Request changes is a review that needs a short reason and blocks commit; it adds no proposal state and no edit operation (owner's choice A, 2026-11-27). Each approver's latest review counts; commit needs at least one current approval and no outstanding change request. The author may refresh the analysis; if the terms are wrong, the author drafts a new proposal and the old one stays a blocked DRAFT (a limitation for the report).
+- **Reason:** Proposal terms stay immutable (GLOSSARY, ADR-0006). Mirrors GitHub, where a change request blocks merging under a rule until the same reviewer approves or a write-access user dismisses it (approving docs). ENG; gap CR-75.

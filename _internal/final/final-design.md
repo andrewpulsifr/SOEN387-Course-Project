@@ -103,14 +103,17 @@ Owner's choice A, after the GitHub merge-permission follow-up. Only the proposal
 
 Consequences: the proposal records its author (migration 003); proposal p3 §7 is reread as "every commit needs an approver's approval" in the ADR and report; DoD 4's member 403 moves to approving and to committing another person's proposal; the race script adds an approval in setup, and the author sends the competing commits. GLOSSARY: Approver, Author, Member and Proposal commit updated.
 
+### R3. Request changes is a blocking review with no edit (D-0108, 2026-11-27)
+
+Owner's choice A. Request changes needs a short reason and blocks commit; there is no new proposal state and no edit operation. Each approver's latest review counts; commit needs at least one current approval and no outstanding change request. The author may refresh the analysis; if the terms are wrong, the author drafts a new proposal and the old one stays a blocked DRAFT (a limitation for the report). Demo: approver 1 requests changes, the author's commit gets 409, approver 1 approves, the author commits. GLOSSARY: Review added.
+
 ## Open questions
 
 Q1 (prep Q6, provider deployment) was asked on 2026-11-27 and is still open.
 
 Review-workflow questions, inserted before Q4 (transitions), which they affect:
 
-- **R3, what "request changes" does when proposal terms are immutable** (asked now).
-- R4, when an approval stops counting (ADR-0006 staleness, a new scenario, a new portfolio version).
+- **R4, when an approval stops counting** (asked now).
 - R5, what each role sees in the workspace, and the demo script.
 
 Baseline order (prep numbering): Q6 provider deployment and API, Q1 outbox and worker, Q2 crash recovery, Q4 transitions, Q11 feasibility placement, Q3 date alignment, Q5 retry bounds, Q9 stability measure, Q7 worker health, Q10 correlation id, Q8 contract change, Q12 other POST keys, Q13 worker-to-provider identity.
