@@ -201,6 +201,19 @@ Evidence:
 
 Owner's choice 1 from the ranking above, with a caveat: the compensation case must be one that actually happens. The worker's price call is metered against the company's plan quota under a key derived from the scenario id, so a retried call is never metered twice (CR-52, EXT). An exhausted quota is a 402 decline: terminal, FAILED (CR-54). Usage is the company's cost, never the group's ledger (CP-29). Q1c settles the compensation case.
 
+### Q1c investigation: compensation cases that really happen (2026-11-27)
+
+- Providers usually do not bill failed calls: "You won't be charged for failed API calls" ([AssemblyAI](https://www.assemblyai.com/docs/faq/are-customers-charged-for-api-calls-that-result-in-errors)); "unsuccessful requests do not count against your credits" ([happi](https://docs.happi.dev/reference/unsuccessful-requests)). That is the provider's rule, not a compensation ClearFolio performs.
+- Work already delivered stays billed: OpenRouter's insurance "does not cover charges for auxiliary services that already ran before the response failed" ([OpenRouter](https://openrouter.ai/docs/projects/docs/guides/features/zero-completion-insurance)). So a vendor crediting back delivered-but-unusable data is rare.
+- Authorize, then capture or cancel, is everyday practice: "Authorizing a payment guarantees the amount by holding it"; "If you need to cancel an authorization, you can cancel the PaymentIntent"; "If the authorization expires before you capture the funds, the funds are released" ([Stripe holds](https://docs.stripe.com/payments/place-a-hold-on-a-payment-method)).
+- Course fit: Ch. 9 is a hold that is confirmed or released (9.1 p1-2), compensation as a new forward action (9.4 pp6-7, CR-55) and expiry enforced by the rule rather than a sweep (9.5 p7, CR-58).
+
+| Rank | Compensation case | Really happens? | Course fit | Cost |
+| --- | --- | --- | --- | --- |
+| 1 | **Authorize on fetch, capture on success, void when a later step fails.** The snapshot call places a usage hold and returns the data; READY captures it; misaligned dates, a proposal committed meanwhile, or retries exhausted after the fetch void it; the provider releases an uncaptured hold when it expires | Yes: card holds work exactly this way | Strong: Ch. 9 hold, confirm, release and expiry | Two more keyed calls (capture, void) and their failure handling |
+| 2 | **Charge on fetch, credit back when a later step fails** (the previous form) | Rarely: delivered work stays billed | Medium: compensation, but a stretch in this domain | Same calls as 1 |
+| 3 | **Provider does not bill failed calls** | Yes, commonly | Weak: no compensating action by ClearFolio; CP-08 falls back to the human step | Least |
+
 ## Open questions
 
 The review-workflow questions are complete (R1 to R5a).
