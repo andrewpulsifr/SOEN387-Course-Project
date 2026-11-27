@@ -72,15 +72,19 @@ The owner's rule as written would change all of these, each outside the agreed f
 
 ## Decisions
 
-None yet.
+### R1. Add a review step (D-0106, 2026-11-27)
+
+The owner chose option C: proposals gain a review step. A reviewer approves or requests changes, and the author performs the final apply after approval. The assistant had suggested B (record the author; an author cannot commit their own proposal; no new operation). This supersedes the accepted frontend exclusion of reviewer workflows, new proposal states and a separate approval operation (spec #21). Its consequences for proposal p3 §7, p5 and DoD 4 are settled by R2. An ADR (next number 0007) is written once R2 to R4 fix its content.
 
 ## Open questions
 
 Q1 (prep Q6, provider deployment) was asked on 2026-11-27 and is still open.
 
-Review-workflow questions, inserted before the baseline questions they affect:
+Review-workflow questions, inserted before Q4 (transitions), which they affect:
 
-- **R1, review scope** (asked now): keep commit as the approver's approve-and-apply, add a small author-is-not-approver rule, or build the full review step. It affects build time for every later question, the transitions (Q4), the contract change (Q8) and the idempotency keys (Q12).
-- Later, only if R1 adds a review step: who applies (author or approver), what "request changes" does when terms are immutable, when an approval goes stale (ADR-0006), and what each role sees. These go before Q4.
+- **R2, who applies after approval** (asked now).
+- R3, what "request changes" does when proposal terms are immutable.
+- R4, when an approval stops counting (ADR-0006 staleness, a new scenario, a new portfolio version).
+- R5, what each role sees in the workspace, and the demo script.
 
 Baseline order (prep numbering): Q6 provider deployment and API, Q1 outbox and worker, Q2 crash recovery, Q4 transitions, Q11 feasibility placement, Q3 date alignment, Q5 retry bounds, Q9 stability measure, Q7 worker health, Q10 correlation id, Q8 contract change, Q12 other POST keys, Q13 worker-to-provider identity.

@@ -1785,3 +1785,10 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Stage:** 2
 - **Title:** Final grill: review-workflow proposal meets accepted scope
 - **Body:** The owner proposed (2026-11-27) that a reviewer approves or requests changes and the author applies after approval. As written it conflicts with proposal p3 section 7 (only group approvers commit), p5 (commit with an approver), DoD 4 (member 403 on commit) and the accepted frontend scope (spec #21: no new proposal states, reviewer workflows or separate approval operation). The proposals table stores no author. Course evidence is a gap (CR-75). Raised in the grill as scope question R1; findings in _internal/final/final-design.md.
+
+## D-0106 · decision · 2026-11-27 16:44
+
+- **Stage:** 2
+- **Title:** Final grill R1: add a review step
+- **Decision:** The final phase adds a review step to proposals (owner's choice C, 2026-11-27): a reviewer approves or requests changes, and the author performs the final apply after approval. This supersedes the accepted frontend exclusion of reviewer workflows, new proposal states and a separate approval operation (spec #21). Who applies, what request changes does, when an approval goes stale and what each role sees are follow-up questions before Q4.
+- **Reason:** Owner wants the final UI to show a realistic end-to-end review from each person's perspective. Assistant suggested B (author cannot commit own proposal, no new operation); owner chose C. Requirements touched: CP-04, CP-20, CP-23, CP-33, CP-01, CP-11; proposal p3 section 7 and p5, DoD 4. Course evidence: gap CR-75; closest CR-26 (Ch. 8 8.5 p7). GitHub PR reviews are a workflow reference only.
