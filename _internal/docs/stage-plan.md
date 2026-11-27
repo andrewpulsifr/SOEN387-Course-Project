@@ -1,6 +1,6 @@
 # Stage plan: SOEN 387 Phase 2 milestone (Shared Paper Portfolio)
 
-Written Saturday Nov 14, 18:00. Demo: **Monday Nov 16, 4:20–4:35 PM, ER 1162, in person.**
+Written Saturday Nov 14, 18:00. Milestone demo: **Monday Nov 16, 4:20–4:35 PM, ER 1162, in person.** Final phase added 2026-11-26: demo and oral defense Dec 1–3, report due **Thu Dec 3, 11:55 PM** (see the final-phase section below).
 
 Each stage starts from this file. A new chat needs only the "Start with" line of its stage.
 
@@ -23,6 +23,37 @@ The owner accepted [spec #21](https://github.com/andrewpulsifr/SOEN387-Course-Pr
 Each published ticket is self-contained and references parent #21. GitHub's native blocking links control eligibility. Keep the parent spec open and outside `ready-for-agent`; #22 is the first eligible implementation ticket. The owner starts the Claude driver using section 7 after the preparation commits are pushed and `main` is clean and synchronized. Continue sequentially on `main`, with ticket agents committing and the driver checking/pushing. This preparation handoff does not claim a ticket or start implementation.
 
 Keep workspace HTML/CSS/JavaScript in top-level `frontend/` when implemented, with backend Python responsibilities separate and thin same-origin Flask serving/bootstrap. Planning, research and prototype evidence remain in `_internal/frontend/`; learning editions remain in `_internal/learning/`. Ticket #23 copies the reviewed demo fixture into packaged service assets without changing its bytes or the normal v1 default. Runtime code must not read excluded `_internal/` files. [The consolidated frontend findings](../frontend/frontend-design.md) and their evidence register provide supporting context, not extra ticket prerequisites.
+
+## Final phase — source infrastructure — 2026-11-26
+
+The final phase adds the async worker, the outbox, a separately deployed mock price provider, QUEUED/RUNNING/READY/FAILED states, bounded retry, correlation-id logging across the worker, one stability measure, a backward-compatible contract change, the `final` tag, a 5–7 page report and the demo and defense. The requirement authority is outline 4721261 plus proposal pp2–5, registered as the `CP` rows in `docs/requirements.md` section 10. Sections 1–10 below stay as the milestone record.
+
+What an agent has before the final grill:
+
+- **Requirements:** the `CP` register. Row status (`met`, `partial`, `remaining`) is judged against the repository, and a `remaining` row has no proof yet.
+- **Evidence:** `CR` rows and a coverage index from `CP` to `CR` in `_internal/course/course-references.md`. Each row says what a passage supports and where it stops, with a `Verified` field (`read` means the original was opened).
+- **Sources:** `_internal/course/sources.md` (the final-phase table and authority order), `docs/agents/course-sources.sha256` (aliases and checksums) and `scripts/course_source.py` (`toc`, `find`, `verify`, `hash`, page reads, and `<A2>` reads at the pin).
+- **Rules:** `docs/agents/course-sources.md` (authority order, retrieval ladder, claim labels, reuse and gap protocol, duties per stage, conflicts), `docs/agents/class-alignment.md` for ticket runs and `docs/agents/codex-fallback.md` (including Codex runbooks for the design interview, spec and tickets).
+
+Rules for every final-phase stage:
+
+- Evidence conflicting with an accepted ADR or decision never edits it: the grill raises it as a question; the spec and tickets log an `issue` entry and ask the owner; a ticket run implements the accepted decision if it still meets the requirement, or fails to `ready-for-human`.
+- Cite only `CR` rows verified against an original, with a claim label no stronger than the row supports. Never cite slides, search hits, catalog rows or extracted text.
+- Open gaps are the `CR` rows whose `Support` is `none`. Take them to the grill as questions; do not assume the course covers them.
+
+### Final grill and spec
+
+- **Start with:** `/grill-with-docs Grill the final-phase design: worker, outbox, mock price provider, QUEUED/RUNNING/READY/FAILED, bounded retry, correlation ids, stability measure and the contract change. Read docs/agents/course-sources.md, docs/requirements.md section 10 and the section "Final phase — source infrastructure" of _internal/docs/stage-plan.md first. Write _internal/final/final-design.md, modelled on _internal/frontend/frontend-design.md, as the stage record. Ask every fact-finding sub-agent to use scripts/course_source.py and to rely only on CR rows whose Verified field says read. Do not reopen accepted decisions.` Then, in the same chat, `/to-spec`.
+- **Agent / model:** Claude. Opus 5.5, high effort. New chat; the spec stays in it.
+- **Outputs:** `_internal/final/final-design.md`; ADRs in `docs/adr/` and `GLOSSARY.md` entries as decisions are accepted; journal `decision` entries citing `CP` and `CR`; new `CR` rows for evidence found; the spec issue with a `CP -> D/ADR -> CR` traceability table. The spec issue is not labelled `ready-for-agent`.
+- **Human checkpoint:** the grill, then confirming the test seams.
+
+### Final tickets
+
+- **Start with:** `/to-tickets #<final spec issue>` followed by `Follow the ticket rules in the section "Final phase — source infrastructure" of _internal/docs/stage-plan.md. Read docs/agents/course-sources.md first.`
+- **Agent / model:** Claude. Opus 5.5, medium effort. New chat.
+- **Ticket rules:** vertical slices with native blocking links; each body is self-contained and has Parent, What to build, Acceptance criteria and Blocked by, plus `## Requirements` (`CP` IDs), `## Decisions` (journal `D` or ADR IDs) and `## Class implementation references` (`CR` ID, inline alias locator and labelled Pattern, Application and Adaptation lines). Every acceptance criterion names its `CP` or definition-of-done item. Publish blockers first.
+- **Then:** the driver protocol in section 7 runs the tickets. The owner says "use Codex" to run any of these stages from `docs/agents/codex-fallback.md` instead.
 
 ## 1. Context
 
