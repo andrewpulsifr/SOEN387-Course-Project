@@ -125,12 +125,54 @@ Owner's choice A. Replay follows the commit rule: only the author, still a group
 
 Owner's choice C (assistant suggested A). The workspace keeps one proposal sheet, adds a Reviews panel (author, each approver's latest verdict and reason, Approve / Request changes with a reason box) and turns commit into the author's Apply step, and adds an "awaiting my review" queue. The queue needs a proposal-list operation: a second scope expansion beyond R1, superseding spec #21's exclusion of proposal-list operations. Course basis for a filtered collection: CR-76 (Ch. 2 2.2 p4, 2.7 p16, TAUGHT). Draft demo flow, to confirm at the demo-plan stage: member drafts BUY 1 B and the analysis goes QUEUED to READY; the proposal appears in the approvers' queue; approver 1 requests changes and the member's Apply gets 409; approver 1 approves; approver 2's Apply gets 403; the member applies and sees the receipt.
 
+### R5a. One filtered proposal collection behind the queue (D-0114, 2026-11-27)
+
+Owner's choice A. One additive operation, `GET /groups/{g}/proposals`, with optional `awaiting=me` and `author=me`, returning `{"proposals": [...]}` summaries (terms, state, author, latest scenario status, review status). Any member may call it; outsiders get 404. `awaiting=me`: DRAFT, at least one READY scenario, the caller is an approver who is not the author, and the caller's latest review is not an approval. The service owns that rule (CP-02). Course basis CR-76 (TAUGHT). ADR-0007 updated.
+
+## Review workflow: carried into the spec and demo plan
+
+### Who may act, and when
+
+| Action | Who | When | Otherwise |
+| --- | --- | --- | --- |
+| Draft a proposal | Any member; becomes its author | Any time | 401 / 404 as today |
+| Request a scenario | Any member | Proposal is DRAFT | 409 as today (committed, infeasible) |
+| List proposals (`awaiting=me`, `author=me`) | Any member | Any time | 404 outsider |
+| Approve | An approver who is not the author | DRAFT with at least one READY scenario | 403 member or author; 409 `SCENARIO_NOT_READY` |
+| Request changes (reason required) | An approver who is not the author | DRAFT with at least one READY scenario | Same as approve; 400 without a reason |
+| Commit (Apply) | The author only | At least one approval, no outstanding change request, READY scenario at the current version (ADR-0006) | 403 non-author; 409 no approval / change requested / stale |
+| Replay a commit key | The author, still a member | Any time after the first attempt | 403 anyone else |
+
+Error codes and the review operation's path and body are spec-stage details (prep Q8 decides whether one of these additive changes is the CP-11 change).
+
+### What each role sees in the workspace
+
+| Role | Queue | Proposal sheet | Buttons that succeed |
+| --- | --- | --- | --- |
+| Author (member or approver) | "My proposals" with each proposal's review status | Terms, author, scenarios, Reviews panel with every approver's latest verdict and reason, Apply step with the reason it is locked | Request scenario; Apply once approved; replay |
+| Approver who is not the author | "Awaiting my review" | Same sheet; Approve / Request changes with a reason box | Approve; request changes; request scenario |
+| Member who is not the author | "My proposals" (their own) | Same sheet, read-only review panel | Request scenario on any DRAFT |
+| Outsider / no token | Nothing | Errors only; protected data cleared | None |
+
+All buttons stay clickable for every identity so the backend's real 403/409 shows (spec #21 F14 kept). Two tabs with different identities stand in for two people.
+
+### Draft demo flow (confirm at the demo-plan stage)
+
+1. Member tab: draft BUY 1 B; the analysis goes QUEUED to READY through the worker.
+2. Approver 1 tab: the proposal appears under "Awaiting my review"; request changes with a reason.
+3. Member tab: Apply returns 409 (change requested).
+4. Approver 1: approve. Approver 2 tab: Apply returns 403 (not the author).
+5. Member tab: Apply succeeds; the receipt shows.
+
+### Effects on the baseline questions
+
+- Q4 (transitions): proposal states stay DRAFT and COMMITTED; review status is derived from review records, not a new state.
+- Q8 (contract change): the review operation, the list and the author field are additive; one of them could serve as the CP-11 change alongside CP-32.
+- Q12 (other POST keys): decide whether the review POST takes an `Idempotency-Key`.
+- DoD 1 and 4, `tests/race_harness.py` and the frontend browser tests need updating in the tickets.
+
 ## Open questions
 
-Q1 (prep Q6, provider deployment) was asked on 2026-11-27 and is still open.
-
-Review-workflow questions, inserted before Q4 (transitions), which they affect:
-
-- **R5a, the shape of the proposal list behind the queue** (asked now).
+Q1 (prep Q6, provider deployment) was asked on 2026-11-27 and is still open. The review-workflow questions are complete (R1 to R5a).
 
 Baseline order (prep numbering): Q6 provider deployment and API, Q1 outbox and worker, Q2 crash recovery, Q4 transitions, Q11 feasibility placement, Q3 date alignment, Q5 retry bounds, Q9 stability measure, Q7 worker health, Q10 correlation id, Q8 contract change, Q12 other POST keys, Q13 worker-to-provider identity.

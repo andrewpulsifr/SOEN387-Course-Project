@@ -1843,3 +1843,11 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Final grill R5: add an awaiting-my-review queue
 - **Decision:** The workspace adds an 'awaiting my review' queue (owner's choice C, 2026-11-27), on top of one proposal sheet with a Reviews panel and the author's Apply step. The queue needs a proposal-list operation, a second scope expansion beyond R1 that supersedes spec #21's exclusion of proposal-list operations. Its shape is settled by R5a.
 - **Reason:** Owner wants the most realistic reviewer experience. Assistant suggested A (shared sheet, open by ID, no list operation); owner chose C. Course basis for a filtered collection: Ch. 2 2.2 p4 and 2.7 p16 (CR-76).
+
+## D-0114 · decision · 2026-11-27 17:18
+
+- **Stage:** 2
+- **Title:** Final grill R5a: one filtered proposal collection behind the queue
+- **Decision:** The queue uses one additive operation, GET /groups/{g}/proposals, with optional filters awaiting=me and author=me, returning an object {"proposals": [...]} of summaries (terms, state, author, latest scenario status, review status) (owner's choice A, 2026-11-27). Any member may call it; outsiders get 404. awaiting=me means: DRAFT, at least one READY scenario, the caller is an approver who is not the author, and the caller's latest review is not an approval. The service owns that rule.
+- **Reason:** Course pattern for a collection viewed through a predicate and a wrapped list (Ch. 2 2.2 p4, 2.7 p16; CR-76 TAUGHT). Serves both the approver's queue and the author's own list; keeps the who-may-review rule in the service (CP-02).
+- **ADR:** 0007
