@@ -61,3 +61,6 @@ b85cc4f77d03750d67c817d39c77bbcca1f5a9f89f23445cd0492dd6ca78bfb7  <Ref>/chapter1
 09cf396916ba523d41a0179a7a128e16612319bb9d3cf608d5c7df510699e487  <Ref>/chapter12/caching.py
 f22ef5e4a1ddacf73241c70e78f62ad4703122aac2128d4781eeca10d9613399  <Ref>/chapter12/circuit_breaker.py
 f006dbd8a9cda3925250bc28526e9bd1dab6cf92de97300b0e61d83ea9c0644a  <Ref>/chapter12/rate_limit.py
+62e6fcd2a1a8935f2764b92164a5c8cc3925f3b213a21d28dd234e85b1c2db7c  <Ref>/chapter2/listing_2_2_server.py
+8723d2322f185a91b0209ee22b209cb6354584012df3d5e05f452d52da79d5f8  <Ref>/chapter6/sqlite_repository.py
+43ac22fe8f163489fd42af23d7567bfb59e5f76b91d47b247015e046e2aaf91d  <Ref>/chapter6/migrations/002_add_venue.sql
