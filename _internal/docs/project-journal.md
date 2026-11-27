@@ -1632,3 +1632,21 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Stage:** 0
 - **Title:** Final outline weight conflict
 - **Body:** Outline 4721261 (SHA-256 778cfd89b809…, 6 pp) gives the Milestone 10% in the checkpoint table (p3) and the section 7 text (p5), but the total line on p4 says Proposal 5% + Milestone 5% + Demo 10% = 20% (5+10+10 would be 25). The section 7 rubric weights sum to 100. The CP register uses only the section 7 weights and states the conflict neutrally. Section 7 also says the defense gates the mark 'see Section 8', which section 8 does not say. Not resolved: needs an instructor answer; no requirement depends on it.
+
+## I-0072 · issue · 2026-11-26 22:34
+
+- **Stage:** 0
+- **Title:** AI correction: CR-15
+- **Body:** Produced: the Stage 1-2 course-references row for restart durability cited Ch. 6 section 6.9 p15 ('What durability cannot buy'). Fault: wrong section; restart survival is section 6.6, pp13-14. Found by the C4(a) evidence pass reopening the original. Fix: e0bd12d.
+
+## I-0073 · issue · 2026-11-26 22:34
+
+- **Stage:** 0
+- **Title:** AI correction: CR-17
+- **Body:** Produced: the Stage 1-2 row cited Ch. 7 section 7.1.4 at p9. Fault: off-by-one page; 7.1.4 starts on p8. Found by the C4(a) evidence pass reopening the original. Fix: e0bd12d.
+
+## I-0074 · issue · 2026-11-26 22:34
+
+- **Stage:** 0
+- **Title:** AI correction: CR-19
+- **Body:** Produced: the Stage 1-2 row for the race harness cited Ch. 7 section 7.1.6 p12, which is the ACID summary table. Fault: wrong locator; the barrier race is Listing 7.3 on p11 (rechecked by the main thread). Found by the C4(a) evidence pass. Fix: e0bd12d.
