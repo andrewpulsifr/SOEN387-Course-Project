@@ -1858,3 +1858,10 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Final grill Q1 (prep Q6): same-repo Flask provider with header-triggered failures
 - **Decision:** The mock price provider is a small Flask app in the same repository, run as its own Compose service with its own port and fixture copy, never called inside a database transaction; demo failures are triggered by request headers, following the course's payment_provider.py knobs (owner's choice A, 2026-11-27). How the headers reach the provider when the worker is the caller is settled by Q1a.
 - **Reason:** Closest to the course reference (CR-49 TAUGHT: Ch. 9 9.1 p1, <Ref>/chapter9/payment_provider.py L17-52 X-Demo-Fail / X-Demo-Slow). Assistant suggested B (provider-side failure mode); owner chose A. CP-05, CP-30, CP-33.
+
+## D-0116 · decision · 2026-11-27 17:37
+
+- **Stage:** 2
+- **Title:** Final grill Q1 revisited: provider failures armed through a control endpoint
+- **Decision:** Supersedes the header part of D-0115 (owner's choice A, 2026-11-27). Demo and test failures are armed on the mock provider through POST /_control {mode, times, key?}: modes timeout, 503 and misaligned dates; key optional, so 'the next N calls' works for the live demo and a specific job key works in tests. State is in memory. The provider sits on the internal Compose network with no host port; a control token from the environment is optional (spec stage). The API and worker carry no demo input, so Q1a is withdrawn. The rest of D-0115 stands: same-repo Flask app, own Compose service, port and fixture copy, never called inside a transaction.
+- **Reason:** Keeps test controls out of the real path (CP-14) and puts the outage in the service ClearFolio does not own (CR-49, Ch. 9 9.1 p1); scripts fail-twice-then-succeed (CP-28), always-fail (CP-28) and one-job-fails-while-another-succeeds (CP-29) without restarts. EXT on top of CR-49: the course triggers failures with headers forwarded by its worker (<Ref>/chapter9/worker.py L19-23, demo.py L40-55). Matches the pattern proposed in the A3 grill, so one pattern is defended in both.

@@ -177,10 +177,14 @@ All buttons stay clickable for every identity so the backend's real 403/409 show
 
 Owner's choice A (assistant suggested B, provider-side failure mode). The mock price provider is a small Flask app in this repository, run as its own Compose service with its own port and fixture copy, and never called inside a database transaction (CR-49, TAUGHT). Demo failures are triggered by request headers, as `<Ref>/chapter9/payment_provider.py` L17-52 does with `X-Demo-Fail` and `X-Demo-Slow`. Because the worker is the caller, Q1a settles how those headers get onto the worker's requests.
 
+### Q1 revisited. Failures armed through a provider control endpoint (D-0116, 2026-11-27)
+
+Owner's choice A, after comparing the A3 grill's control-endpoint option. Supersedes the header part of D-0115; Q1a (how headers reach the provider) is withdrawn. Failures are armed on the provider with `POST /_control {mode, times, key?}` (modes: timeout, 503, misaligned dates). Without a key it arms the next N calls, which suits the live demo because the worker claims a job seconds after the 202; with a key it arms one job, which suits tests that control when the worker runs. State is in memory (the crash demo kills the worker, not the provider). The provider has no host port and sits on the internal Compose network; an optional control token from the environment is a spec detail. The API and worker carry no demo input (CP-14). EXT on CR-49: the course forwards `X-Demo-Fail` from its worker (`<Ref>/chapter9/worker.py` L19-23; `demo.py` L40-55).
+
 ## Open questions
 
 The review-workflow questions are complete (R1 to R5a).
 
-- **Q1a, how the failure headers reach the provider** (asked now).
+- **Q1b, the idempotency key on the provider call** (asked now).
 
 Baseline order (prep numbering): Q6 provider deployment and API, Q1 outbox and worker, Q2 crash recovery, Q4 transitions, Q11 feasibility placement, Q3 date alignment, Q5 retry bounds, Q9 stability measure, Q7 worker health, Q10 correlation id, Q8 contract change, Q12 other POST keys, Q13 worker-to-provider identity.
