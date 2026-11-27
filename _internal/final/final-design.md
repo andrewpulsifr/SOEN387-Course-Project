@@ -117,13 +117,16 @@ Owner's choice A (assistant suggested C). Approving and requesting changes both 
 
 ADR-0007 (D-0111) records R1 to R4a.
 
+### R4b. Only the author may replay a commit key (D-0112, 2026-11-27)
+
+Owner's choice A. Replay follows the commit rule: only the author, still a group member, may replay; anyone else gets 403, and the stored outcome returns unchanged. ADR-0007 supersedes the ADR-0005 sentence "any current approver in the group may replay the same request"; ADR-0005 itself is not edited. The DoD 3 replay test and the workspace replay button run as the author.
+
 ## Open questions
 
 Q1 (prep Q6, provider deployment) was asked on 2026-11-27 and is still open.
 
 Review-workflow questions, inserted before Q4 (transitions), which they affect:
 
-- **R4b, who may replay a commit key** (asked now). ADR-0005 says "any current approver in the group may replay the same request", which no longer matches R2.
-- R5, what each role sees in the workspace, and the demo script.
+- **R5, what each role sees in the workspace, and the demo flow** (asked now).
 
 Baseline order (prep numbering): Q6 provider deployment and API, Q1 outbox and worker, Q2 crash recovery, Q4 transitions, Q11 feasibility placement, Q3 date alignment, Q5 retry bounds, Q9 stability measure, Q7 worker health, Q10 correlation id, Q8 contract change, Q12 other POST keys, Q13 worker-to-provider identity.

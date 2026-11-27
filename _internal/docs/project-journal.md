@@ -1828,3 +1828,11 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Decision:** ADR-0007 records the final-phase review workflow (D-0106 to D-0110).
 - **Reason:** Hard to reverse, surprising against proposal p3 section 7, and the result of a real trade-off.
 - **ADR:** 0007
+
+## D-0112 · decision · 2026-11-27 17:12
+
+- **Stage:** 2
+- **Title:** Final grill R4b: only the author may replay a commit key
+- **Decision:** Commit replay follows the commit rule: only the proposal's author, still a member of the group, may replay a key; anyone else gets 403 (owner's choice A, 2026-11-27). The stored outcome returns unchanged, including a stored 409. ADR-0007 supersedes the ADR-0005 sentence 'any current approver in the group may replay the same request'; ADR-0005 is not edited. The DoD 3 replay test and the workspace replay button run as the author.
+- **Reason:** A replay is the same request again, so it passes the same authorization; ADR-0005 rechecks current authorization for that reason. Raised as a question because it conflicts with accepted ADR-0005.
+- **ADR:** 0007
