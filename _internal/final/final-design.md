@@ -90,14 +90,26 @@ The owner's rule as written would change all of these, each outside the agreed f
 
 The owner chose option C: proposals gain a review step. A reviewer approves or requests changes, and the author performs the final apply after approval. The assistant had suggested B (record the author; an author cannot commit their own proposal; no new operation). This supersedes the accepted frontend exclusion of reviewer workflows, new proposal states and a separate approval operation (spec #21). Its consequences for proposal p3 §7, p5 and DoD 4 are settled by R2. An ADR (next number 0007) is written once R2 to R4 fix its content.
 
+### R2. Only the author applies, after a current approval from another approver (D-0107, 2026-11-27)
+
+Owner's choice A, after the GitHub merge-permission follow-up. Only the proposal's author may commit it, and only with a current approval from an approver who is not the author. A non-author's commit returns 403; the author's commit without a current approval returns 409. The approver role becomes the review permission. This is a stricter policy than GitHub's default (any Write role may merge), encoded in the service (ENG; closest CR-26).
+
+| Action | Who | When |
+| --- | --- | --- |
+| Draft a proposal | Any member (becomes its author) | Any time |
+| Request a scenario | Any member | Proposal not committed |
+| Approve or request changes | An approver who is not the author | Settled by R3 and R4 |
+| Commit (final apply) | The author only | With a current approval (R4) and a READY, current scenario (ADR-0006) |
+
+Consequences: the proposal records its author (migration 003); proposal p3 §7 is reread as "every commit needs an approver's approval" in the ADR and report; DoD 4's member 403 moves to approving and to committing another person's proposal; the race script adds an approval in setup, and the author sends the competing commits. GLOSSARY: Approver, Author, Member and Proposal commit updated.
+
 ## Open questions
 
 Q1 (prep Q6, provider deployment) was asked on 2026-11-27 and is still open.
 
 Review-workflow questions, inserted before Q4 (transitions), which they affect:
 
-- **R2, who applies after approval** (asked now).
-- R3, what "request changes" does when proposal terms are immutable.
+- **R3, what "request changes" does when proposal terms are immutable** (asked now).
 - R4, when an approval stops counting (ADR-0006 staleness, a new scenario, a new portfolio version).
 - R5, what each role sees in the workspace, and the demo script.
 

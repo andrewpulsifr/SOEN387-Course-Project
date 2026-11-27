@@ -22,14 +22,19 @@ A proposal-linked analysis of current and proposed holdings at a recorded portfo
 _Avoid_: Forecast
 
 **Proposal commit**:
-An approver's acceptance of a proposal against a selected scenario and portfolio version, resolving the proposal and applying its paper trade.
+The author's final apply of an approved proposal against a selected scenario and portfolio version, resolving the proposal and applying its paper trade.
+_Avoid_: Merge
 
 **Ledger transaction**:
 A recorded execution linked to a proposal and scenario, reflecting its change to cash and holdings. The milestone permits one transaction per proposal; support for multiple transactions per proposal is planned for the future.
 _Avoid_: Database transaction
 
 **Approver**:
-A group member with permission to commit a proposal.
+A group member with permission to review another member's proposal; every proposal commit needs a current approval from an approver other than its author.
+_Avoid_: Reviewer (when meaning the role)
+
+**Author**:
+The member who drafted a proposal, and the only person who may commit it.
 
 **Outsider**:
 A person without membership in the target group, regardless of membership in another group.
@@ -41,7 +46,7 @@ The final aligned fixture date, whose synthetic prices determine portfolio value
 A simulated BUY or SELL of a positive whole number of shares at a synthetic CAD price, without transaction costs.
 
 **Member**:
-A person with a membership in a group. A member may draft proposals and request scenarios; an approver is a member who may also commit.
+A person with a membership in a group. A member may draft proposals, request scenarios and commit their own approved proposals; an approver is a member who may also review.
 
 **Idempotency key**:
 A client-chosen token, unique within a group, that identifies one commit request by method, proposal path and exact body bytes. Replaying it returns the stored outcome; reusing it for a different request returns 409.
