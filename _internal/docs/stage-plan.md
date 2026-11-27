@@ -39,7 +39,16 @@ Rules for every final-phase stage:
 
 - Evidence conflicting with an accepted ADR or decision never edits it: the grill raises it as a question; the spec and tickets log an `issue` entry and ask the owner; a ticket run implements the accepted decision if it still meets the requirement, or fails to `ready-for-human`.
 - Cite only `CR` rows verified against an original, with a claim label no stronger than the row supports. Never cite slides, search hits, catalog rows or extracted text.
-- Open gaps are the `CR` rows whose `Support` is `none`. Take them to the grill as questions; do not assume the course covers them.
+
+Open evidence gaps for the grill (I-0076):
+
+- **CR-72 / CP-26 — Worker recovery.** Is RUNNING persisted before the provider call? How does a replacement worker recover interrupted work and gain ownership while preserving the unique job result?
+- **CR-73 / CP-27, CP-34 — Date alignment.** Which dates must be present and identical across price series, which layer validates them before risk calculations, and which failures are terminal?
+- **CR-74 / CP-15 — Worker health.** Does the health-check requirement cover the worker? If so, how does it report liveness and readiness, and which dependencies determine readiness?
+
+Source verification is complete except V3-R4 and V3-R5, which were not run (Claude usage limit). V1, V2 and V4-C1 ran in one Codex session (D-0103). V4-C3 passed on `a3f3ecc`: the full suite (676 passed), a silent `verify`, the submission zip and its tests, and the privacy greps. The CR corrections are journaled with fix SHA `a3f3ecc`.
+
+**Next command:** the final `/grill-with-docs`, using the "Start with" line below, with the three gap questions above.
 
 ### Final grill and spec
 

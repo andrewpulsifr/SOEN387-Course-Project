@@ -1657,3 +1657,118 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Pause the final-phase source work and hand off to Codex
 - **Decision:** Claude's ClearFolio track stops after C5 and C4 (last work commit 34a251d). Codex resumes at C6 from _internal/docs/final-phase-handoff.md, which lists what is done, the remaining plan steps (C6, C7, F), open issues and a ready Codex prompt. V3-R4 and V3-R5 are skipped unless the owner says otherwise. No push.
 - **Reason:** Owner request in thread T-C on 2026-11-26: the owner's Claude usage is nearly spent, so the final steps move to Codex at a clean point with every finished step committed.
+
+## D-0098 · decision · 2026-11-26 23:21
+
+- **Stage:** 0
+- **Title:** Final-phase CP requirement register
+- **Decision:** Use the 44 CP IDs in docs/requirements.md section 10 for final-phase traceability. Outline 4721261 and proposal pp2–5 govern; the status column records what the checkout currently demonstrates.
+- **Reason:** The owner approved the CP register in C3 (890363a). The coverage index contains every ID. I-0071 records the unresolved outline weight discrepancy.
+
+## D-0099 · decision · 2026-11-26 23:21
+
+- **Stage:** 0
+- **Title:** Course evidence format and authority order
+- **Decision:** Keep one CR row per finding with its CP IDs, original page or code locator, support class, application and verification state. Follow DEC-07 and DEC-14. Start with the outline and proposal for requirements, then use chapter notes, book draft within DEC-13, reference code with provenance caveats, and tutorials. Use slides and other finding aids to locate originals.
+- **Reason:** This preserves the distinction between requirements, course teaching, project extensions and gaps when evidence is reused in design, tickets, reviews and the report.
+
+## D-0100 · decision · 2026-11-26 23:21
+
+- **Stage:** 0
+- **Title:** Assignment 2 evidence pin
+- **Decision:** Use <A2> at 971c1f4, the last pushed Assignment 2 revision, for versioned evidence. Treat that repository as the owner's prior work and as a pattern source.
+- **Reason:** DEC-04 and D-0095 record the accepted revision, which matches the existing ClearFolio citations. The pin reaches tracked Git content only.
+
+## D-0101 · decision · 2026-11-26 23:21
+
+- **Stage:** 0
+- **Title:** Chapter 12 book draft provenance
+- **Decision:** Use the book draft as the primary Chapter 12 source and as supplementary reading for Chapters 9–11, where the notes win on differences. Include the provenance caveat with citations: removed from Moodle, last seen 2026-11-17.
+- **Reason:** DEC-13 and the source register record the book's role. No standalone Chapter 12 notes or slides were found in the 2026-11-26 scan.
+
+## D-0102 · decision · 2026-11-26 23:21
+
+- **Stage:** 0
+- **Title:** Final-phase Codex verification and runbook scope
+- **Decision:** Use the ClearFolio Codex runbooks when the owner activates Codex. Record the checks run in the same session, including V1, V2 and V4-C1 for this handoff, and preserve the authorization gates before publishing or starting the final cross-check.
+- **Reason:** DEC-11 and DEC-15 define Codex scope, and the final-phase handoff authorizes this session to perform the checks. The full suite and local commits remain pending.
+
+## D-0103 · decision · 2026-11-26 23:21
+
+- **Stage:** 0
+- **Title:** Final-phase source verification results
+- **Decision:** Record C6.0 as completed in the prior session. In this Codex session, V1 reopened ten sampled rows (seed 387), found all 44 CP IDs, completed five manual rehashes, matched the outline digest beginning 778cfd89, and ran a silent verify. V2 answered all eight probes, including the missing-drive result. V3-R4 and V3-R5 were skipped for the Claude usage limit. V4-C1 passed after the bare alias fix. V4-C3 is partial. The archive built from HEAD d851acf71af0a673d873dd43c832bbcaa6de78dd and passed integrity and package tests. Source verify was silent, 71 targeted tests passed, and the owner accepted the privacy scan command examples as the only matches.
+- **Reason:** The verified V1 and C1 worktree changes are on top of d851acf with patch SHA-256 ab6a6868fdbcfa0d7e72041528caa66e8856709062a93ba50e9394ceb44c5382. The full suite was unavailable because Docker and local PostgreSQL TCP access were denied. Local staging was denied, so the verification has no committed fix SHA yet. C7 remains pending.
+
+## I-0075 · issue · 2026-11-26 23:21
+
+- **Stage:** 0
+- **Title:** Excluded final-phase course material
+- **Body:** The New-Content/chap8-9.pdf file is the same Python/Flask primer as 90-review-needed/chapters-08-09-python-flask.pdf (digest begins d10bc37d). Keep both out of the evidence register. The current final-phase requirement outline is Moodle 4721261. The earlier duplicate outline is superseded. Slide decks and the Chapters 1–7 review are finding aids.
+
+## I-0076 · issue · 2026-11-26 23:21
+
+- **Stage:** 0
+- **Title:** Open final-phase course evidence gaps
+- **Body:** CR-72 (CP-26) leaves durable RUNNING recovery and claim ownership for the grill. CR-73 (CP-27, CP-34) leaves the definition, location and retry treatment of date alignment validation for the grill. CR-74 (CP-15) leaves the scope, interface and dependency checks for worker health for the grill. The stage plan carries these questions forward.
+
+## I-0077 · issue · 2026-11-26 23:21
+
+- **Stage:** 0
+- **Title:** Local review plugin model override
+- **Body:** The local code-review plugin at version 1.3.2 pins both review axes to Sonnet. This matches the local edit described in plan section 5.4. The plugin is outside the ClearFolio track's ownership.
+
+## I-0078 · issue · 2026-11-26 23:21
+
+- **Stage:** 0
+- **Title:** DEC-19 course KB follow-ups
+- **Body:** Owner follow-ups under DEC-19: README.md lines 3, 13–15 and 48 still route readers to the stale Chapters 8–9 primer. Context issues OPEN-003 and OPEN-005 need dated status notes. Resolution requires dated instructor evidence under the KB rules. The final-phase source workflow uses the registered notes and the S1 catalog section.
+
+## I-0079 · issue · 2026-11-26 23:21
+
+- **Stage:** 0
+- **Title:** Chapter 9 listing and refund evidence differences
+- **Body:** The original Chapter 9 notes place Listing 9.2 on PDF pp12–13 and Listing 9.3 on pp13–15, with enqueue and __exit__ on p15. These ranges update the locators in plan section 5.2 for later comparison. The failure table on p8 assigns needs_refund to the reservation, while the reference worker marks the outbox entry at worker.py L76 and leaves the hold state unchanged. Cite the distinction if used in design or the cross-check.
+
+## I-0080 · issue · 2026-11-26 23:21
+
+- **Stage:** 0
+- **Title:** Final-phase verification and commit access gap
+- **Body:** The Docker socket denied docker compose up -d --wait db, local PostgreSQL TCP access was denied, and Git could not create .git/index.lock. V4-C3's full suite and C7's local commits are pending. After committing the approved CR-08, CR-24, CR-50 and CR-63 edits, record them separately as correction issue entries with the actual fix SHA. Then complete C7.5 and check the Assignment 3 A7-done marker before starting F.
+
+## I-0081 · issue · 2026-11-26 23:27
+
+- **Stage:** 0
+- **Title:** AI correction: CR-08
+- **Body:** Produced: the C4 evidence pass (AI). Fault: The V1 recheck found the row's course locator too narrow: it cited Ch. 5 only and an unread p14, while the ClearFolio application also rests on the Ch. 6 repository seam (p2-3) and Ch. 7 PostgreSQL wiring (p8). Found by the V1 independent row recheck (Codex). Fix: a3f3ecc.
+
+## I-0082 · issue · 2026-11-26 23:27
+
+- **Stage:** 0
+- **Title:** AI correction: CR-24
+- **Body:** Produced: the C4 evidence pass (AI). Fault: The row claimed forged, expired and wrong-audience tokens return 401 but cited only the verification passage; the 401 mapping is Ch. 8 p9 and <Ref>/chapter8/app.py L15-25, now cited. Found by the V1 independent row recheck (Codex). Fix: a3f3ecc.
+
+## I-0083 · issue · 2026-11-26 23:27
+
+- **Stage:** 0
+- **Title:** AI correction: CR-50
+- **Body:** Produced: the C4 evidence pass (AI). Fault: The row labelled the whole ClearFolio application TAUGHT, including the scenario job and the 202 status URL; the course teaches only the outbox commit, so the job is EXT and the 202 is REQ (CP-25). Found by the V1 independent row recheck (Codex). Fix: a3f3ecc.
+
+## I-0084 · issue · 2026-11-26 23:27
+
+- **Stage:** 0
+- **Title:** AI correction: CR-63
+- **Body:** Produced: the C4 evidence pass (AI). Fault: The row stated as TAUGHT that date alignment is a domain test, which the course does not say and the grill has not decided; it is now EXT (proposed), with the layer left to the design interview. Found by the V1 independent row recheck (Codex). Fix: a3f3ecc.
+
+## I-0085 · issue · 2026-11-26 23:27
+
+- **Stage:** 0
+- **Title:** AI correction: course_source find --src
+- **Body:** Produced: the C1 helper (AI). Fault: find --src with a bare folder alias such as <Notes> matched no files because the alias was not treated as a folder prefix. Found by the V4-C1 Codex check. Fix: 197f5a5, with a new test.
+
+## D-0104 · decision · 2026-11-26 23:27
+
+- **Stage:** 0
+- **Title:** Final-phase V4-C3 result
+- **Decision:** V4-C3 passed on a3f3ecc: docker compose db healthy; full python3 -m pytest 676 passed; course_source.py verify silent; scripts/package_submission.sh wrote dist/clearfolio-submission.zip from a3f3ecc and tests/test_submission_package.py passed; the GoogleDrive and @gmail greps found only the two command examples in the handoff file. This closes the gap recorded in I-0080; V3-R4 and V3-R5 were not run.
+- **Reason:** The Codex session could not reach Docker or create git locks; the checks were rerun locally by the owner's request.
