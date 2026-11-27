@@ -1626,3 +1626,9 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** S1 catalog receipt
 - **Decision:** The KB catalog now holds the section 'Assignment 3 and course-project final intake - 2026-11-26' with 19 rows (18 Moodle-receipt files and the book draft). Receipt derived from the file on 2026-11-26: postwrite SHA-256 181d8e4af37df6456d6d1cf2a858a17cf8286e0d765a55083c4889002a0b4ac4 (39,712 B); the first 32,376 B hash to the prewrite 320bb2e07f6bf42c942f036e905ddf3fccbf28d675748e1891bf6e51aaf53a47, so the change is append-only; the intro paragraph records the owner's in-thread approval and the prewrite hash.
 - **Reason:** DEC-01 requires the receipt in both journals; it is read from the file, not from the catalog thread's message, so C2 and C4 can rely on the new rows as finding aids.
+
+## I-0071 · issue · 2026-11-26 22:22
+
+- **Stage:** 0
+- **Title:** Final outline weight conflict
+- **Body:** Outline 4721261 (SHA-256 778cfd89b809…, 6 pp) gives the Milestone 10% in the checkpoint table (p3) and the section 7 text (p5), but the total line on p4 says Proposal 5% + Milestone 5% + Demo 10% = 20% (5+10+10 would be 25). The section 7 rubric weights sum to 100. The CP register uses only the section 7 weights and states the conflict neutrally. Section 7 also says the defense gates the mark 'see Section 8', which section 8 does not say. Not resolved: needs an instructor answer; no requirement depends on it.
