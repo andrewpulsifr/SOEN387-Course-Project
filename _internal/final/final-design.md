@@ -21,10 +21,66 @@ Accepted decisions not reopened: ADR-0001 to ADR-0006. ADR-0002 already names th
   2. `Scenario.units` already exists as a required constant, while proposal p2 promises that "Version 1 can add an optional metric unit field without changing existing response fields" (CP-32; raised at Q8).
   3. Outline p5 asks for "two or three slides on your product, its architecture, and the hardest problem you solved" (CP-23; raised at the wrap-up).
 
+## Review workflow investigation (2026-11-27)
+
+The owner added frontend feedback to the grill: the final UI should show a realistic end-to-end review from the perspective of each person, and proposed the rule "a reviewer approves or requests changes, and the author performs the final apply after approval". This section records the facts; nothing in it is decided.
+
+### What each role can do today (verified facts)
+
+| Role (seeded per group) | Can do | Cannot do | Sees in the workspace |
+| --- | --- | --- | --- |
+| Member (`g1-member`) | Read portfolio, proposal and scenario; draft a proposal; request a scenario | Commit: 403 | The same single working sheet as everyone. Commit is clickable so the real 403 shows |
+| Approver (`g1-approver1`, `g1-approver2`) | Everything a member can, plus commit, which approves and applies in one action | Nothing extra is blocked. An approver may commit a proposal they drafted themselves | The same sheet. Commit succeeds when the scenario is READY and current |
+| Outsider | Nothing in the group: 404 | Everything | Errors only; protected data is cleared |
+| No token | Nothing: 401 | Everything | Errors only |
+
+Sources: `memberships.role IN ('member','approver')` in migration 1; `docs/accepted-design.md` commit precedence (401, then 404 outsider, then 403 non-approver); `clearfolio/db/seed.py` subjects; `frontend/index.html` commit section ("Approver required … Any profile may select Commit proposal"). The `proposals` table records no author and `ledger_transactions` records no committer, so the service cannot tell who drafted or applied a change. Proposal terms are immutable (GLOSSARY, Proposal); a stale analysis is fixed by a new scenario, not by editing the proposal (ADR-0006).
+
+### Which change already has a review flow
+
+The proposal is the natural fit, and it already behaves like a pull request with the review and the merge fused: the member drafts (opens the change), requests analysis (the checks), the approver reads the comparison (the review) and commits (approve and merge in one step). The accepted frontend design (spec #21) already models the sheet on GitHub's PR page but says: "do not add Mark ready, APPROVED, REVIEWED, reviewer counts or a separate approval operation" and lists "new proposal states/reviewer workflows" as out of scope.
+
+### GitHub pull request reference (official docs, 2026-11-27)
+
+| GitHub behaviour | Quote | ClearFolio today | Fit |
+| --- | --- | --- | --- |
+| Review outcomes are Comment, Approve and Request changes | "Approve: Signals that the changes are ready to merge"; "Request changes: Flags feedback that the author should address before merging" ([reviews](https://docs.github.com/pull-requests/collaborating-with-pull-requests/reviewing-changes-in-pull-requests/about-pull-request-reviews)) | No review record; commit is the only verdict | New concept |
+| Authors cannot approve their own change | "Pull request authors cannot approve their own pull requests" ([approving](https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/approving-a-pull-request-with-required-reviews)) | An approver can draft and commit alone; no author is stored | Good fit, small |
+| Approval counts only from people with write access | "approved by the required number of reviewers with write permissions" ([protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)) | Only approvers may commit | Already matches (approver = write access) |
+| Approval is required only when configured | "Repository administrators can require approvals before pull requests are merged" (reviews page) | Commit always needs the approver role | Stricter than GitHub's default |
+| Request changes blocks only under a rule; anyone with write access can dismiss it | "purely informational and will not prevent merging unless a ruleset or classic branch protection rule is configured" (approving page); "anyone with write permissions … can dismiss the blocking review" (protected branches) | Nothing to block | New concept |
+| A new push can dismiss approval (opt-in); the last pusher cannot approve (opt-in) | "dismiss stale pull request approvals when commits are pushed that affect the diff"; "the most recent reviewable push must be approved by someone other than the person who pushed it" (protected branches) | ADR-0006: a commit based on an older portfolio version is rejected; a fresh scenario and a fresh commit are needed | Already matches the stale-dismissal idea |
+| Who may merge, and whether the author may merge after approval | Not stated on the pages read; owners and admins "can merge a pull request even if it hasn't received an approving review" (approving page) | The approver applies | The owner's "author applies" rule is a team convention, not a GitHub rule |
+| Updating a change | The author pushes commits to the same pull request | Terms cannot change; the author drafts a new proposal, and only the analysis can be refreshed | Partial: "request changes" would mean "draft a new proposal" |
+
+### Reuse, revise, replace (recommendation input, not decisions)
+
+- Reuse: the single proposal sheet, the identity switcher, the stale-analysis recovery (already GitHub's stale dismissal), the approver role as "write access", the real 401/403/404 demonstrations.
+- Revise: show the two perspectives explicitly (author: draft and analyze; approver: review the comparison and decide), and say who drafted the proposal.
+- Replace: nothing is needed to meet the CP rows.
+
+### Scope flags
+
+The owner's rule as written would change all of these, each outside the agreed final-phase scope:
+
+1. **Role and permission.** The author (often a member) would apply the trade. Proposal p3 §7 says "Only group approvers can commit a READY scenario"; p5 demos "commit with an approver"; DoD 4 tests a member's 403 on commit. Rank 1 source, so this needs an explicit owner call.
+2. **New operations.** An approve / request-changes operation; proposal p2 lists six business operations. Additive, so backward compatible (CR-06), but new contract, routes, service and tests.
+3. **New state.** A review record or new proposal states (APPROVED, CHANGES_REQUESTED); the accepted frontend design excluded both.
+4. **Schema.** A migration 003 column for the proposal author and a review table.
+5. **Revision.** "Request changes" has no edit to act on, because proposal terms are immutable.
+6. **Course evidence.** None: CR-75 is a GAP; the closest taught idea is the service-layer item check (CR-26, Ch. 8 8.5 p7), so any rule here is ENG or INTERP.
+
 ## Decisions
 
 None yet.
 
 ## Open questions
 
-Prep order: Q6 provider deployment and API, Q1 outbox and worker, Q2 crash recovery, Q4 transitions, Q11 feasibility placement, Q3 date alignment, Q5 retry bounds, Q9 stability measure, Q7 worker health, Q10 correlation id, Q8 contract change, Q12 other POST keys, Q13 worker-to-provider identity.
+Q1 (prep Q6, provider deployment) was asked on 2026-11-27 and is still open.
+
+Review-workflow questions, inserted before the baseline questions they affect:
+
+- **R1, review scope** (asked now): keep commit as the approver's approve-and-apply, add a small author-is-not-approver rule, or build the full review step. It affects build time for every later question, the transitions (Q4), the contract change (Q8) and the idempotency keys (Q12).
+- Later, only if R1 adds a review step: who applies (author or approver), what "request changes" does when terms are immutable, when an approval goes stale (ADR-0006), and what each role sees. These go before Q4.
+
+Baseline order (prep numbering): Q6 provider deployment and API, Q1 outbox and worker, Q2 crash recovery, Q4 transitions, Q11 feasibility placement, Q3 date alignment, Q5 retry bounds, Q9 stability measure, Q7 worker health, Q10 correlation id, Q8 contract change, Q12 other POST keys, Q13 worker-to-provider identity.

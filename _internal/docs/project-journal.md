@@ -1779,3 +1779,9 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Final cross-check F
 - **Decision:** F passed on 2026-11-26. Shared locators agree between the A3 E- records and the CR rows: 9.4 p6, 9.6 pp7-8, Listing 9.3 pp13-15 (both correct plan section 5.2), Listing 9.4 pp15-16 with SKIP LOCKED p16, book Chapter 12 pp139-147, and the worker.py limits (_resolve marks the outbox entry needs_refund at L76, run_once commits at L99, process_one always POSTs /charges). Ownership: ClearFolio tree clean after commits; A3 work_journal status shows no unresolved changes or gaps; catalog.md still hashes to 181d8e4a; ClearFolio edits stayed in the T-C files plus the owner-requested handoff file. Both handoffs name their next command (/grill-with-docs). Two A3 record differences are left to the A3 thread: E-012 (Ch. 11 p10 keeps the provider out of readiness) and E-014 (chapter7/service.py L66-88 implements jittered backoff).
 - **Reason:** Plan step F; A3 wrote Checkpoint A7-done at 2026-11-26 22:31 EST.
+
+## I-0086 · issue · 2026-11-27 15:49
+
+- **Stage:** 2
+- **Title:** Final grill: review-workflow proposal meets accepted scope
+- **Body:** The owner proposed (2026-11-27) that a reviewer approves or requests changes and the author applies after approval. As written it conflicts with proposal p3 section 7 (only group approvers commit), p5 (commit with an approver), DoD 4 (member 403 on commit) and the accepted frontend scope (spec #21: no new proposal states, reviewer workflows or separate approval operation). The proposals table stores no author. Course evidence is a gap (CR-75). Raised in the grill as scope question R1; findings in _internal/final/final-design.md.
