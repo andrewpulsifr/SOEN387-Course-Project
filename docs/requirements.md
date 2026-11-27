@@ -1,6 +1,6 @@
 # Requirements
 
-Extracted 2026-11-14 from the four milestone PDFs: the current course project outline, the Phase 2 milestone booking page, and the Shared Paper Portfolio proposal and pitch (the proposal wins where they differ). <!-- Source register: _internal/course/sources.md --> Quotes are short; everything else is paraphrase. Section numbers refer to the current outline, `SOEN387_CourseProject_2026 (4).pdf`.
+Sections 1-9 were extracted 2026-11-14 from the four milestone PDFs: the course project outline of that date, the Phase 2 milestone booking page, and the Shared Paper Portfolio proposal and pitch (the proposal wins where they differ). Section 10 was added 2026-11-26 for the final phase. It is taken from the current course project outline (Moodle 4721261, `SOEN387_CourseProject_2026.pdf`) and from pages 2-5 of the proposal. <!-- Source register: _internal/course/sources.md --> Quotes are short; everything else is paraphrase. Section numbers in sections 1-9 refer to the earlier outline, `SOEN387_CourseProject_2026 (4).pdf`, which the current outline supersedes. Section numbers in section 10 refer to the current outline.
 
 ## 1. The milestone
 
@@ -127,3 +127,105 @@ These differences were fixed in the milestone plan before design began; the desi
 | `/health/live`, `/health/ready` | In the milestone <!-- D-0013 --> |
 | Structured logs with request and job ids | Minimal: one JSON line per request with a request id echoed in a response header; no job ids; tokens never logged |
 | Web client | Swagger UI served from the OpenAPI file |
+
+## 10. Final requirements register
+
+Added 2026-11-26. The register lists what the final phase must satisfy, taken from the current outline (Moodle 4721261; section numbers below) and from pages 2-5 of the proposal (Week 3, 9 and 12 promises). Each row has a stable ID, `CP-nn`, which is never renumbered. Sections 1-9 above stay as the record of the milestone. <!-- Plan C3; the proposal wins where it differs from the outline; journal ids and source paths: _internal/course/sources.md -->
+
+How to read it:
+
+- **Status** is `met`, `partial` or `remaining`, judged against the repository on 2026-11-26.
+- **Proof** names the definition-of-done check ("DoD n", the ten checks that `python3 scripts/check_dod.py` runs), an accepted design record (ADR) or a test. A row marked `remaining` has no proof yet; the final grill, spec and tickets decide how each one is met. <!-- Definition of done: _internal/docs/stage-plan.md section 4 -->
+- **Rubric** is the outline's section 7 criterion and weight for the final demo and defense. Rows that no criterion names say "none listed". The outline gives the Milestone as 10% in its checkpoint table and in section 7, yet its total line reads Proposal 5% + Milestone 5% + Demo & defense 10% = 20%. This register uses only the section 7 weights, which total 100%. <!-- Weight conflict logged for the owner: _internal/course/sources.md -->
+
+| ID | Requirement | Source | Rubric criterion and weight | Status | Proof, or "remaining" |
+| --- | --- | --- | --- | --- | --- |
+| CP-01 | A valid OpenAPI 3.x description with JSON Schema for request and response shapes, and a conformance check of the running service against it. Extend it for the new scenario states and fields. | outline §2, §4 | Contract & interface design 15% | met | DoD 5; `tests/run_conformance.py`; `contracts/clearfolio-openapi.yaml`. Extension for QUEUED, RUNNING, FAILED and new fields: remaining |
+| CP-02 | Interface, domain/service and data-source layers in separate modules, with no business rule in a request handler. The design should survive swapping the interface style. The worker and the provider adapter must keep the separation. | outline §2, §4, §7 | Layering & domain design 15% | met | DoD 9. Worker and adapter: remaining |
+| CP-03 | The contended resource stays correct under simultaneous requests (no overselling, no lost updates). A short script reproduces the race and shows it is prevented. The choice of optimistic or pessimistic control is justified. | outline §2, §4, §7 | Concurrency correctness 20% | met | DoD 1 and 2; ADR 0003; `docs/concurrency-evidence.md` |
+| CP-04 | Token-based authentication on protected operations. Per-user authorization enforced in the service layer, not only at the door. One concrete attack defended and demonstrated. | outline §2, §4, §7 | Security (authn/authz) 15% | met | DoD 4; ADR 0004; `docs/control-inventory.md`. Naming the attack in the report and showing it in the demo: CP-22f, CP-23 |
+| CP-05 | At least one operation calls a service the company does not own: here a mock price provider that runs separately from the API. | outline §2; proposal p3 | Foreign integration & failure handling 15% | remaining | remaining |
+| CP-06 | The foreign call runs outside the request's critical path, through a queue, an outbox table or a background worker. | outline §2, §4, §7 | Foreign integration & failure handling 15% | remaining | remaining |
+| CP-07 | The foreign call is safe to retry, using an idempotency key. | outline §2, §4, §7 | Foreign integration & failure handling 15% | remaining | remaining |
+| CP-08 | A defined action when the foreign call ultimately fails: compensation or a human step. | outline §2, §4, §6.2, §7 | Foreign integration & failure handling 15% | remaining | remaining |
+| CP-09 | State-changing operations that a client may retry accept idempotency keys. | outline §2 | Contract & interface design 15% | partial | Commit only (DoD 3). The other two POST operations take no key; whether they need one is a grill decision |
+| CP-10 | A documented error model. | outline §2, §7 | Contract & interface design 15% | met | The contract's one error shape and code list; DoD 5 and 8 |
+| CP-11 | At least one backward-compatible change to the service's own contract during the term, shown in the contract and demonstrated. | outline §2, §6.2, §7; proposal p2 | Contract & interface design 15% | partial | The optional `history` field of a READY scenario is already an additive change inside the same contract version. A deliberate, documented change shown to a client: remaining (see CP-32) |
+| CP-12 | A real database with at least two ordered migrations and no data lost across a restart. | outline §2, §4 | none listed | met | DoD 7; `scripts/run_restart.py`. The proposal's migration for outbox jobs: remaining (CP-25) |
+| CP-13 | Configuration, keys, database URLs and tokens come from the environment; no secrets in source. | outline §2, §4, §6.1 | Deployment, observability & stability 10% | met | `tests/test_compose.py`; `.env.example` holds placeholders only; `.gitignore` excludes `.env` |
+| CP-14 | A container image or equivalent, or a single documented command, to run the service; no debug mode in the production run configuration. The Compose file must also start the provider and the worker. | outline §2, §4, §7 | Deployment, observability & stability 10% | partial | DoD 8 and 10 for the API and database. Provider and worker in Compose: remaining (CP-30) |
+| CP-15 | Liveness and readiness health checks. | outline §2, §4, §7 | Deployment, observability & stability 10% | partial | `/health/live` and `/health/ready` for the API. Worker and provider: remaining |
+| CP-16 | Structured logs that carry a correlation identifier through a request. | outline §2, §4, §7 | Deployment, observability & stability 10% | partial | One JSON line per request with a request id (`clearfolio/routes/request_log.py`). The id across the worker: remaining (CP-31) |
+| CP-17 | At least one stability measure working: rate limiting, a timeout with retry-and-backoff, a circuit breaker on the foreign call, or a cache. | outline §2, §7 | Deployment, observability & stability 10% | remaining | remaining |
+| CP-18 | A correct error, never a crash and never a stack trace, on invalid, missing or malicious input. Extend this to the worker and provider paths. | outline §4 | none listed | met | DoD 8; `tests/test_hostile_input.py`. Worker and provider paths: remaining |
+| CP-19 | Clear, readable code organised into modules that match the layers. | outline §4 | none listed | met | DoD 9; module layout of `clearfolio/` |
+| CP-20 | A front end for testing. | outline §4 | none listed | met | The workspace in `frontend/` and Swagger UI; the browser tests |
+| CP-21 | GitHub repository with the instructor and TA added as collaborators (or public) and its URL on Moodle. It holds a README (company and product name, founders, stack, feature list, setup and run instructions), the OpenAPI file, a sensible `.gitignore`, no secrets or generated folders, and a meaningful commit history. A tag or release named `final` at code freeze. | outline §6.1 | none listed (the tag is what is graded) | partial | README, contract, `.gitignore` and the history exist. The README names no founders yet; the owner chose "Andrew Pulsifer" as the founder name (solo founder). The `final` tag, the collaborators and the Moodle URL: remaining |
+| CP-22 | A PDF report of about five to seven pages with the parts in CP-22a to CP-22i. The outline's pairs-only contribution statement does not apply to a solo founder. | outline §6.2, §7 | Oral defense & report 10% | remaining | remaining |
+| CP-22a | Overview: the company, the product, its intended clients (which programs call it and why) and the main operations. | outline §6.2 | Oral defense & report 10% | remaining | remaining |
+| CP-22b | Contract and interface: the operations, request and response shapes, the error model and one backward-compatible change. | outline §6.2 | Oral defense & report 10% | remaining | remaining |
+| CP-22c | Architecture: how the three layers fit together and where the foreign integration sits, with a simple diagram. | outline §6.2 | Oral defense & report 10% | remaining | remaining |
+| CP-22d | Data model and concurrency: schema and migrations, the contended resource, the race it invites and how it is prevented (optimistic or pessimistic, and why). | outline §6.2 | Oral defense & report 10% | remaining | remaining |
+| CP-22e | Foreign integration and failure handling: the outside service, how the call stays off the critical path, how it is made safe to retry, and what happens when it ultimately fails. | outline §6.2 | Oral defense & report 10% | remaining | remaining |
+| CP-22f | Security self-review: where untrusted input and callers enter, and how authentication, per-user authorization and input validation work. Name one attack defended against. | outline §6.2 | Oral defense & report 10% | remaining | remaining |
+| CP-22g | AI collaboration log: three to five examples, each with the prompt, what the assistant produced, and what was changed and why. Show where the assistant was wrong, incomplete or insecure. | outline §6.2, §7 | Oral defense & report 10% | remaining | remaining |
+| CP-22h | Limitations and future work. | outline §6.2 | Oral defense & report 10% | remaining | remaining |
+| CP-22i | Instructions to run the service. | outline §6.2 | Oral defense & report 10% | remaining | remaining |
+| CP-23 | A demo of about 10 to 12 minutes with: the main workflow end to end, including the foreign integration succeeding; one failure handled gracefully; one security measure working; the concurrency script showing no overselling; two or three slides on the product, architecture and hardest problem; and an individual oral defense in which the code is explained and a small change is made live. The defense gates the project mark. | outline §6.3, §7 | Oral defense & report 10% (the defense gates the whole project mark) | remaining | remaining |
+| CP-24 | Treat every AI suggestion as a hypothesis to verify against course material and specifications, and keep the AI collaboration log. | outline §6.2, §8 | Oral defense & report 10% | partial | The journal records AI corrections since the milestone. The log as report content: CP-22g |
+| CP-25 | A scenario request saves the job and the outbox event in one database transaction, then returns 202 with a status URL. | proposal p3 | Foreign integration & failure handling 15% | remaining | remaining |
+| CP-26 | A worker calls the mock provider outside the request path. Status moves QUEUED, RUNNING, then READY or FAILED. A unique job result prevents duplicate writes, and queued or interrupted work is recovered after a restart. | proposal p3 | Foreign integration & failure handling 15% | remaining | remaining |
+| CP-27 | The worker fails the job when dates are missing or misaligned, instead of mixing price windows. | proposal p3 | Foreign integration & failure handling 15% | remaining | remaining |
+| CP-28 | The worker retries timeouts and temporary 5xx responses with bounded exponential backoff. After the last retry the scenario is FAILED and tells the member to request a new one. | proposal p3 | Foreign integration & failure handling 15% | remaining | remaining |
+| CP-29 | A failed analysis never changes the ledger. Failed jobs stay visible. Portfolio reads and new scenario requests continue while the worker retries. | proposal pp3-4 | Foreign integration & failure handling 15% | remaining | remaining |
+| CP-30 | Docker Compose starts the API, the database, the mock provider and the worker. | proposal p4 | Deployment, observability & stability 10% | remaining | remaining |
+| CP-31 | Logs carry request ids and job ids, and never tokens or personal information. | proposal p4 | Deployment, observability & stability 10% | partial | Request id and no tokens in logs today. Job ids: remaining |
+| CP-32 | An optional metric unit field is added to version 1 without changing any existing response field. | proposal p2 | Contract & interface design 15% | remaining | remaining |
+| CP-33 | Week 12 demo: a proposal moves from QUEUED to READY, current and proposed risk are compared, an approver commits, a stale simultaneous commit is rejected, and recovery from a provider failure is shown. | proposal p5 | Oral defense & report 10%, with the criteria it exercises | remaining | Commit and stale rejection are shown at the milestone (DoD 1). The rest: remaining |
+| CP-34 | Week 12 code freeze: results are validated against documented expected outputs, and tests cover missing or misaligned dates and cross-group access. | proposal p5 | Foreign integration & failure handling 15%; Security 15% | partial | Oracle in `docs/risk-fixture-oracle.md` (DoD 6); cross-group 404 (DoD 4). Missing or misaligned dates as a worker failure: remaining (CP-27) |
+| CP-35 | Week 12 code freeze: document the fixture method, units, assumptions and limits. | proposal p5 | Oral defense & report 10% | partial | `docs/risk-fixture-oracle.md` and the contract descriptions cover the milestone fixtures. The final documentation: remaining |
+
+### Coverage of the outline and the proposal
+
+Every bullet below maps to at least one ID above. The proposal's Week 12 code-freeze list also names migrations, Compose instructions, OpenAPI docs, health checks, bounded retries and the AI error log; they map to CP-12 and CP-25, CP-14 and CP-30, CP-01, CP-15, CP-28, and CP-22g and CP-24.
+
+| Outline bullet | IDs |
+| --- | --- |
+| §2 explicit published contract | CP-01 |
+| §2 layered design | CP-02 |
+| §2 contended resource | CP-03 |
+| §2 authentication and authorization | CP-04 |
+| §2 integration with a foreign service | CP-05, CP-06, CP-07, CP-08 |
+| §2 idempotent, evolvable operations | CP-09, CP-10, CP-11 |
+| §2 durable persistence | CP-12 |
+| §2 deployable, observable artifact | CP-13, CP-14, CP-15, CP-16 |
+| §2 basic stability measure | CP-17 |
+| §4 contract, layers, concurrency, auth | CP-01, CP-02, CP-03, CP-04 |
+| §4 async integration | CP-06, CP-07, CP-08 |
+| §4 persistence | CP-12 |
+| §4 front end | CP-20 |
+| §4 no secrets; no debug mode and a reproducible run | CP-13, CP-14 |
+| §4 health checks and correlation-id logs | CP-15, CP-16 |
+| §4 correct error on bad input | CP-18 |
+| §4 readable modules matching the layers | CP-19 |
+| §6.1 repository contents, `final` tag, collaborators, Moodle URL | CP-21 |
+| §6.2 report parts | CP-22, CP-22a to CP-22i |
+| §6.3 live demo, concurrency demonstration, slides, oral defense | CP-23 |
+| §7 contract & interface design | CP-01, CP-10, CP-11 |
+| §7 layering & domain design | CP-02 |
+| §7 concurrency correctness | CP-03 |
+| §7 security | CP-04 |
+| §7 foreign integration & failure handling | CP-05 to CP-08, CP-23 |
+| §7 deployment, observability & stability | CP-13 to CP-17 |
+| §7 oral defense & report | CP-22, CP-23, CP-24 |
+
+| Proposal Week 12 promise (p5) | IDs |
+| --- | --- |
+| Code freeze: migrations, Compose instructions, OpenAPI docs, health checks, bounded retries, AI error log | CP-12, CP-25, CP-14, CP-30, CP-01, CP-15, CP-28, CP-22g |
+| Code freeze: results validated against documented expected outputs; missing or misaligned dates and cross-group access tested | CP-34, CP-27 |
+| Code freeze: fixture method, units, assumptions and limits documented | CP-35 |
+| Demo: QUEUED to READY | CP-26, CP-33 |
+| Demo: current and proposed risk compared | CP-33 |
+| Demo: commit with an approver | CP-33 |
+| Demo: stale simultaneous commit rejected | CP-03, CP-33 |
+| Demo: recovery from provider failure shown | CP-28, CP-29, CP-33 |
