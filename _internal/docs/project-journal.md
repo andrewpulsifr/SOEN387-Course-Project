@@ -1806,3 +1806,10 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Final grill R3: request changes is a blocking review with no edit
 - **Decision:** Request changes is a review that needs a short reason and blocks commit; it adds no proposal state and no edit operation (owner's choice A, 2026-11-27). Each approver's latest review counts; commit needs at least one current approval and no outstanding change request. The author may refresh the analysis; if the terms are wrong, the author drafts a new proposal and the old one stays a blocked DRAFT (a limitation for the report).
 - **Reason:** Proposal terms stay immutable (GLOSSARY, ADR-0006). Mirrors GitHub, where a change request blocks merging under a rule until the same reviewer approves or a write-access user dismisses it (approving docs). ENG; gap CR-75.
+
+## D-0109 · decision · 2026-11-27 17:02
+
+- **Stage:** 2
+- **Title:** Final grill R4: an approval attaches to the proposal and survives new scenarios
+- **Decision:** An approval attaches to the proposal, not to a scenario or portfolio version, and keeps counting across new scenarios and portfolio changes (owner's choice B, 2026-11-27). Commit still needs a READY scenario at the current portfolio version (ADR-0006, unchanged), so a stale author refreshes the analysis and commits without a new review. A change request stays in force until that approver reviews again. Known consequence for the report: the author may commit numbers the reviewer did not see.
+- **Reason:** Matches GitHub's default, where approvals survive new pushes unless the opt-in stale-dismissal setting is on (About protected branches docs). Assistant suggested A (approval bound to one READY scenario); owner chose B. ENG; gap CR-75.

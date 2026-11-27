@@ -98,7 +98,7 @@ Owner's choice A, after the GitHub merge-permission follow-up. Only the proposal
 | --- | --- | --- |
 | Draft a proposal | Any member (becomes its author) | Any time |
 | Request a scenario | Any member | Proposal not committed |
-| Approve or request changes | An approver who is not the author | Settled by R3 and R4 |
+| Approve or request changes | An approver who is not the author | Proposal not committed; R4a settles whether a READY scenario must exist |
 | Commit (final apply) | The author only | With a current approval (R4) and a READY, current scenario (ADR-0006) |
 
 Consequences: the proposal records its author (migration 003); proposal p3 §7 is reread as "every commit needs an approver's approval" in the ADR and report; DoD 4's member 403 moves to approving and to committing another person's proposal; the race script adds an approval in setup, and the author sends the competing commits. GLOSSARY: Approver, Author, Member and Proposal commit updated.
@@ -107,13 +107,17 @@ Consequences: the proposal records its author (migration 003); proposal p3 §7 i
 
 Owner's choice A. Request changes needs a short reason and blocks commit; there is no new proposal state and no edit operation. Each approver's latest review counts; commit needs at least one current approval and no outstanding change request. The author may refresh the analysis; if the terms are wrong, the author drafts a new proposal and the old one stays a blocked DRAFT (a limitation for the report). Demo: approver 1 requests changes, the author's commit gets 409, approver 1 approves, the author commits. GLOSSARY: Review added.
 
+### R4. An approval attaches to the proposal and survives new scenarios (D-0109, 2026-11-27)
+
+Owner's choice B (assistant suggested A, approval bound to one READY scenario). An approval attaches to the proposal and keeps counting across new scenarios and portfolio changes, as GitHub approvals survive new pushes by default. Commit still needs a READY scenario at the current portfolio version (ADR-0006, unchanged), so a stale author refreshes the analysis and commits without a new review. A change request stays in force until that approver reviews again. Report limitation: the author may commit numbers the reviewer did not see.
+
 ## Open questions
 
 Q1 (prep Q6, provider deployment) was asked on 2026-11-27 and is still open.
 
 Review-workflow questions, inserted before Q4 (transitions), which they affect:
 
-- **R4, when an approval stops counting** (asked now).
+- **R4a, whether approving needs a READY analysis to exist** (asked now).
 - R5, what each role sees in the workspace, and the demo script.
 
 Baseline order (prep numbering): Q6 provider deployment and API, Q1 outbox and worker, Q2 crash recovery, Q4 transitions, Q11 feasibility placement, Q3 date alignment, Q5 retry bounds, Q9 stability measure, Q7 worker health, Q10 correlation id, Q8 contract change, Q12 other POST keys, Q13 worker-to-provider identity.
