@@ -220,10 +220,14 @@ Owner's choice A from the ranking above. The snapshot call places a usage hold a
 
 Provider items carried to later questions: whether the API keeps its local fixture for the synchronous feasibility check (Q11); the provider stays out of the API's readiness (CR-66, TAUGHT; Q7).
 
+### Q2 (prep Q1). One outbox table, lock held for one attempt, display-only RUNNING (D-0120, 2026-11-29)
+
+Owner's choice A: the Assignment 3 outbox design (A3 ADR 0007, D-0013) with two adaptations. One `outbox` table with `kind` (`analyze`) and `UNIQUE(kind, scenario_id)`. The worker claims a pending row with `FOR UPDATE SKIP LOCKED` and holds that lock for **one attempt** (snapshot, then capture or void), writing the outcome and committing in the same transaction. On a temporary failure it records `attempts` and `next_attempt_at`, commits and releases the lock, as the course's `entry_bump` leaves a row pending; no lock is held through a backoff wait. Right after claiming, the worker commits `RUNNING` on the scenario in a separate short statement, for display only (CP-26, CP-33); correctness rests on the outbox lock. A crash rolls the attempt back to pending; the scenario reads RUNNING until a worker reclaims the row. Capture or void that keeps failing becomes a dead-letter record on the outbox row. Only the outbox row is locked during provider calls. Correction recorded: holding the lock is not in real tension with ADR-0006, since the worker computes from inputs stored on the job and holds no portfolio snapshot. Rejected: B (lease, calls outside a transaction), C (scenario row as the queue). ADR to follow after Q2 crash recovery, Q4 and Q5.
+
 ## Open questions
 
 The review-workflow and provider questions are complete (R1 to R5a, Q1 to Q1c).
 
-- **Q2 (prep Q1), outbox and worker shape** (asked now).
+- **Q3 (prep Q2), crash recovery details** (asked now): bounding a hung worker, an expired hold on reclaim, a stopped worker.
 
 Baseline order (prep numbering): Q6 provider deployment and API, Q1 outbox and worker, Q2 crash recovery, Q4 transitions, Q11 feasibility placement, Q3 date alignment, Q5 retry bounds, Q9 stability measure, Q7 worker health, Q10 correlation id, Q8 contract change, Q12 other POST keys, Q13 worker-to-provider identity.

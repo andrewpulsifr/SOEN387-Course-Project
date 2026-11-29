@@ -1887,3 +1887,10 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Decision:** ADR-0008 records the provider design (D-0115 to D-0118).
 - **Reason:** Hard to reverse, surprising against the course's header-driven charge provider, and the result of a ranked trade-off.
 - **ADR:** 0008
+
+## D-0120 · decision · 2026-11-29 16:02
+
+- **Stage:** 2
+- **Title:** Final grill Q2: one outbox table, lock held for one attempt, display-only RUNNING
+- **Decision:** Owner's choice A (2026-11-29), the A3 outbox design (A3 ADR 0007, D-0013) adapted. One outbox table with a kind column (kind = analyze) and UNIQUE(kind, scenario_id). The worker claims a pending row with FOR UPDATE SKIP LOCKED and holds the lock for one attempt (snapshot, then capture or void), writing the outcome and committing in that transaction. On a temporary failure it records attempts and next_attempt_at, commits and releases, so no lock is held through a backoff wait. Right after claiming, the worker commits RUNNING on the scenario in a separate short statement, for display only; correctness rests on the outbox lock. A crash rolls the attempt back to pending; the scenario reads RUNNING until a worker reclaims it. Capture or void that keeps failing becomes a dead-letter record on the outbox row. Only the outbox row is locked, never the scenario, portfolio or proposal rows during the provider call. ADR to follow once crash recovery, transitions and retry bounds are settled.
+- **Reason:** Fixes the early-commit flaw in the course worker (CR-59, <Ref>/chapter9/worker.py L95-99) and keeps pending work durable across a crash (CR-50, Ch. 9 9.2 p4). RUNNING has no course analogue (CR-51, gap CR-72), so its display write is EXT; the one-attempt lock follows the course's entry_bump leaving a row pending. One design defended in both projects. CP-25, CP-26, CP-28. Rejected: lease with calls outside a transaction; scenario row as the queue (misses CP-25's job and outbox event).
