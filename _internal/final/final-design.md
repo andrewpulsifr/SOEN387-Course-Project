@@ -228,10 +228,14 @@ Owner's choice A: the Assignment 3 outbox design (A3 ADR 0007, D-0013) with two 
 
 Owner's choice A. The worker's session sets `idle_in_transaction_session_timeout` above the provider HTTP timeout times three calls (for example 2 s and 10 s), so a hung worker's session ends, its lock is released and the attempt rolls back. An expired usage hold found on reclaim is terminal: nothing to void, scenario FAILED with `HOLD_EXPIRED`, member requests a fresh scenario (one key per scenario stays intact for CP-07). On SIGTERM the worker abandons the attempt. The restart script shows a kill mid-attempt ending in READY. Labels: ENG (PostgreSQL docs) for the timeout; EXT on CR-50, CR-58 for the expiry rule. Rejected: re-hold under a fresh key; HTTP timeout only.
 
+### Q4 (prep Q4). Scenario transitions; RUNNING between retries (D-0122, 2026-11-29)
+
+Owner's choice A. QUEUED → RUNNING on claim; RUNNING → READY when the result commits and the hold is captured; RUNNING → FAILED on a terminal error (402 decline, misaligned dates, `HOLD_EXPIRED`, proposal committed meanwhile, retries exhausted), voiding any hold. READY and FAILED are final; a FAILED scenario is never retried in place. Between retries and after a crash the scenario stays RUNNING (only `attempts` and `next_attempt_at` change). The worker checks for a committed proposal before calling the provider, so that case takes no hold. `portfolioVersion` is the request-time version; ADR-0006's commit check is unchanged. Commit on QUEUED, RUNNING or FAILED returns the existing 409 `SCENARIO_NOT_READY`; the contract's "This version only produces READY" (L440) is rewritten. ENG (CR-51, gap CR-72).
+
 ## Open questions
 
 The review-workflow and provider questions are complete (R1 to R5a, Q1 to Q1c).
 
-- **Q4 (prep Q4), status between retries and transitions** (asked now).
+- **Q5 (prep Q11), feasibility placement and the API's fixture** (asked now).
 
 Baseline order (prep numbering): Q6 provider deployment and API, Q1 outbox and worker, Q2 crash recovery, Q4 transitions, Q11 feasibility placement, Q3 date alignment, Q5 retry bounds, Q9 stability measure, Q7 worker health, Q10 correlation id, Q8 contract change, Q12 other POST keys, Q13 worker-to-provider identity.
