@@ -258,10 +258,14 @@ Course fit: compensation as a forward action (CR-55), keyed replays (CR-52), dea
 
 Owner's choice A. CP-17 is met by the provider-call timeout with bounded, jittered exponential retry and backoff from D-0125; no extra mechanism. Defense framing: CP-17 is the mechanism; CP-28 is what the member sees when it is exhausted. A circuit breaker (CR-69) is named in the report as the next step. EXT on CR-70; REQ wording outline section 2. Rejected: breaker, per-member rate limit.
 
+### Q9 (prep Q7). Worker health by heartbeat file (D-0127, 2026-11-29)
+
+Owner's choice B: each loop iteration touches a heartbeat file; the Compose healthcheck fails when it is older than about 15 s. A database outage stops the loop and turns the worker unhealthy; a provider outage never does (CR-66, INTERP). No HTTP server in a worker that serves no requests; queue monitoring is a future addition for a different problem. Assumption checked: CP-15 says only "Liveness and readiness health checks" (outline sections 2, 4, 7), so separate worker endpoints are not required; the report states CP-15 is met by the API and extended to the worker. Gap CR-74; ENG. Carried to wrap-up: the CP-15 row also lists the provider as remaining; since it is already a Flask app, a one-route health check for its Compose healthcheck is the obvious minimal answer (to confirm).
+
 ## Open questions
 
 The review-workflow and provider questions are complete (R1 to R5a, Q1 to Q1c).
 
-- **Q9 (prep Q7), worker health** (asked now).
+- **Q10 (prep Q10), correlation id across the worker hop** (asked now).
 
 Baseline order (prep numbering): Q6 provider deployment and API, Q1 outbox and worker, Q2 crash recovery, Q4 transitions, Q11 feasibility placement, Q3 date alignment, Q5 retry bounds, Q9 stability measure, Q7 worker health, Q10 correlation id, Q8 contract change, Q12 other POST keys, Q13 worker-to-provider identity.

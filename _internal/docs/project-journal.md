@@ -1936,3 +1936,10 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Final grill Q8: CP-17 stability measure is the timeout with bounded retry and backoff
 - **Decision:** Owner's choice A (2026-11-29). CP-17 is met by the provider-call timeout with bounded, jittered exponential retry and backoff already defined in D-0125. Defense framing: CP-17 is the mechanism; CP-28 is what the member sees when it is exhausted. A circuit breaker is named in the report as the next step, not built.
 - **Reason:** CP-17 names 'a timeout with retry-and-backoff' word for word (outline section 2); no extra mechanism two days before the demo. EXT on CR-70 (<Ref>/chapter7/service.py L66-88). Rejected: circuit breaker (CR-69, per-process state, budget interplay); per-member rate limit (CR-68, guards our door, not the foreign call).
+
+## D-0127 · decision · 2026-11-29 17:06
+
+- **Stage:** 2
+- **Title:** Final grill Q9: worker health by heartbeat file and Compose healthcheck
+- **Decision:** Owner's choice B (2026-11-29). Each worker loop iteration touches a heartbeat file; the Compose healthcheck runs a one-line Python command that fails when the file is older than about 15 s. A database outage stops the loop and turns the worker unhealthy; a provider outage never does. No HTTP server in the worker. Queue monitoring is a possible future addition that solves a different problem. Assumption checked: CP-15 ('Liveness and readiness health checks', outline sections 2, 4, 7) does not require separate worker endpoints; the report says CP-15 is met by the API's /health/live and /health/ready and extended to the worker by the heartbeat.
+- **Reason:** A background worker serves no requests, so a dedicated HTTP server is unnecessary (owner). Gap CR-74; provider kept out of health per CR-66 (Ch. 11 p10, INTERP). CP-14, CP-15, CP-30. ENG. Rejected: worker HTTP health port; API queue-health endpoint.
