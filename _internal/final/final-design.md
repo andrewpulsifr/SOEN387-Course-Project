@@ -298,10 +298,14 @@ Why: outline section 2 (p1) "State-changing operations that a client may safely 
 
 Owner's choice A. The worker sends `X-Api-Key` (static account key from the Compose environment, never in code); the provider returns 401 without it; one key = one data plan. The control endpoint takes a separate optional token (D-0116). The job stores the requesting member's subject for audit; the provider never receives it; the worker never sees or logs the member's bearer token. Vendors identify the paying account by API key (Q1b pricing pages). TAUGHT CR-64; INTERP CR-31. Rejected: no credential; worker service token.
 
+### W1. Provider health by one `GET /health` route (D-0132, 2026-11-29)
+
+Owner's choice A: `GET /health`, 200, no auth; the Compose healthcheck curls it; the worker `depends_on: condition: service_healthy`; the provider stays out of the API's readiness (CR-66). Assumptions checked: CP-15 (outline section 2 p2, "liveness/readiness health checks") does not require separate endpoints per process; the provider has no external dependency today. Caveat for the spec: if the provider gets a durable hold store, `/health` checks it. ENG; INTERP CR-66.
+
 ## Open questions
 
 The review-workflow and provider questions are complete (R1 to R5a, Q1 to Q1c).
 
-All 13 baseline questions are decided. Wrap-up: W1 provider health check (asked now), W2 slides finding, W3 demo plan, then ADRs for the outbox/worker and for idempotency keys, and push confirmation.
+All 13 baseline questions are decided. Wrap-up: W2 slides (asked now), W3 demo plan, then ADRs for the outbox/worker and for idempotency keys, and push confirmation.
 
 Baseline order (prep numbering): Q6 provider deployment and API, Q1 outbox and worker, Q2 crash recovery, Q4 transitions, Q11 feasibility placement, Q3 date alignment, Q5 retry bounds, Q9 stability measure, Q7 worker health, Q10 correlation id, Q8 contract change, Q12 other POST keys, Q13 worker-to-provider identity.

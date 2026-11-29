@@ -1971,3 +1971,10 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Final grill Q13: worker authenticates to the provider with an account API key
 - **Decision:** Owner's choice A (2026-11-29). The worker sends X-Api-Key with a static account key from the Compose environment (never in code); the provider returns 401 without it; one key is one data plan. The control endpoint takes a separate optional token (D-0116). The job stores the requesting member's subject for audit; the provider never receives it, and the worker never sees or logs the member's bearer token.
 - **Reason:** Under D-0117 the provider meters ClearFolio's data plan; market-data vendors identify the paying account by API key (Marketstack, EODHD pricing pages cited for Q1b). Config from the environment (CR-64, TAUGHT); INTERP on CR-31 (Ch. 11 Ex. 11.1(c)); CP-04, CP-05, CP-31. ENG header name. Rejected: no credential; worker service token.
+
+## D-0132 · decision · 2026-11-29 17:30
+
+- **Stage:** 2
+- **Title:** Final grill W1: provider health by one GET /health route
+- **Decision:** Owner's choice A (2026-11-29). The mock provider exposes GET /health returning 200 without auth; the Compose healthcheck curls it and the worker uses depends_on condition service_healthy. The provider stays out of the API's readiness (CR-66). Assumptions checked: CP-15 ('liveness/readiness health checks', outline section 2 p2) does not require separate endpoints per process; the provider has no external dependency. If the spec gives the provider a durable hold store, /health also checks that store.
+- **Reason:** Closes the CP-15 row's remaining provider item with the smallest change and gives the worker a clean start order (CP-30). Separate live and ready routes would return the same thing for a dependency-free mock (owner). ENG; INTERP CR-66. Rejected: separate routes; no health check.
