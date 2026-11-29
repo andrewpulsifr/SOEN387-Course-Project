@@ -266,10 +266,32 @@ Owner's choice B: each loop iteration touches a heartbeat file; the Compose heal
 
 Owner's choice A. The API stores the request id on the outbox row; the worker restores it into its logging context per attempt and logs `requestId`, `scenarioId` and `attempt` on every line, and sends `X-Request-ID` to the provider, which logs it. Events: `job.claimed`, `provider.call` (operation, status, `durationMs`), `job.ready`, `job.failed` (reason), `job.dead_letter` (reason, ERROR). No subject, token or header values in any log, as in the milestone request log; a test checks worker and provider logs (CR-31). INTERP on CR-61; ENG on CR-60, CR-62. Rejected: per-attempt id; scenario id only.
 
+### Q11 (prep Q8). Consumer-driven contract extension (D-0129, 2026-11-29)
+
+Owner's choice D′ with the owner's refinements; the owner set the goal: additions with a real consumer rather than proposal-driven redundancy.
+
+- **Primary CP-11 change: optional `failure` on FAILED scenarios** `{code, message, recommendedAction}`, demonstrated in the CP-28 failure demo.
+
+| Consumer code | Internal causes | recommendedAction | Frontend |
+| --- | --- | --- | --- |
+| `PROVIDER_UNAVAILABLE` | retries exhausted, hold expired | `REQUEST_NEW_SCENARIO` | message + "Request new scenario" (normal feasibility and authorization checks) |
+| `PRICES_TEMPORARILY_UNAVAILABLE` | 402 plan exhausted | `REQUEST_LATER` | "try again later"; no waiting period promised (may need admin action) |
+| `PRICE_DATA_INVALID` | misaligned or malformed data | `NONE` | message, no retry action |
+| `PROPOSAL_ALREADY_COMMITTED` | proposal committed meanwhile | `NONE` | message |
+
+- Internal reasons (`HOLD_EXPIRED`, `MISALIGNED_DATES`, 402, dead letters) stay in logs and on the outbox row.
+- `code` and `recommendedAction` are **strings with documented known values**, not closed enums; unknown value → show `message`, no action.
+- **FAILED is terminal by status alone**: the frontend stops polling on `status`, and uses `failure` only for what to show (fixes `frontend/workspace.js` L722-724, which treats any non-READY result as pending).
+- **CP-32: optional structured `metricUnits`** on `PortfolioView` (`{unit, period}` per metric). It describes what a value represents; the frontend derives labels (today hardcoded, L997) and selects its existing formatters (L732-733), falling back to today's strings. No formatting engine.
+- **Order:** terminal FAILED and polling → failure codes and actions → metricUnits and fallback → derived labels → derived formatting. **Fallback if time is short: E′** (derived formatting deferred).
+- **Compatibility evidence, corrected:** the assistant earlier said the milestone conformance suite would run unchanged; it cannot, since `tests/conformance.py` L120-122 asserts "First scenario poll must be READY". The suite is relaxed to poll until terminal. The contract always listed all four statuses and a `statusUrl`, so a contract-following client is unaffected, but the async lifecycle is a behavioural change and is documented separately (CR-32). Likewise `Error.code` is a closed enum (contract L733-735): ADR-0007's new codes and the non-author 403 are qualified the same way in the compatibility notes.
+
+TAUGHT additive change (CR-06); REQ CP-11, CP-32; ENG shapes.
+
 ## Open questions
 
 The review-workflow and provider questions are complete (R1 to R5a, Q1 to Q1c).
 
-- **Q11 (prep Q8), backward-compatible contract change** (asked now).
+- **Q12 (prep Q12), idempotency keys on the other POSTs** (asked now).
 
 Baseline order (prep numbering): Q6 provider deployment and API, Q1 outbox and worker, Q2 crash recovery, Q4 transitions, Q11 feasibility placement, Q3 date alignment, Q5 retry bounds, Q9 stability measure, Q7 worker health, Q10 correlation id, Q8 contract change, Q12 other POST keys, Q13 worker-to-provider identity.
