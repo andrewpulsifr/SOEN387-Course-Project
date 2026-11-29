@@ -294,10 +294,14 @@ Owner's choice C′. Optional `Idempotency-Key` on `POST …/scenarios`, `POST �
 
 Why: outline section 2 (p1) "State-changing operations that a client may safely retry (idempotency keys)" has no cost exception. Scenario requests now bill the data plan; duplicate drafts load review queues; a delayed review retry can overturn a later change request (owner's point; the assistant's "reviews are naturally idempotent" is withdrawn). TAUGHT CR-04, CR-10 (Ch. 3 3.3 p3); EXT subject binding. ADR to write at wrap-up with the outbox ADR.
 
+### Q13 (prep Q13). Worker authenticates with an account API key (D-0131, 2026-11-29)
+
+Owner's choice A. The worker sends `X-Api-Key` (static account key from the Compose environment, never in code); the provider returns 401 without it; one key = one data plan. The control endpoint takes a separate optional token (D-0116). The job stores the requesting member's subject for audit; the provider never receives it; the worker never sees or logs the member's bearer token. Vendors identify the paying account by API key (Q1b pricing pages). TAUGHT CR-64; INTERP CR-31. Rejected: no credential; worker service token.
+
 ## Open questions
 
 The review-workflow and provider questions are complete (R1 to R5a, Q1 to Q1c).
 
-- **Q13 (prep Q13), worker-to-provider identity** (asked now).
+All 13 baseline questions are decided. Wrap-up: W1 provider health check (asked now), W2 slides finding, W3 demo plan, then ADRs for the outbox/worker and for idempotency keys, and push confirmation.
 
 Baseline order (prep numbering): Q6 provider deployment and API, Q1 outbox and worker, Q2 crash recovery, Q4 transitions, Q11 feasibility placement, Q3 date alignment, Q5 retry bounds, Q9 stability measure, Q7 worker health, Q10 correlation id, Q8 contract change, Q12 other POST keys, Q13 worker-to-provider identity.
