@@ -336,6 +336,15 @@ Amends D-0125 and D-0134. `scenarios.capture_intent` (JSONB: stored result and t
 
 **Crash demo:** the provider's `delay` applies after it commits its effect and before it responds. `demo_crash.py` uses the after-capture point with longer call and session timeouts from the environment, and asserts: before the kill, the provider shows the capture and the scenario is not READY; after restart, READY with the stored result, exactly one charge, outbox entry completed. Limitation: with in-memory provider state this proves worker crash recovery, not a simultaneous provider crash.
 
+### B2. Proposal-row lock for proposal state, portfolio lock for cash (D-0137)
+
+Owner's choice B (the assistant suggested reusing the portfolio lock; the owner weighed ClearFolio's multi-user evolution higher: lock the smallest resource that protects each invariant).
+
+- **Apply:** portfolio row `FOR UPDATE` → proposal row `FOR UPDATE` (fixed order) → recheck. **Review:** proposal row `FOR UPDATE` only → recheck. Change request first → apply 409; apply first → review 409 `PROPOSAL_ALREADY_COMMITTED`.
+- **In-flight analysis:** the intent transaction takes the proposal row `FOR SHARE` (waits for a commit in progress), then reads state. COMMITTED → no intent, void, FAILED `PROPOSAL_ALREADY_COMMITTED`, zero charges. DRAFT → intent committed; from then on capture wins and READY is published with one charge even if a commit lands later. The pre-fetch check is only a saving.
+- No path takes the proposal lock before the portfolio lock, so no deadlock. D-0109 unchanged. Reviews of different proposals run in parallel.
+- TAUGHT row locks (CR-17, Ch. 7 7.1.3-7.1.4 pp6-11); ENG/EXT ordering and share-lock check; extends ADR-0003.
+
 ## Open questions
 
-Owner's pre-spec review (2026-11-29), blocking amendments: B1 decided; **B2 concurrent orderings (asked now)**; B3 legacy ownership policy. Non-blocking and deferred findings are recorded after B3.
+Owner's pre-spec review (2026-11-29), blocking amendments: B1 and B2 decided; **B3 legacy ownership policy (asked now)**. Non-blocking and deferred findings are recorded after B3.
