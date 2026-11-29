@@ -254,10 +254,14 @@ Owner's choice: revised A, refined twice by the owner (five concerns, then three
 
 Course fit: compensation as a forward action (CR-55), keyed replays (CR-52), dead letter (CR-56), expiry by rule (CR-58), hold lifecycle (Ch. 9 9.1 pp1-2). EXT on CR-70, CR-54; ENG numbers. No new endpoint or table.
 
+### Q8 (prep Q9). CP-17 is the timeout with bounded retry and backoff (D-0126, 2026-11-29)
+
+Owner's choice A. CP-17 is met by the provider-call timeout with bounded, jittered exponential retry and backoff from D-0125; no extra mechanism. Defense framing: CP-17 is the mechanism; CP-28 is what the member sees when it is exhausted. A circuit breaker (CR-69) is named in the report as the next step. EXT on CR-70; REQ wording outline section 2. Rejected: breaker, per-member rate limit.
+
 ## Open questions
 
 The review-workflow and provider questions are complete (R1 to R5a, Q1 to Q1c).
 
-- **Q8 (prep Q9), stability measure** (asked now).
+- **Q9 (prep Q7), worker health** (asked now).
 
 Baseline order (prep numbering): Q6 provider deployment and API, Q1 outbox and worker, Q2 crash recovery, Q4 transitions, Q11 feasibility placement, Q3 date alignment, Q5 retry bounds, Q9 stability measure, Q7 worker health, Q10 correlation id, Q8 contract change, Q12 other POST keys, Q13 worker-to-provider identity.
