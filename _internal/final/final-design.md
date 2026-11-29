@@ -302,10 +302,14 @@ Owner's choice A. The worker sends `X-Api-Key` (static account key from the Comp
 
 Owner's choice A: `GET /health`, 200, no auth; the Compose healthcheck curls it; the worker `depends_on: condition: service_healthy`; the provider stays out of the API's readiness (CR-66). Assumptions checked: CP-15 (outline section 2 p2, "liveness/readiness health checks") does not require separate endpoints per process; the provider has no external dependency today. Caveat for the spec: if the provider gets a durable hold store, `/health` checks it. ENG; INTERP CR-66.
 
+### W2. Three slides; hardest problem = paying only for usable data across crashes (D-0133, 2026-11-29)
+
+Owner's choice A, refined. Product (users and review roles); architecture (layers, job + outbox in one transaction, worker → adapter → mock provider, usage-hold lifecycle, request-id path); hardest problem (one-attempt lock, capture intent before capture, reconciling void, two dead-letter cases). **The hardest-problem slide claims only what is implemented and verified**, each claim tied to the demo step or test that shows it; accepted but unverified parts are labelled design or limitations. The shared-cash concurrency guarantee stays as the live race-script step. Supersedes the milestone "No slides" line (`_internal/docs/stage-plan.md` L71) for the final demo. Outline section 6.3 p5; CP-23, CR-47.
+
 ## Open questions
 
 The review-workflow and provider questions are complete (R1 to R5a, Q1 to Q1c).
 
-All 13 baseline questions are decided. Wrap-up: W2 slides (asked now), W3 demo plan, then ADRs for the outbox/worker and for idempotency keys, and push confirmation.
+All 13 baseline questions are decided. Wrap-up: W3 demo plan (asked now), then ADRs for the outbox/worker and for idempotency keys, and push confirmation.
 
 Baseline order (prep numbering): Q6 provider deployment and API, Q1 outbox and worker, Q2 crash recovery, Q4 transitions, Q11 feasibility placement, Q3 date alignment, Q5 retry bounds, Q9 stability measure, Q7 worker health, Q10 correlation id, Q8 contract change, Q12 other POST keys, Q13 worker-to-provider identity.
