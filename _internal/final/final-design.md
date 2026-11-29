@@ -236,10 +236,14 @@ Owner's choice A. QUEUED → RUNNING on claim; RUNNING → READY when the result
 
 Owner's choice A. The scenario request still checks feasibility at the API's local fixture valuation price and returns 409 before 202 (code today: `clearfolio/services/proposals.py` L55-66); it stores cash, holdings, portfolio version and the expected valuation date on the job. The worker computes only from those inputs plus the provider's prices; any disagreement fails the scenario and voids the hold. Commit is unchanged (L176-183: re-check and record at the local fixture price). The API never calls the provider in a request path (CP-29). Defense line: the API decides feasibility and applies the trade from its own data; the provider supplies history for analysis. Rejected: commit at the scenario's saved price; feasibility in the worker (breaks published 409s, CR-06).
 
+### Q6 (prep Q3). Strict date alignment against the job's stored window (D-0124, 2026-11-29)
+
+Owner's choice A. The request stores `dateRange`, `fixtureVersion` and `observationCount` on the job beside the valuation date; QUEUED and FAILED scenarios report these request-time values, so the Scenario schema's required fields (contract L553-566) stay required: the prep finding is solved without a breaking change (CR-06). Aligned = every security in both holdings has exactly the stored 61 dates, strictly increasing, no duplicates, last date = valuation date. The provider adapter checks shape; a pure domain function `validate_aligned` checks alignment before `risk.calculate_risk` (INTERP CR-09, CR-63). Misalignment is terminal: FAILED `MISALIGNED_DATES`, hold voided, no retry (CP-27; INTERP CR-54). Gap CR-73; authority proposal p3 section 6 and `docs/risk-fixture-oracle.md`. Rejected: intersection with a floor; retry once; loosen the schema.
+
 ## Open questions
 
 The review-workflow and provider questions are complete (R1 to R5a, Q1 to Q1c).
 
-- **Q6 (prep Q3), price-date alignment, with the Scenario required-fields finding** (asked now).
+- **Q7 (prep Q5), retry bounds, classification and capture/void exhaustion** (asked now).
 
 Baseline order (prep numbering): Q6 provider deployment and API, Q1 outbox and worker, Q2 crash recovery, Q4 transitions, Q11 feasibility placement, Q3 date alignment, Q5 retry bounds, Q9 stability measure, Q7 worker health, Q10 correlation id, Q8 contract change, Q12 other POST keys, Q13 worker-to-provider identity.
