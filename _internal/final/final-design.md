@@ -288,10 +288,16 @@ Owner's choice D′ with the owner's refinements; the owner set the goal: additi
 
 TAUGHT additive change (CR-06); REQ CP-11, CP-32; ENG shapes.
 
+### Q12 (prep Q12). Idempotency keys on scenarios, drafts and reviews (D-0130, 2026-11-29)
+
+Owner's choice C′. Optional `Idempotency-Key` on `POST …/scenarios`, `POST …/proposals` and the review POST, beside commit's required key, all through one shared keyed-command helper extracted from `_commit_once` (`clearfolio/services/proposals.py` L120-150). `idempotency_outcomes` (already generic, migration 002 L27-39) gains `subject` in the final-phase migration: a key replays only for the member who bound it (same rule as ADR-0007's commit replay). `save_outcome` takes the status (202 for scenarios; today hard-coded 201/409, `clearfolio/db/proposals.py` L87-91). Headers optional so milestone clients keep working; the workspace sends keys. **No planned fallback**: if time runs short, missing coverage is an implementation gap, not a weaker design (owner).
+
+Why: outline section 2 (p1) "State-changing operations that a client may safely retry (idempotency keys)" has no cost exception. Scenario requests now bill the data plan; duplicate drafts load review queues; a delayed review retry can overturn a later change request (owner's point; the assistant's "reviews are naturally idempotent" is withdrawn). TAUGHT CR-04, CR-10 (Ch. 3 3.3 p3); EXT subject binding. ADR to write at wrap-up with the outbox ADR.
+
 ## Open questions
 
 The review-workflow and provider questions are complete (R1 to R5a, Q1 to Q1c).
 
-- **Q12 (prep Q12), idempotency keys on the other POSTs** (asked now).
+- **Q13 (prep Q13), worker-to-provider identity** (asked now).
 
 Baseline order (prep numbering): Q6 provider deployment and API, Q1 outbox and worker, Q2 crash recovery, Q4 transitions, Q11 feasibility placement, Q3 date alignment, Q5 retry bounds, Q9 stability measure, Q7 worker health, Q10 correlation id, Q8 contract change, Q12 other POST keys, Q13 worker-to-provider identity.
