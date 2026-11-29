@@ -232,10 +232,14 @@ Owner's choice A. The worker's session sets `idle_in_transaction_session_timeout
 
 Owner's choice A. QUEUED → RUNNING on claim; RUNNING → READY when the result commits and the hold is captured; RUNNING → FAILED on a terminal error (402 decline, misaligned dates, `HOLD_EXPIRED`, proposal committed meanwhile, retries exhausted), voiding any hold. READY and FAILED are final; a FAILED scenario is never retried in place. Between retries and after a crash the scenario stays RUNNING (only `attempts` and `next_attempt_at` change). The worker checks for a committed proposal before calling the provider, so that case takes no hold. `portfolioVersion` is the request-time version; ADR-0006's commit check is unchanged. Commit on QUEUED, RUNNING or FAILED returns the existing 409 `SCENARIO_NOT_READY`; the contract's "This version only produces READY" (L440) is rewritten. ENG (CR-51, gap CR-72).
 
+### Q5 (prep Q11). Feasibility stays synchronous on the API's fixture (D-0123, 2026-11-29)
+
+Owner's choice A. The scenario request still checks feasibility at the API's local fixture valuation price and returns 409 before 202 (code today: `clearfolio/services/proposals.py` L55-66); it stores cash, holdings, portfolio version and the expected valuation date on the job. The worker computes only from those inputs plus the provider's prices; any disagreement fails the scenario and voids the hold. Commit is unchanged (L176-183: re-check and record at the local fixture price). The API never calls the provider in a request path (CP-29). Defense line: the API decides feasibility and applies the trade from its own data; the provider supplies history for analysis. Rejected: commit at the scenario's saved price; feasibility in the worker (breaks published 409s, CR-06).
+
 ## Open questions
 
 The review-workflow and provider questions are complete (R1 to R5a, Q1 to Q1c).
 
-- **Q5 (prep Q11), feasibility placement and the API's fixture** (asked now).
+- **Q6 (prep Q3), price-date alignment, with the Scenario required-fields finding** (asked now).
 
 Baseline order (prep numbering): Q6 provider deployment and API, Q1 outbox and worker, Q2 crash recovery, Q4 transitions, Q11 feasibility placement, Q3 date alignment, Q5 retry bounds, Q9 stability measure, Q7 worker health, Q10 correlation id, Q8 contract change, Q12 other POST keys, Q13 worker-to-provider identity.
