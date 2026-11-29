@@ -224,10 +224,14 @@ Provider items carried to later questions: whether the API keeps its local fixtu
 
 Owner's choice A: the Assignment 3 outbox design (A3 ADR 0007, D-0013) with two adaptations. One `outbox` table with `kind` (`analyze`) and `UNIQUE(kind, scenario_id)`. The worker claims a pending row with `FOR UPDATE SKIP LOCKED` and holds that lock for **one attempt** (snapshot, then capture or void), writing the outcome and committing in the same transaction. On a temporary failure it records `attempts` and `next_attempt_at`, commits and releases the lock, as the course's `entry_bump` leaves a row pending; no lock is held through a backoff wait. Right after claiming, the worker commits `RUNNING` on the scenario in a separate short statement, for display only (CP-26, CP-33); correctness rests on the outbox lock. A crash rolls the attempt back to pending; the scenario reads RUNNING until a worker reclaims the row. Capture or void that keeps failing becomes a dead-letter record on the outbox row. Only the outbox row is locked during provider calls. Correction recorded: holding the lock is not in real tension with ADR-0006, since the worker computes from inputs stored on the job and holds no portfolio snapshot. Rejected: B (lease, calls outside a transaction), C (scenario row as the queue). ADR to follow after Q2 crash recovery, Q4 and Q5.
 
+### Q3 (prep Q2). Recovering a stuck or reclaimed job (D-0121, 2026-11-29)
+
+Owner's choice A. The worker's session sets `idle_in_transaction_session_timeout` above the provider HTTP timeout times three calls (for example 2 s and 10 s), so a hung worker's session ends, its lock is released and the attempt rolls back. An expired usage hold found on reclaim is terminal: nothing to void, scenario FAILED with `HOLD_EXPIRED`, member requests a fresh scenario (one key per scenario stays intact for CP-07). On SIGTERM the worker abandons the attempt. The restart script shows a kill mid-attempt ending in READY. Labels: ENG (PostgreSQL docs) for the timeout; EXT on CR-50, CR-58 for the expiry rule. Rejected: re-hold under a fresh key; HTTP timeout only.
+
 ## Open questions
 
 The review-workflow and provider questions are complete (R1 to R5a, Q1 to Q1c).
 
-- **Q3 (prep Q2), crash recovery details** (asked now): bounding a hung worker, an expired hold on reclaim, a stopped worker.
+- **Q4 (prep Q4), status between retries and transitions** (asked now).
 
 Baseline order (prep numbering): Q6 provider deployment and API, Q1 outbox and worker, Q2 crash recovery, Q4 transitions, Q11 feasibility placement, Q3 date alignment, Q5 retry bounds, Q9 stability measure, Q7 worker health, Q10 correlation id, Q8 contract change, Q12 other POST keys, Q13 worker-to-provider identity.
