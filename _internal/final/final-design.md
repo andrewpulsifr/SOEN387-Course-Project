@@ -317,6 +317,25 @@ Owner's choice D′, refined from the owner's option D (see the run sheet above)
 
 ADR-0009 (outbox, worker, retries, capture reconciliation) and ADR-0010 (keys on every POST) written; ADR-0008 updated for `operation` and `delay`. GLOSSARY: Idempotency key widened; Outbox, Dead letter, Scenario failure added.
 
+## Review amendments (owner's pre-spec review, 2026-11-29)
+
+### B1. Capture intent on the scenario row; reclaim resumes capture (D-0136)
+
+Amends D-0125 and D-0134. `scenarios.capture_intent` (JSONB: stored result and timestamp; the API never reads it) is written by the worker's second connection in a short transaction that commits before capture is sent. The attempt transaction never writes the scenario row before its final write, so nothing blocks behind the outbox lock; `results` cannot hold the result early (`CHECK ((status = 'READY') = (results IS NOT NULL))`, migration 002).
+
+- **Immutable intent:** written only `WHERE capture_intent IS NULL AND status = 'RUNNING'`; recovery reuses it, never overwrites it.
+- **Reclaim routing by committed state:** terminal scenario → close the outbox row, no normal processing; intent with processing attempts left → resume capture under `capture-{id}`; processing budget exhausted → resume compensation. Restarts never reset a budget.
+- **Stale workers:** every scenario write is conditional (`status = 'RUNNING'`; `capture_intent IS NULL` for the intent); a worker whose attempt transaction was terminated abandons processing when it detects the dead connection; provider atomicity and keys cover requests already in flight. The stored result is deterministic from stored inputs and the keyed snapshot, so no claim token is needed.
+- **Visibility:** worker connections stay at READ COMMITTED.
+
+| Crash point | On reclaim | Result |
+| --- | --- | --- |
+| Intent committed, capture never reached the provider | capture sent for the first time | READY, one charge (FAILED, zero, if the hold expired) |
+| Provider captured, local READY lost | capture replays `captured` | READY from the stored result, one charge |
+| Provider unreachable through both budgets | void unconfirmed | FAILED, `CAPTURE_UNRESOLVED` |
+
+**Crash demo:** the provider's `delay` applies after it commits its effect and before it responds. `demo_crash.py` uses the after-capture point with longer call and session timeouts from the environment, and asserts: before the kill, the provider shows the capture and the scenario is not READY; after restart, READY with the stored result, exactly one charge, outbox entry completed. Limitation: with in-memory provider state this proves worker crash recovery, not a simultaneous provider crash.
+
 ## Open questions
 
-None. All 13 baseline questions, the review-workflow questions (R1 to R5a), the provider questions (Q1 to Q1c) and the wrap-up (W1 to W3) are decided. Next stage: `/to-spec`, started only when the owner asks. Pushing `grill/final` waits for the owner's go-ahead.
+Owner's pre-spec review (2026-11-29), blocking amendments: B1 decided; **B2 concurrent orderings (asked now)**; B3 legacy ownership policy. Non-blocking and deferred findings are recorded after B3.
