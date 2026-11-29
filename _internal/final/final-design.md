@@ -240,10 +240,24 @@ Owner's choice A. The scenario request still checks feasibility at the API's loc
 
 Owner's choice A. The request stores `dateRange`, `fixtureVersion` and `observationCount` on the job beside the valuation date; QUEUED and FAILED scenarios report these request-time values, so the Scenario schema's required fields (contract L553-566) stay required: the prep finding is solved without a breaking change (CR-06). Aligned = every security in both holdings has exactly the stored 61 dates, strictly increasing, no duplicates, last date = valuation date. The provider adapter checks shape; a pure domain function `validate_aligned` checks alignment before `risk.calculate_risk` (INTERP CR-09, CR-63). Misalignment is terminal: FAILED `MISALIGNED_DATES`, hold voided, no retry (CP-27; INTERP CR-54). Gap CR-73; authority proposal p3 section 6 and `docs/risk-fixture-oracle.md`. Rejected: intersection with a floor; retry once; loosen the schema.
 
+### Q7 (prep Q5). Retry and compensation budgets with capture reconciliation (D-0125, 2026-11-29)
+
+Owner's choice: revised A, refined twice by the owner (five concerns, then three clarifications), all accepted.
+
+- **Processing budget:** 3 *committed* attempts per job, shared by snapshot and capture. Base 0.5 s, factor 2, full jitter, cap 4 s, 2 s per-call timeout; all from the environment (CR-64).
+- **Classification:** retried = timeout, refused connection, 500/502/503/504. Terminal at once = 402, other 4xx, malformed body, misaligned dates.
+- **Capture intent:** before sending capture, the worker commits `capture_requested_at` and the computed result on the scenario's job record in a separate short statement (same mechanism as the D-0120 RUNNING commit; the outbox row stays locked). If that write fails, capture is not sent. A reclaimed job that has an intent skips straight to reconciliation and only ever publishes the stored result, so READY is never built from a rolled-back calculation. (Recomputing from stored inputs plus the replayed snapshot is deterministic, but storing the result removes the dependence on the provider.)
+- **Compensation budget:** 3 further committed attempts, only for the reconciling void. Void names the hold by the snapshot key (`scenario-{id}`) and returns its final state: `captured` → READY from the stored result; `voided`, `expired` or `none` → FAILED (`PROVIDER_UNAVAILABLE` or the terminal reason).
+- **Dead letters:** void budget exhausted → scenario FAILED (member never waits on cleanup) and the outbox row dead-lettered as `CAPTURE_UNRESOLVED` (intent committed; ClearFolio may have been charged; ERROR; a person reconciles with the provider's record) or `VOID_UNRESOLVED` (no intent; cannot have been charged; plan quota reserved until expiry).
+- **Provider atomicity:** capture, void and expiry are mutually exclusive transitions of one hold, serialized in the provider's store. Capture first → void returns `captured`. Void first or expired → capture rejected. A timed-out capture still in flight and a concurrent void cannot both win.
+- **Documented limits:** crashed or timed-out-session attempts roll back their increment and do not count; hold expiry ends crash loops only for uncaptured holds (after capture, a crash loop at the READY commit is our own bug); 30 s is an expected demo time, not a deadline.
+
+Course fit: compensation as a forward action (CR-55), keyed replays (CR-52), dead letter (CR-56), expiry by rule (CR-58), hold lifecycle (Ch. 9 9.1 pp1-2). EXT on CR-70, CR-54; ENG numbers. No new endpoint or table.
+
 ## Open questions
 
 The review-workflow and provider questions are complete (R1 to R5a, Q1 to Q1c).
 
-- **Q7 (prep Q5), retry bounds, classification and capture/void exhaustion** (asked now).
+- **Q8 (prep Q9), stability measure** (asked now).
 
 Baseline order (prep numbering): Q6 provider deployment and API, Q1 outbox and worker, Q2 crash recovery, Q4 transitions, Q11 feasibility placement, Q3 date alignment, Q5 retry bounds, Q9 stability measure, Q7 worker health, Q10 correlation id, Q8 contract change, Q12 other POST keys, Q13 worker-to-provider identity.
