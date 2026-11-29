@@ -156,13 +156,16 @@ Error codes and the review operation's path and body are spec-stage details (pre
 
 All buttons stay clickable for every identity so the backend's real 403/409 shows (spec #21 F14 kept). Two tabs with different identities stand in for two people.
 
-### Draft demo flow (confirm at the demo-plan stage)
+### Demo run sheet (decided at W3, D-0134; targets until rehearsal)
 
-1. Member tab: draft BUY 1 B; the analysis goes QUEUED to READY through the worker.
-2. Approver 1 tab: the proposal appears under "Awaiting my review"; request changes with a reason.
-3. Member tab: Apply returns 409 (change requested).
-4. Approver 1: approve. Approver 2 tab: Apply returns 403 (not the author).
-5. Member tab: Apply succeeds; the receipt shows.
+1. Slides (2 min): product and roles, architecture, hardest problem (verified claims only, D-0133).
+2. Startup (30 s): prebuilt images, `docker compose up -d --wait`, `docker compose ps` all healthy.
+3. Happy path (2 min): member drafts BUY; scenario request with provider `delay` so QUEUED → RUNNING → READY is visible; compare with `metricUnits` labels; one log grep across API, worker, provider by request id; replay the scenario request with the same key → same `scenarioId`, one `job.claimed`, one snapshot.
+4. Review and apply (2 min): approver 1 under "Awaiting my review" requests changes; member Apply → 409; approver 1 approves; approver 2 Apply → 403 (named attack: broken object-level authorization); member applies; receipt.
+5. Failure and compensation (2 min): `/_control` 503 ×2 → backoff retries → READY; then capture failing persistently (`operation: capture`) while the snapshot succeeds → capture intent, reconciling void `voided`, FAILED with the "Request new scenario" panel; portfolio read still works.
+6. Race script (1 min).
+7. `scripts/demo_crash.py` (1 min): kill the worker after the capture intent commits, restart, capture replays `captured`, READY with one usage charge. If unreliable in rehearsal: forged-token 401, with the crash script's recorded output kept.
+8. Buffer (30 s). Fallback: a running environment and recordings.
 
 ### Effects on the baseline questions
 
@@ -306,10 +309,14 @@ Owner's choice A: `GET /health`, 200, no auth; the Compose healthcheck curls it;
 
 Owner's choice A, refined. Product (users and review roles); architecture (layers, job + outbox in one transaction, worker → adapter → mock provider, usage-hold lifecycle, request-id path); hardest problem (one-attempt lock, capture intent before capture, reconciling void, two dead-letter cases). **The hardest-problem slide claims only what is implemented and verified**, each claim tied to the demo step or test that shows it; accepted but unverified parts are labelled design or limitations. The shared-cash concurrency guarantee stays as the live race-script step. Supersedes the milestone "No slides" line (`_internal/docs/stage-plan.md` L71) for the final demo. Outline section 6.3 p5; CP-23, CR-47.
 
+### W3. Evidence-driven demo run sheet (D-0134, 2026-11-29)
+
+Owner's choice D′, refined from the owner's option D (see the run sheet above). The owner's corrections: always-503 on the snapshot places no hold, so compensation is shown by a persistent capture failure; scenario replay (Q12) is shown, not only commit replay; RUNNING needs a controlled delay; startup uses prebuilt images. `/_control` gains `delay` and `operation` (extends D-0116, no new endpoint). Named attack for CP-04 and CP-22f: broken object-level authorization. Outline section 6.3 p5 needs one security measure, so the 403 suffices and the time goes to live evidence for the hardest-problem slide.
+
+### ADRs and glossary (D-0135, 2026-11-29)
+
+ADR-0009 (outbox, worker, retries, capture reconciliation) and ADR-0010 (keys on every POST) written; ADR-0008 updated for `operation` and `delay`. GLOSSARY: Idempotency key widened; Outbox, Dead letter, Scenario failure added.
+
 ## Open questions
 
-The review-workflow and provider questions are complete (R1 to R5a, Q1 to Q1c).
-
-All 13 baseline questions are decided. Wrap-up: W3 demo plan (asked now), then ADRs for the outbox/worker and for idempotency keys, and push confirmation.
-
-Baseline order (prep numbering): Q6 provider deployment and API, Q1 outbox and worker, Q2 crash recovery, Q4 transitions, Q11 feasibility placement, Q3 date alignment, Q5 retry bounds, Q9 stability measure, Q7 worker health, Q10 correlation id, Q8 contract change, Q12 other POST keys, Q13 worker-to-provider identity.
+None. All 13 baseline questions, the review-workflow questions (R1 to R5a), the provider questions (Q1 to Q1c) and the wrap-up (W1 to W3) are decided. Next stage: `/to-spec`, started only when the owner asks. Pushing `grill/final` waits for the owner's go-ahead.

@@ -53,7 +53,17 @@ A simulated BUY or SELL of a positive whole number of shares at a synthetic CAD 
 A person with a membership in a group. A member may draft proposals, request scenarios and commit their own approved proposals; an approver is a member who may also review.
 
 **Idempotency key**:
-A client-chosen token, unique within a group, that identifies one commit request by method, proposal path and exact body bytes. Replaying it returns the stored outcome; reusing it for a different request returns 409.
+A client-chosen token, unique within a group, that identifies one state-changing request (a draft, a scenario request, a review or a commit) by method, path and exact body bytes, and is bound to the member who sent it. Replaying it returns the stored outcome; reusing it for a different request returns 409.
+
+**Outbox**:
+The table in which a scenario request records the work the worker must do, in the same database transaction that creates the scenario. The worker claims one pending entry at a time and records each attempt's outcome on it.
+_Avoid_: Queue (when meaning this table)
+
+**Dead letter**:
+An outbox entry whose compensation could not be confirmed within its allowance, kept for a person to reconcile with the price provider. The scenario itself is already FAILED.
+
+**Scenario failure**:
+The consumer-facing reason a scenario is FAILED, with a recommended action for the member. It never exposes holds, plans or dead letters.
 
 **Price provider**:
 The separately run service, not owned by ClearFolio, that supplies dated end-of-day prices for fictional securities under ClearFolio's data plan.
