@@ -345,6 +345,33 @@ Owner's choice B (the assistant suggested reusing the portfolio lock; the owner 
 - No path takes the proposal lock before the portfolio lock, so no deadlock. D-0109 unchanged. Reviews of different proposals run in parallel.
 - TAUGHT row locks (CR-17, Ch. 7 7.1.3-7.1.4 pp6-11); ENG/EXT ordering and share-lock check; extends ADR-0003.
 
+### B3. Data-preserving migration with ownership restrictions (D-0138)
+
+Owner's choice A with four refinements. Nullable `proposals.author_subject` and `idempotency_outcomes.subject`; milestone rows stay NULL.
+
+- Committed proposals and ledger rows unchanged and readable; `author: null` documented as unknown (created before reviews).
+- Legacy drafts readable; scenario request, review or apply → 409 `PROPOSAL_AUTHOR_UNKNOWN` ("draft a new proposal"); never in `awaiting=me`.
+- Legacy stored outcome replay → 409 `IDEMPOTENCY_KEY_REUSED` (same as another member's key); the refusal neither overwrites the outcome nor re-executes. Documented compatibility limitation.
+- **New records always carry a subject:** application and acceptance tests, plus a migration-set `legacy` flag with `CHECK (legacy OR subject IS NOT NULL)` (assistant's enforcement suggestion).
+- **Frontend:** legacy drafts marked ("Legacy draft · Author: Unknown · created before ownership tracking; cannot be analysed, reviewed or applied") with "Create new draft from this proposal" reusing the draft endpoint (caller becomes author). No ownership claiming.
+- **Acceptance case:** a populated milestone database migrated to the new schema.
+- Described as a data-preserving migration with intentional behavioural restrictions. TAUGHT expand-phase nullable column (CR-29).
+
+### Non-blocking and deferred findings (D-0139)
+
+Recorded as the owner wrote them, for the spec, tickets, rehearsal and report:
+
+- **Compatibility, qualified:** document the change from approver-only commit and replay and the new codes in closed enums; demonstrate narrowly with an old consumer reading optional `failure`/`metricUnits` and a new consumer handling their absence (the polling test alone does not demonstrate it).
+- **Provider restart and human recovery:** the spec states which provider records survive restart and what the worker-only crash demo proves; for `CAPTURE_UNRESOLVED`, who checks the provider record, by which key (`scenario-{id}`), and how the resolution is recorded; a fresh scenario can incur a second charge meanwhile.
+- **Reproducible validation inputs:** store the immutable fixture version or the exact expected dates and the API's valuation price; tests for a wrong interior date (right count and end date) and a different valuation price on matching dates.
+- **Provider controls protected:** `/_control` enabled only by an environment flag, then requires its own credential; the data-plan key confers no control permission.
+- **Spec and tickets:** contract before handlers; per keyed POST pin key scope, changed-body reuse, simultaneous duplicates, authorization before a stored response, and a delayed replay of an earlier approval after a change request (original outcome, approval not reinstated).
+- **Implementation evidence:** carry forward milestone evidence; for concurrency show distinct valid commands with distinct keys competing for the same cash, the final balance and ledger, the reproduced race and why the lock prevents it.
+- **Rehearsal and defense:** fresh drafts for failure and crash steps; rehearse the corrected crash point and one small live change with a focused verification command; protect defense time (crash recording fallback).
+- **Report and freeze:** space for three to five real AI examples (candidates: the D-0129 conformance claim, the D-0130 review replay); verify report sections, README, OpenAPI, `.gitignore`, incremental history, grader access, Moodle URL and the exact `final` tag.
+
+ADR-0009 and ADR-0007 updated for B1 to B3.
+
 ## Open questions
 
-Owner's pre-spec review (2026-11-29), blocking amendments: B1 and B2 decided; **B3 legacy ownership policy (asked now)**. Non-blocking and deferred findings are recorded after B3.
+None. The owner's pre-spec review amendments (B1 to B3) are decided and its other findings recorded. Next stage: `/to-spec`, started only when the owner asks. Pushing `grill/final` waits for the owner's go-ahead.
