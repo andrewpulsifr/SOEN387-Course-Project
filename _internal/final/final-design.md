@@ -262,10 +262,14 @@ Owner's choice A. CP-17 is met by the provider-call timeout with bounded, jitter
 
 Owner's choice B: each loop iteration touches a heartbeat file; the Compose healthcheck fails when it is older than about 15 s. A database outage stops the loop and turns the worker unhealthy; a provider outage never does (CR-66, INTERP). No HTTP server in a worker that serves no requests; queue monitoring is a future addition for a different problem. Assumption checked: CP-15 says only "Liveness and readiness health checks" (outline sections 2, 4, 7), so separate worker endpoints are not required; the report states CP-15 is met by the API and extended to the worker. Gap CR-74; ENG. Carried to wrap-up: the CP-15 row also lists the provider as remaining; since it is already a Flask app, a one-route health check for its Compose healthcheck is the obvious minimal answer (to confirm).
 
+### Q10 (prep Q10). Request id on the outbox row, carried to the provider (D-0128, 2026-11-29)
+
+Owner's choice A. The API stores the request id on the outbox row; the worker restores it into its logging context per attempt and logs `requestId`, `scenarioId` and `attempt` on every line, and sends `X-Request-ID` to the provider, which logs it. Events: `job.claimed`, `provider.call` (operation, status, `durationMs`), `job.ready`, `job.failed` (reason), `job.dead_letter` (reason, ERROR). No subject, token or header values in any log, as in the milestone request log; a test checks worker and provider logs (CR-31). INTERP on CR-61; ENG on CR-60, CR-62. Rejected: per-attempt id; scenario id only.
+
 ## Open questions
 
 The review-workflow and provider questions are complete (R1 to R5a, Q1 to Q1c).
 
-- **Q10 (prep Q10), correlation id across the worker hop** (asked now).
+- **Q11 (prep Q8), backward-compatible contract change** (asked now).
 
 Baseline order (prep numbering): Q6 provider deployment and API, Q1 outbox and worker, Q2 crash recovery, Q4 transitions, Q11 feasibility placement, Q3 date alignment, Q5 retry bounds, Q9 stability measure, Q7 worker health, Q10 correlation id, Q8 contract change, Q12 other POST keys, Q13 worker-to-provider identity.

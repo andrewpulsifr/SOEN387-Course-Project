@@ -1943,3 +1943,10 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Final grill Q9: worker health by heartbeat file and Compose healthcheck
 - **Decision:** Owner's choice B (2026-11-29). Each worker loop iteration touches a heartbeat file; the Compose healthcheck runs a one-line Python command that fails when the file is older than about 15 s. A database outage stops the loop and turns the worker unhealthy; a provider outage never does. No HTTP server in the worker. Queue monitoring is a possible future addition that solves a different problem. Assumption checked: CP-15 ('Liveness and readiness health checks', outline sections 2, 4, 7) does not require separate worker endpoints; the report says CP-15 is met by the API's /health/live and /health/ready and extended to the worker by the heartbeat.
 - **Reason:** A background worker serves no requests, so a dedicated HTTP server is unnecessary (owner). Gap CR-74; provider kept out of health per CR-66 (Ch. 11 p10, INTERP). CP-14, CP-15, CP-30. ENG. Rejected: worker HTTP health port; API queue-health endpoint.
+
+## D-0128 · decision · 2026-11-29 17:08
+
+- **Stage:** 2
+- **Title:** Final grill Q10: request id stored on the outbox row and carried to the provider
+- **Decision:** Owner's choice A (2026-11-29). The API stores the request id on the outbox row; the worker restores it into its logging context per attempt and logs requestId, scenarioId and attempt on every line; it sends X-Request-ID to the provider, which logs it. Events: job.claimed, provider.call (operation, status, durationMs), job.ready, job.failed (reason), job.dead_letter (reason, ERROR). No subject, token or header values in any log; a test checks worker and provider logs for them.
+- **Reason:** CP-16, CP-31. INTERP on CR-61 (course carries the id within one process; book Ex. 10.6 p128 stores it on the outbox entry); event names ENG on CR-60, CR-62; no-secrets test per CR-31. Matches the milestone request log (clearfolio/routes/request_log.py L53-59), which logs no subject. Rejected: per-attempt id; scenario id only.
