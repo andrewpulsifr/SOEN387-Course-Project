@@ -106,3 +106,17 @@ def test_provider_is_independent_internal_and_credentialed(compose):
     assert provider["environment"]["PRICE_PROVIDER_CONTROL_ENABLED"] == "${PRICE_PROVIDER_CONTROL_ENABLED:-0}"
     assert provider["environment"]["PRICE_PROVIDER_CONTROL_KEY"] == "${PRICE_PROVIDER_CONTROL_KEY:-}"
     assert env_example()["PRICE_PROVIDER_CONTROL_ENABLED"] == "0"
+
+
+def test_four_service_startup_and_runtime_health(compose):
+    services = compose["services"]
+    assert set(services) == {"db", "api", "price-provider", "worker"}
+    assert "/health/ready" in " ".join(services["api"]["healthcheck"]["test"])
+    worker = services["worker"]
+    assert worker["depends_on"]["db"]["condition"] == "service_healthy"
+    assert worker["depends_on"]["price-provider"]["condition"] == "service_healthy"
+    assert "clearfolio.worker_health" in " ".join(worker["healthcheck"]["test"])
+    assert worker["healthcheck"]["interval"] == "2s"
+    assert worker["healthcheck"]["retries"] == 1
+    assert worker["environment"]["CLEARFOLIO_PROVIDER_URL"] == "${CLEARFOLIO_PROVIDER_URL:-http://price-provider:8001}"
+    assert "CLEARFOLIO_WORKER_HEARTBEAT" in worker["environment"]

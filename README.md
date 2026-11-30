@@ -15,7 +15,7 @@ The candidate's author-only Apply gate remains a separate slice.
 
 - Python 3.13, Flask, served by gunicorn (debug off)
 - PostgreSQL 17
-- Docker Compose (`db`, `api` and internal `price-provider`)
+- Docker Compose (`db`, `api`, internal `price-provider` and `worker`)
 - pytest with `jsonschema` contract validation
 
 Code is layered: routes (HTTP only) → services (domain logic) → data layer (SQL). A route module never imports the database layer.
@@ -44,12 +44,21 @@ Requires Docker with Compose.
 ```sh
 cp -n .env.example .env          # dev-only values; never overwrites an existing .env
 docker compose down -v           # optional: start from a clean database
-docker compose up -d --build
+docker compose up -d --build --wait
 curl -i http://127.0.0.1:8000/health/live
 curl -i http://127.0.0.1:8000/health/ready
 ```
 
-The API listens on `127.0.0.1:${API_PORT}` (8000 by default, never 5000, which macOS AirPlay holds). PostgreSQL is published on `127.0.0.1:${DB_PORT}` (5432). The API container starts only after the database healthcheck (`pg_isready`) passes. Database data lives in the named volume `clearfolio-postgres` and survives restarts; `docker compose down -v` deletes it.
+The API listens on `127.0.0.1:${API_PORT}` (8000 by default, never 5000, which macOS AirPlay holds). PostgreSQL is published on `127.0.0.1:${DB_PORT}` (5432). The API waits for database health (`pg_isready`); the worker waits for database and provider health before starting. API and worker apply migrations before serving or polling. Database data lives in the named volume `clearfolio-postgres` and survives restarts; `docker compose down -v` deletes it.
+
+`docker compose ps` shows health for all four services. API liveness stays local
+to the process; readiness probes the database and migrations. Provider `/health`
+is internal and unauthenticated. Worker health checks its database and a file
+refreshed after each successful poll loop (`CLEARFOLIO_WORKER_HEARTBEAT`, default
+`/tmp/clearfolio-worker-heartbeat`). A missing file, a loop stalled for 15 seconds,
+or database loss fails the probe; Compose probes every 2 seconds. Provider failure
+after startup does not affect API or worker health: calls use bounded retries.
+Debug mode is off; the API and provider use gunicorn.
 
 The token secret, issuer, audience and database URL come from the environment (`.env`). Compose refuses to start if any of them is missing. The values in `.env.example` are for local development only.
 

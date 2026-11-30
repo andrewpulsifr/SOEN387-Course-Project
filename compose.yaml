@@ -1,4 +1,4 @@
-# ClearFolio: PostgreSQL plus the API. Based on Assignment 2's compose file.
+# ClearFolio: PostgreSQL, API, internal provider and outbox worker.
 # The database login is a fixed development value for this throwaway
 # container, so its port is published on 127.0.0.1 only. The named volume
 # keeps data between restarts. The API reads its token settings and database
@@ -48,15 +48,24 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      price-provider:
+        condition: service_healthy
     environment:
       CLEARFOLIO_DATABASE_URL: "${CLEARFOLIO_DATABASE_URL:?set it in .env}"
-      CLEARFOLIO_PROVIDER_URL: http://price-provider:8001
+      CLEARFOLIO_PROVIDER_URL: "${CLEARFOLIO_PROVIDER_URL:-http://price-provider:8001}"
+      CLEARFOLIO_WORKER_HEARTBEAT: "${CLEARFOLIO_WORKER_HEARTBEAT:-/tmp/clearfolio-worker-heartbeat}"
       PRICE_PROVIDER_API_KEY: "${PRICE_PROVIDER_API_KEY:-}"
       CLEARFOLIO_PROVIDER_TIMEOUT: "${CLEARFOLIO_PROVIDER_TIMEOUT:-2}"
       CLEARFOLIO_WORKER_IDLE_TIMEOUT: "${CLEARFOLIO_WORKER_IDLE_TIMEOUT:-10}"
       CLEARFOLIO_RETRY_BASE: "${CLEARFOLIO_RETRY_BASE:-0.5}"
       CLEARFOLIO_RETRY_FACTOR: "${CLEARFOLIO_RETRY_FACTOR:-2}"
       CLEARFOLIO_RETRY_CAP: "${CLEARFOLIO_RETRY_CAP:-4}"
+    healthcheck:
+      test: ["CMD", "python3", "-m", "clearfolio.worker_health"]
+      interval: 2s
+      timeout: 7s
+      retries: 1
+      start_period: 10s
 
   api:
     build: .
@@ -73,6 +82,12 @@ services:
       CLEARFOLIO_PRICE_FIXTURE: "${CLEARFOLIO_PRICE_FIXTURE:-prices-v1}"
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=7)"]
+      interval: 2s
+      timeout: 8s
+      retries: 1
+      start_period: 10s
 
 volumes:
   clearfolio-postgres:

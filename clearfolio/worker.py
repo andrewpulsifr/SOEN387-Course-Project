@@ -12,6 +12,7 @@ from clearfolio.db.analysis import AnalysisRepository
 from clearfolio.db.migrate import migrate
 from clearfolio.integrations.prices import PriceProvider
 from clearfolio.services.analysis import AnalysisWorker, RetryPolicy
+from clearfolio.worker_health import heartbeat_path
 
 
 def setting(name, default):
@@ -39,14 +40,18 @@ def build_worker():
     )
 
 
-def run(worker, stopped, *, poll_interval=0.1):
+def run(worker, stopped, *, poll_interval=0.1, heartbeat=None):
     while not stopped.is_set():
         try:
             found = worker.run_once()
+            if heartbeat is not None:
+                heartbeat.write_text("")
         except (psycopg.OperationalError, psycopg.InterfaceError,
                 psycopg.errors.IdleInTransactionSessionTimeout):
             # Dead attempt: no second-connection write or provider call follows.
             logging.getLogger("clearfolio.worker").warning("attempt.session_lost")
+            if heartbeat is not None:
+                heartbeat.unlink(missing_ok=True)
             found = False
         if not found:
             stopped.wait(poll_interval)  # outside the claim transaction
@@ -54,12 +59,17 @@ def run(worker, stopped, *, poll_interval=0.1):
 
 def main():
     logging.basicConfig(level=logging.INFO, format="%(message)s")
+    heartbeat = heartbeat_path()
+    heartbeat.unlink(missing_ok=True)
     worker = build_worker()
     migrate(worker.repository.conninfo)
     stopped = threading.Event()
     for signum in (signal.SIGTERM, signal.SIGINT):
         signal.signal(signum, lambda *_: stopped.set())
-    run(worker, stopped)
+    try:
+        run(worker, stopped, heartbeat=heartbeat)
+    finally:
+        heartbeat.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

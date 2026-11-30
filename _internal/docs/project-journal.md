@@ -2603,3 +2603,24 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Class alignment #38
 - **Decision:** TAUGHT CR-17: Apply protects shared cash with the portfolio lock, then locks the proposal; INTERP CR-26: current membership and author ownership are checked in the service before parsing or replay; INTERP CR-19: real HTTP barrier races reconcile balances and holdings to the opening state plus the ledger. Both read-only Standards and Spec reviews against 07d94e5528635022a9b8ee6dbde55790a5c32342 found no actionable remaining issues. Full python3 -m pytest: 921 passed, 0 skipped; standalone races: three protected cases and the isolated unsafe control passed.
 - **Reason:** EXT per ADR-0007 and ADR-0009: reviews lock only the proposal and capture intent uses FOR SHARE; four deterministic PostgreSQL wait-edge proofs establish both winning orders. ADR-0003, ADR-0005 and ADR-0010 preserve version checks, atomic key outcomes and exact authorized replay. Approval intentionally survives fresh analysis. Course originals named in the Class alignment comment were opened; reference-code provenance remains unverified. Self-review corrections are X-0073 through X-0076; environment workarounds are I-0115 through I-0117.
+
+## I-0118 · issue · 2026-11-30 09:59
+
+- **Stage:** 4
+- **Title:** Ticket #39 test environment
+- **Body:** The baseline pytest run cannot launch Chromium inside the filesystem sandbox (MachPortRendezvousServer bootstrap_check_in: Permission denied). The process inventory also required unsandboxed read access; it showed only the owner wrapper launching this ticket run, no competing ticket driver. Rerun the suite with sandbox escalation so browser checks execute with no skips.
+- **Ticket:** #39
+
+## I-0119 · issue · 2026-11-30 10:01
+
+- **Stage:** 4
+- **Title:** Ticket #39 Compose build sandbox
+- **Body:** The isolated live Compose harness failed at up --build inside the sandbox; Docker build cache access is outside the writable roots. The baseline suite completed with 872 passed, 48 Chromium launch errors and one Docker build failure, zero skips. Retrying the live harness and full suite outside the sandbox; no acceptance checks are disabled.
+- **Ticket:** #39
+
+## D-0164 · decision · 2026-11-30 10:03
+
+- **Stage:** 4
+- **Title:** Ticket #39 service health
+- **Decision:** CP-13/14/15/17/30: Compose and the demo stack expose API database readiness, internal provider health and a loop heartbeat plus database worker probe; worker startup waits for healthy database/provider, runtime health excludes the provider. Heartbeat is container-local and stale at 15 seconds.
+- **Reason:** CR-64/CR-66 configuration and core-dependency readiness; heartbeat is ENG (CR-74 gap), no worker HTTP server. Targeted health/configuration/recovery checks: 35 passed, zero skipped. Isolated clean Compose proved all four healthy, internal provider, SIGSTOP heartbeat staleness, live API during database loss, failing readiness/worker health and recovery. Sandbox restrictions were worked around with unsandboxed execution.

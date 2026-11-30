@@ -34,6 +34,11 @@ services:
       PRICE_PROVIDER_FIXTURE: prices-demo-v2
       PRICE_PROVIDER_PLAN_UNITS: 10000
     expose: ["8001"]
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
 
   worker:
     image: clearfolio-demo-api:local
@@ -41,10 +46,18 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      price-provider:
+        condition: service_healthy
     environment:
       CLEARFOLIO_DATABASE_URL: postgresql://clearfolio:clearfolio@db:5432/clearfolio
       CLEARFOLIO_PROVIDER_URL: http://price-provider:8001
       PRICE_PROVIDER_API_KEY: local-demo-plan
+    healthcheck:
+      test: ["CMD", "python3", "-m", "clearfolio.worker_health"]
+      interval: 2s
+      timeout: 7s
+      retries: 1
+      start_period: 10s
 
   api:
     # Built once by `python3 scripts/demo.py --prepare` (online); launches reuse it offline.
@@ -67,6 +80,12 @@ services:
       CLEARFOLIO_DEMO_LAUNCH_ID: "${CLEARFOLIO_DEMO_LAUNCH_ID:?start the demo with python3 scripts/demo.py}"
     ports:
       - "127.0.0.1:${CLEARFOLIO_DEMO_API_PORT:-8387}:8000"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=7)"]
+      interval: 2s
+      timeout: 8s
+      retries: 1
+      start_period: 10s
 
 volumes:
   demo-postgres:
