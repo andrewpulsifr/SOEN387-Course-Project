@@ -639,6 +639,13 @@ components:
             When present it must be complete and well formed.
         failure:
           $ref: "#/components/schemas/ScenarioFailure"
+      allOf:
+        - if:
+            properties:
+              status: { const: FAILED }
+          else:
+            not:
+              required: [failure]
       if:
         properties:
           status: { const: READY }
@@ -659,7 +666,8 @@ components:
       additionalProperties: false
       description: >
         Optional FAILED details. Code and recommendedAction are open strings.
-        Unknown or absent details require generic display with no action.
+        Unknown code or action displays the supplied message with no action.
+        Absent details require generic display with no action.
         ANALYSIS_REQUIRES_SUPPORT has no retry action; contact support.
       properties:
         code: { type: string, minLength: 1 }

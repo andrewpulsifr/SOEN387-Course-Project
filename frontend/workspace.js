@@ -50,6 +50,7 @@
   let analyzing = false; // one Analyze POST at a time; never retried automatically
   let selectedScenario = null; // scenario ID whose saved result is shown or loading
   let shownScenario = null; // the validated scenario body on screen
+  let failedScenario = null; // terminal details, including an absent failure object
   let livePortfolio = null; // {version, at} of the last portfolio read in this context
   // group -> {request: the frozen commit attempt, unknown: its outcome is not known}
   const attempts = new Map();
@@ -675,8 +676,8 @@
   //
   // Analyze posts once and follows the status URL of its own 202 (never the
   // proposal's latestScenario, which a concurrent request may have replaced).
-  // The service analyzes before answering, so the first read is READY; no
-  // delay or polling loop is staged. Every shown figure is a saved value.
+  // The first read may be any state. Poll until READY or FAILED by status;
+  // optional failure vocabulary never controls terminality.
 
   function option(value, text) {
     const element = document.createElement("option");
@@ -841,10 +842,25 @@
     $("scenario-error").hidden = false;
   }
 
+  function failureAction(body) {
+    const detail = body && body.failure;
+    const actions = {
+      PROVIDER_UNAVAILABLE: "REQUEST_NEW_SCENARIO",
+      PRICES_TEMPORARILY_UNAVAILABLE: "REQUEST_LATER",
+      PRICE_DATA_INVALID: "NONE",
+      PROPOSAL_ALREADY_COMMITTED: "NONE",
+      ANALYSIS_REQUIRES_SUPPORT: "NONE",
+    };
+    return detail && Object.hasOwn(actions, detail.code)
+      && actions[detail.code] === detail.recommendedAction ? detail.recommendedAction : null;
+  }
+
   function updateScenarioControls() {
     const p = reviewed;
     const button = $("analyze");
-    button.textContent = analyzing ? "Analyzing…"
+    const retry = failureAction(failedScenario) === "REQUEST_NEW_SCENARIO";
+    button.hidden = failedScenario !== null && !retry;
+    button.textContent = analyzing ? "Analyzing…" : retry ? "Request new scenario"
       : p !== null && p.scenarios.length ? "Analyze again" : "Analyze proposal";
     button.disabled = analyzing || committing || proposalLoading || p === null
       || p.state !== "DRAFT";
@@ -866,8 +882,10 @@
     scenarioInflight = null;
     selectedScenario = null;
     shownScenario = null;
+    failedScenario = null;
     clearScenarioView();
     $("scenario-status").textContent = "";
+    updateScenarioControls();
   }
 
   // Drop the review: a new proposal, identity or group, or a refused proposal read.
@@ -1051,6 +1069,8 @@
     scenarioInflight = controller;
     selectedScenario = id;
     shownScenario = null;
+    failedScenario = null;
+    updateScenarioControls();
     ensureOption(id);
     $("scenario-select").value = String(id);
     clearScenarioView();
@@ -1079,11 +1099,14 @@
       return true;
     }
     if (kind === "PENDING") {
+      if (body.status === "FAILED") failedScenario = body;
+      const later = failureAction(body) === "REQUEST_LATER" ? " Try again later." : "";
       showScenarioError(`Scenario ${id} is ${body.status}: no results to compare`,
         body.status === "FAILED"
           ? (body.failure && typeof body.failure.message === "string"
-            ? body.failure.message : "Analysis failed. No saved comparison is available.")
+            ? body.failure.message + later : "Analysis failed. No saved comparison is available.")
           : "Analysis is processing. This page polls automatically; no portfolio assets change.");
+      updateScenarioControls();
       if (body.status !== "FAILED") {
         await new Promise((resolve) => setTimeout(resolve, 250));
         if (mine === scenarioGeneration && selectedScenario === id) {
@@ -1123,7 +1146,8 @@
 
   async function analyze() {
     if (analyzing || committing || proposalLoading || reviewed === null
-      || reviewed.state !== "DRAFT") return;
+      || reviewed.state !== "DRAFT"
+      || (failedScenario !== null && failureAction(failedScenario) !== "REQUEST_NEW_SCENARIO")) return;
     const proposal = reviewed;
     const ctx = context();
     analyzing = true;

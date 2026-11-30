@@ -146,6 +146,14 @@ drafts become read-only. These are explicit release boundaries, not additive
 compatibility claims. Actual two-generation consumer behavior belongs with the
 consumer implementation; offline example validation does not prove it.
 
+The executable consumer checks use a recorded milestone reader that selects its
+required fields and tolerates additions, and the actual workspace in Chromium.
+Real-provider reconciliation responses exercise every public failure mapping,
+including expired holds and both exhausted-compensation outcomes. The workspace
+checks absent details, independently unknown codes/actions, plain-text messages,
+terminal polling, and a fresh-key new request after authorization or cash changes.
+These consumer records complement the separate live HTTP conformance poll.
+
 Promote each implemented behavior's schemas, examples, status/code declarations
 and live HTTP checks together into the served contract. Extend the live matrix
 for collection/review, all four scenario states, current authorization and keyed

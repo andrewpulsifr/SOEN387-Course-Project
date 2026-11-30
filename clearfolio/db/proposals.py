@@ -151,7 +151,7 @@ class ProposalSession:
         if results is not None:
             return results
         body = {**inputs["metadata"], "status": status, "current": None, "proposed": None}
-        if failure is not None:
+        if status == "FAILED" and failure is not None:
             body["failure"] = failure
         return body
 

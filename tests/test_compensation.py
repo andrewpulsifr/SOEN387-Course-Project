@@ -6,11 +6,22 @@ import time
 import psycopg
 import pytest
 
+from consumer_readers import milestone_read
+from contract import validate_response
 from test_analysis_worker import CONTROL, due, job_row, worker
 from test_async_admission import admit
 from test_price_provider import http, live_provider
 from test_proposals import client, draft, headers  # noqa: F401
 from test_portfolio import portfolio_db  # noqa: F401
+
+
+def assert_public_failure(body, code, action):
+    validate_response("get", "/groups/{g}/scenarios/{s}", 200, body)
+    assert body["status"] == "FAILED"
+    assert body["failure"]["code"] == code
+    assert body["failure"]["recommendedAction"] == action
+    assert set(body["failure"]) == {"code", "message", "recommendedAction"}
+    assert milestone_read(body) == milestone_read({k: v for k, v in body.items() if k != "failure"})
 
 
 def arm(url, mode, *, operation="snapshot", times=1, delay=None):
@@ -50,6 +61,9 @@ def test_real_provider_reconciliation_and_no_asset_effects(
         if reason:
             assert row[5] == reason and row[1] == 1
             assert body["current"] is None and "history" not in body
+            assert_public_failure(body, "PROVIDER_UNAVAILABLE" if operation == "capture"
+                                  else "PRICE_DATA_INVALID",
+                                  "REQUEST_NEW_SCENARIO" if operation == "capture" else "NONE")
         hold = http(url, f"/holds/scenario-{accepted['scenarioId']}",
                     headers={"X-Inspection-Key": "test-inspection"})[1]
         assert hold["status"] == ("CAPTURED" if status == "READY" else "VOIDED")
@@ -75,8 +89,9 @@ def test_dead_letter_retains_reason_and_counts_and_emits_error(client, portfolio
         assert row[6]["requestId"] == "admission-original"
         assert code in caplog.text
         body = client.get(accepted["statusUrl"], headers=headers()).json
-        assert body["status"] == "FAILED"
-        assert body["failure"]["code"] == ("ANALYSIS_REQUIRES_SUPPORT" if capture else "PRICE_DATA_INVALID")
+        assert_public_failure(body, "ANALYSIS_REQUIRES_SUPPORT" if capture else "PRICE_DATA_INVALID", "NONE")
+        assert body["failure"]["message"] == ("Analysis needs support review." if capture
+                                              else "Prices could not be validated.")
 
 
 def test_unconfirmed_first_void_reclaim_never_fetches_or_captures(client, portfolio_db):
@@ -100,7 +115,7 @@ def test_unconfirmed_first_void_reclaim_never_fetches_or_captures(client, portfo
 
 def test_commit_before_intent_recheck_prevents_capture(client, portfolio_db):
     proposal = draft(client).json["proposalId"]
-    admit(client, proposal)
+    accepted = admit(client, proposal).json
     with live_provider(CONTROL) as url:
         runner = worker(portfolio_db, url)
         snapshot = runner.provider.snapshot
@@ -113,6 +128,8 @@ def test_commit_before_intent_recheck_prevents_capture(client, portfolio_db):
         runner.provider.capture = lambda _: pytest.fail("proposal committed before intent")
         drain(runner, portfolio_db)
         assert job_row(portfolio_db)[5] == "PROPOSAL_ALREADY_COMMITTED"
+        assert_public_failure(client.get(accepted["statusUrl"], headers=headers()).json,
+                              "PROPOSAL_ALREADY_COMMITTED", "NONE")
         with psycopg.connect(portfolio_db) as conn:
             assert conn.execute("SELECT status, capture_intent FROM scenarios").fetchone() == ("FAILED", None)
 
@@ -145,8 +162,7 @@ def test_decline_is_terminal_and_absent_void_retains_original_reason(client, por
         other = admit(client, draft(client).json["proposalId"], key="declined").json
         drain(runner, portfolio_db)
         body = client.get(other["statusUrl"], headers=headers()).json
-        assert body["status"] == "FAILED"
-        assert body["failure"]["code"] == "PRICES_TEMPORARILY_UNAVAILABLE"
+        assert_public_failure(body, "PRICES_TEMPORARILY_UNAVAILABLE", "REQUEST_LATER")
         assert client.get(first["statusUrl"], headers=headers()).json["status"] == "READY"
         with psycopg.connect(portfolio_db) as conn:
             assert conn.execute("SELECT attempts, void_attempts, original_reason FROM outbox "
@@ -164,4 +180,5 @@ def test_expired_uncaptured_intent_fails_with_hold_expired(client, portfolio_db)
         runner.provider.capture = expire
         drain(runner, portfolio_db)
         assert job_row(portfolio_db)[5] == "HOLD_EXPIRED"
-        assert client.get(accepted["statusUrl"], headers=headers()).json["status"] == "FAILED"
+        assert_public_failure(client.get(accepted["statusUrl"], headers=headers()).json,
+                              "PROVIDER_UNAVAILABLE", "REQUEST_NEW_SCENARIO")

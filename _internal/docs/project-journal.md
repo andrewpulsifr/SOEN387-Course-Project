@@ -2341,3 +2341,17 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Final validation #35
 - **Decision:** All acceptance areas pass on the reviewed implementation: full python3 -m pytest reports 850 passed, zero failed and zero skipped in 225.89 seconds against real PostgreSQL, provider processes, Chromium and isolated Docker demo projects. Live HTTP conformance has 29 exercised cases, 13 named in-process exemptions and zero untested cases. Both final review axes against START have no remaining findings, and git diff --check passes.
 - **Reason:** The single review defect is fixed in c65a909f6dfe90ebe23e0bc61907d9bf033483cc and recorded by X-0064. The supporting validation record preserves the complete changed-path list, command evidence and limits. No standalone database restart was run because it would restart the owners active database; the issue explicitly defers standalone worker crash proof and final Apply ordering.
+
+## I-0105 · issue · 2026-11-30 00:20
+
+- **Stage:** 4
+- **Title:** Sandbox blocks browser validation
+- **Body:** Initial python3 -m pytest and focused browser validation could not launch Chromium: MachPortRendezvousServer bootstrap_check_in permission denied. The process inventory was also denied in the sandbox; the permitted read-only check found only this run wrapper, no competing driver. Rerun validation outside the sandbox; no tests are skipped.
+- **Ticket:** #36
+
+## D-0155 · decision · 2026-11-30 04:19
+
+- **Stage:** 4
+- **Title:** Scenario failure consumer checks #36
+- **Decision:** CP-01/CP-10/CP-20/CP-28/CP-29: optional failure is restricted to FAILED by the served schema and read path. The workspace stops polling by terminal status, shows supplied text for unknown vocabulary, and offers a fresh-key request only for the supported PROVIDER_UNAVAILABLE/REQUEST_NEW_SCENARIO pair. Existing real-provider reconciliation tests now check all public code/action mappings and an additive-tolerant milestone reader.
+- **Reason:** CR-06/CR-33 and ADR-0009 qualify compatibility by actual consumer dependencies. The resumed tests first failed on schema and action behavior; Chromium runs outside the sandbox resolve the environment limit already recorded in I-0105. Reused the existing Class alignment comment and verified registered source hashes; reopened Chapter 3 section 3.7 pp7-8 and <Ref>/chapter10/consumer_contract.py L15-57. No new evidence claim or ADR is needed.
