@@ -21,6 +21,25 @@ services:
       timeout: 3s
       retries: 15
 
+  price-provider:
+    build:
+      context: .
+      dockerfile: Dockerfile.provider
+    environment:
+      # Empty values let Compose inspection run; provider startup refuses them.
+      PRICE_PROVIDER_API_KEY: "${PRICE_PROVIDER_API_KEY:-}"
+      PRICE_PROVIDER_INSPECTION_KEY: "${PRICE_PROVIDER_INSPECTION_KEY:-}"
+      PRICE_PROVIDER_PLAN_UNITS: "${PRICE_PROVIDER_PLAN_UNITS:-100}"
+      PRICE_PROVIDER_HOLD_SECONDS: "${PRICE_PROVIDER_HOLD_SECONDS:-300}"
+      PRICE_PROVIDER_FIXTURE: "${PRICE_PROVIDER_FIXTURE:-prices-v1}"
+    expose:
+      - "8001"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
   api:
     build: .
     depends_on:

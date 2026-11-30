@@ -88,3 +88,18 @@ def test_dev_token_secret_appears_in_no_source_file():
                REPO / "compose.yaml", REPO / "Dockerfile", REPO / "README.md"]
     for path in sources:
         assert secret not in path.read_text(encoding="utf-8"), path
+
+
+def test_provider_is_independent_internal_and_credentialed(compose):
+    provider = compose["services"]["price-provider"]
+    assert provider["build"]["dockerfile"] == "Dockerfile.provider"
+    assert provider["expose"] == ["8001"]
+    assert "ports" not in provider
+    assert "depends_on" not in provider
+    assert "/health" in " ".join(provider["healthcheck"]["test"])
+    for name in ("PRICE_PROVIDER_API_KEY", "PRICE_PROVIDER_INSPECTION_KEY"):
+        assert provider["environment"][name] == "${" + name + ":-}"
+        assert env_example()[name]
+    dockerfile = (REPO / "Dockerfile.provider").read_text()
+    assert '"--workers", "1", "--threads", "8"' in dockerfile
+    assert "COPY price_provider ./price_provider" in dockerfile

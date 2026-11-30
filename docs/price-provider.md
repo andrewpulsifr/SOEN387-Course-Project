@@ -1,0 +1,58 @@
+# Internal metered price provider
+
+This independent Flask process owns a copy of the synthetic CAD fixture and an
+in-memory data plan. It has no connection to PostgreSQL or the group ledger.
+The API and worker integration is delivered separately. ADR-0008 describes the
+hold, capture and compensation decision.
+
+## HTTP examples (defined before handlers)
+
+All POST bodies are JSON objects. Business calls require `X-Api-Key` containing
+`PRICE_PROVIDER_API_KEY`. Missing or invalid credentials return
+`401 {"error":"UNAUTHORIZED"}` before any effect or replay.
+
+| Request | Example response |
+| --- | --- |
+| `GET /health` | `200 {"status":"ok"}` (no credential) |
+| `POST /snapshots`, `Idempotency-Key: scenario-1`, body `{}` | `200 {"snapshotKey":"scenario-1","status":"HELD","expiresAt":"2026-12-01T12:05:00+00:00","fixture":{"version":"prices-v1","currency":"CAD","securities":{"A":[{"date":"2025-01-01","priceCad":"100.00"}]}}}` |
+| `POST /captures`, `Idempotency-Key: capture-1`, body `{"snapshotKey":"scenario-1"}` | `200 {"snapshotKey":"scenario-1","status":"CAPTURED"}` |
+| `POST /voids`, `Idempotency-Key: void-1`, body `{"snapshotKey":"scenario-1"}` | `200 {"snapshotKey":"scenario-1","status":"VOIDED"}` |
+| `GET /holds/scenario-1`, `X-Inspection-Key: <inspection credential>` | `200 {"snapshotKey":"scenario-1","status":"CAPTURED","captureOutcome":{"snapshotKey":"scenario-1","status":"CAPTURED"}}` |
+
+The snapshot example abbreviates the fixture: normal snapshots contain every
+security and all 61 dated closes, identical to the selected packaged version.
+Keys use the operation prefix and the same positive scenario id. Capture and
+void must identify the matching snapshot key. Unsupported JSON or keys return
+400 `INVALID_REQUEST`. Unknown capture/inspection returns 404 `NOT_FOUND`.
+
+Each new snapshot reserves one plan unit. Exhaustion returns
+402 `PLAN_EXHAUSTED`. Replays return the original body and status, even after a
+hold transitions. Simultaneous duplicates have one effect. Capture consumes the
+reserved unit once. Void first releases it; capture then returns 409
+`HOLD_VOIDED`. At or after expiry, capture returns 409 `HOLD_EXPIRED`. Expiry is
+checked under the transition lock on calls, including quota checks, without a
+sweep. Capture first makes void report `CAPTURED`, never a refund. A void of an
+unknown hold returns `ABSENT`. Inspection reports the current hold state and
+the stored capture outcome (or null), under its own credential.
+
+Holds, keyed outcomes and controls are lost on provider restart. This mock must
+run as **one process with threads**, so concurrent calls share the same lock and
+store. A restart can erase evidence of a charge; a new scenario can draw again.
+The provider proves worker-only recovery, not provider durability.
+
+## Configuration and startup
+
+Compose builds a separate `price-provider` service from `Dockerfile.provider`,
+listening on port 8001 on the Compose network, with no host port. It does not
+depend on the API or database. `GET /health` is the internal health check.
+
+Set `PRICE_PROVIDER_API_KEY` and `PRICE_PROVIDER_INSPECTION_KEY` in the
+environment. They must be nonempty and distinct. `PRICE_PROVIDER_PLAN_UNITS`
+defaults to 100; `PRICE_PROVIDER_HOLD_SECONDS` to 300;
+`PRICE_PROVIDER_FIXTURE` to `prices-v1` (also supports `prices-demo-v2`). These
+are startup settings; invalid settings stop startup. Local development examples
+are in `.env.example`.
+
+Run `docker compose up -d --build --wait price-provider`. For local HTTP work,
+run `gunicorn --bind 127.0.0.1:8001 --workers 1 --threads 8
+'price_provider.app:create_app()'` with those environment values set.

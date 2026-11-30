@@ -2219,3 +2219,25 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Class alignment #33
 - **Decision:** TAUGHT CR-13 and CR-21: ordered migration 003 preserves populated milestone rows; the shared draft/Apply command helper claims keys and saves authorized outcomes in the same PostgreSQL service transaction. INTERP CR-04: method, concrete path and exact request bytes identify replay. EXT ADR-0007/ADR-0010: new authors and key owners are authenticated subjects, legacy rows are explicit, old Apply outcomes are never disclosed, and workspace Copy creates a separate owned draft. Independent Standards and Spec reviews against START 2c799fef29ab2f26aae4d8a0c594a2f3e7fdbef1 and issue #33 both reported zero actionable findings; self-review fixes are X-0062 and X-0063 (pointer corrected in I-0096).
 - **Reason:** The pre-coding Class alignment comment remains applicable. Source checksum verification was clean; this run stays within existing CR-04/CR-13/CR-21, with reference-code provenance unverified and pinned prior work used only as a pattern source. No new course claim or ADR is needed. Readability and documentation passes retain the staged boundary: authored Apply still uses milestone approver permission, and async/review remain later slices. Live conformance covers 29 status/operation pairs with zero untested; full-suite and final clean-tree review remain push gates.
+
+## I-0098 · issue · 2026-11-29 23:31
+
+- **Stage:** 4
+- **Title:** Process inspection sandbox restriction
+- **Body:** The initial ps -axo pid,command check was denied by the sandbox. An approved read-only process check succeeded; the only caffeinate match belongs to this ticket run, with no Claude driver running.
+- **Ticket:** #34
+
+## I-0099 · issue · 2026-11-29 23:34
+
+- **Stage:** 4
+- **Title:** Chromium launch denied by sandbox
+- **Body:** Baseline python3 -m pytest: 712 passed, 1 failed, 26 errors, zero skips. Browser launch failed with macOS bootstrap_check_in Permission denied; isolated reproduction confirmed the sandbox restriction. Run the complete suite with approved browser access rather than skipping browser tests.
+- **Ticket:** #34
+
+## D-0146 · decision · 2026-11-29 23:35
+
+- **Stage:** 4
+- **Title:** Provider HTTP lifecycle #34
+- **Decision:** Implement ADR-0008 as an independent threaded Flask service: X-Api-Key business commands under scenario/capture/void keys, X-Inspection-Key read-only hold lookup, own packaged fixture copies, and atomic in-memory keyed outcomes. Expiry is enforced under the transition lock, including quota checks, without a sweep.
+- **Reason:** CP-05/07/08/13/18; EXT CR-49/CR-52, inspected reference provider L1-73. Stable original responses and one terminal hold transition support lost replies and compensation while the provider remains independent of PostgreSQL. The in-memory provider restart limit is explicit.
+- **ADR:** docs/adr/0008-metered-price-provider-with-usage-holds.md

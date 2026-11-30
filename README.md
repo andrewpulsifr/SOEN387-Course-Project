@@ -14,7 +14,7 @@ records are now deployed; async analysis and reviews remain planned.
 
 - Python 3.13, Flask, served by gunicorn (debug off)
 - PostgreSQL 17
-- Docker Compose (two services: `db` and `api`)
+- Docker Compose (`db`, `api` and internal `price-provider`)
 - pytest with `jsonschema` contract validation
 
 Code is layered: routes (HTTP only) → services (domain logic) → data layer (SQL). A route module never imports the database layer.
@@ -36,7 +36,6 @@ Code is layered: routes (HTTP only) → services (domain logic) → data layer (
 ## Deferred to Week 12
 
 - Async worker and transactional outbox (scenarios are computed synchronously for now)
-- Separately deployed mock price provider
 - QUEUED, RUNNING and FAILED scenario states are in the contract but only READY is produced
 - Stability measure (rate limit, timeout and retry, circuit breaker or cache)
 
@@ -55,6 +54,14 @@ curl -i http://127.0.0.1:8000/health/ready
 The API listens on `127.0.0.1:${API_PORT}` (8000 by default, never 5000, which macOS AirPlay holds). PostgreSQL is published on `127.0.0.1:${DB_PORT}` (5432). The API container starts only after the database healthcheck (`pg_isready`) passes. Database data lives in the named volume `clearfolio-postgres` and survives restarts; `docker compose down -v` deletes it.
 
 The token secret, issuer, audience and database URL come from the environment (`.env`). Compose refuses to start if any of them is missing. The values in `.env.example` are for local development only.
+
+The [metered mock price provider](docs/price-provider.md) runs independently on
+the Compose network at `http://price-provider:8001`, with no host port. Its
+snapshot, capture, void and inspection calls use separate environment-supplied
+credentials. Existing `.env` files need the `PRICE_PROVIDER_*` settings from
+`.env.example`; missing credentials stop provider startup. It owns an in-memory
+plan and fixture copy; its effects never touch the group ledger. API/worker
+integration remains a later slice.
 
 `CLEARFOLIO_PRICE_FIXTURE` picks the packaged price fixture once at startup: `prices-v1` (the default, matching `docs/risk-fixture-oracle.md`) or `prices-demo-v2` (a reviewed synthetic path for the historical comparison, with the same final prices). Any other value stops startup with `Unsupported price fixture`. Every READY scenario records its `fixtureVersion` and saves its Current/Proposed `history` (growth index from 100 and 20-return rolling daily volatility); reading a scenario returns what was saved and never recalculates it.
 
