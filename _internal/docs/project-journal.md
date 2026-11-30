@@ -2814,3 +2814,31 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Class alignment #42
 - **Decision:** REQ CR-34-CR-42: reopened original outline section 6.2 pp4-5 through course_source.py and produced all nine parts in seven pages. Course claims reuse unchanged read rows within scope; Chapter 8 sections 8.1 and 8.5 were additionally reopened. ENG source and verification tooling stay under _internal, with the rendered PDF delivered separately in ignored dist. Both independent read-only codex exec review axes against a597eed055c0b47131e46adb43e853f6ada13b4e found zero actionable findings; the implementer evidence corrections are X-0078 through X-0080.
 - **Reason:** The pre-coding comment matches the result; no accepted design or runtime behavior changes. Report-time pytest passed 983 tests with zero skips in 299.90 seconds; conformance exercised 39 with 17 named exemptions and zero untested; three protected races and the unsafe control passed. Seven rendered pages were visually read and checked for text bounds and glyphs; archive checks pass. Historical crash/operator measurements are explicitly identified. Amend only the unpushed report commit with journal and review records; owner submission remains separate.
+
+## I-0130 · issue · 2026-11-30 15:43
+
+- **Stage:** 4
+- **Title:** Process inventory unavailable during rehearsal setup
+- **Body:** Sandbox refused ps -axo pid,command with operation not permitted; process inventory could not be independently confirmed. Continue the owner-authorized single-ticket run without launching another agent process.
+- **Ticket:** #43
+
+## I-0131 · issue · 2026-11-30 15:44
+
+- **Stage:** 4
+- **Title:** Restricted browser and Docker test environment
+- **Body:** Initial python3 -m pytest cannot launch Chromium: MachPortRendezvousServer bootstrap_check_in permission denied. Docker-backed demo checks also fail under restricted execution. Unchanged suite will be rerun with local execution access; no skips or credential edits.
+- **Ticket:** #43
+
+## I-0132 · issue · 2026-11-30 15:49
+
+- **Stage:** 4
+- **Title:** Local execution restored for rehearsal checks
+- **Body:** Local access allowed Chromium, Docker and the filtered process inventory. The matching caffeinate process is the owner launcher for this ticket-43 Codex run, not a competing driver. Restricted full suite completed with 934 passed, 1 failed and 48 browser setup errors, no skips; local-access run supersedes it. First smoke rehearsal passed workflow, failure recovery and protected race assertions but failed recording the integral PostgreSQL sum(bigint) Decimal; converted measured cents to int before JSON recording and reran in a new disposable project.
+- **Ticket:** #43
+
+## I-0133 · issue · 2026-11-30 15:51
+
+- **Stage:** 4
+- **Title:** Existing browser history cancellation assertion during baseline
+- **Body:** Local-access full suite reached 982 passed, 1 failed, 0 skipped (294.02 s). Existing test_legacy_invalid_inaccessible_and_late_reads_clear_the_plots saw an aborted groups/1/portfolio fetch where its final allowlist permits only a scenario fetch. Service/frontend code is unchanged. Restricted and local baseline runs briefly overlapped; rerun the browser file and full suite without another suite to check for timing sensitivity before any closing commit.
+- **Ticket:** #43

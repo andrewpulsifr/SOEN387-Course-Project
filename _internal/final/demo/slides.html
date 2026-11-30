@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClearFolio — final demo</title>
+<style>
+  * { box-sizing: border-box; }
+  html { scroll-snap-type: y mandatory; }
+  body { margin: 0; background: #f6f3eb; color: #173f36; font: 28px/1.42 Arial, sans-serif; }
+  section { min-height: 100vh; padding: 7vh 8vw; scroll-snap-align: start; position: relative; }
+  h1 { font-size: clamp(48px, 5.5vw, 80px); line-height: 1.08; margin: 0 0 36px; letter-spacing: -2px; }
+  h2 { font-size: clamp(40px, 4.5vw, 64px); line-height: 1.1; margin: 0 0 40px; letter-spacing: -1px; }
+  p { max-width: 1100px; margin: 22px 0; }
+  strong { color: #9c452d; }
+  ol { padding-left: 36px; max-width: 1120px; }
+  li { margin: 18px 0; }
+  .lead { font-size: 34px; max-width: 950px; }
+  .flow { font-size: 30px; line-height: 1.8; margin: 36px 0; }
+  footer { font-size: 16px; margin-top: 40px; color: #4d625a; }
+  .number { font-size: 18px; margin: 0 0 16px; color: #4d625a; }
+  @media print { section { height: 7.5in; min-height: 0; break-after: page; padding: .5in; } body { font-size: 22px; } }
+  @media (max-width: 800px) { body { font-size: 22px; } .lead,.flow { font-size: 25px; } section { padding: 5vh 6vw; } }
+</style>
+<section aria-label="Slide 1: product and roles">
+  <p class="number">1 / 3</p>
+  <h1>ClearFolio</h1>
+  <p class="lead">A shared paper portfolio.<br>Compare a proposed trade before changing shared cash.</p>
+  <ol>
+    <li>The <strong>author</strong> drafts and requests analysis.</li>
+    <li>An independent <strong>approver</strong> approves or requests changes.</li>
+    <li>The <strong>author</strong> applies the approved trade against the current version.</li>
+  </ol>
+  <footer>Evidence: ADR-0007; tests/test_reviews.py; tests/test_apply.py. Historical comparisons are observations, not forecasts.</footer>
+</section>
+<section aria-label="Slide 2: architecture">
+  <p class="number">2 / 3</p>
+  <h2>Architecture and trust boundaries</h2>
+  <div class="flow">Browser / HTTP client → Flask routes → services → PostgreSQL<br>
+    PostgreSQL outbox → separate worker → internal mock price provider</div>
+  <p><strong>Admission is atomic:</strong> saved inputs, QUEUED scenario and outbox row.</p>
+  <p><strong>Analysis is asynchronous:</strong> the worker validates prices and saves the comparison.</p>
+  <p><strong>Apply is protected:</strong> service authorization, portfolio lock, version check and one ledger transaction.</p>
+  <footer>Evidence: ADR-0007/0008/0009; tests/test_async_admission.py; tests/test_apply_locking.py. The provider is separately deployed with its own process and private API.</footer>
+</section>
+<section aria-label="Slide 3: cost and crash recovery">
+  <p class="number">3 / 3</p>
+  <h2>The cost of a usable snapshot</h2>
+  <div class="flow">Hold one unit → validate and save intent → capture → publish READY</div>
+  <p><strong>The hard window:</strong> the provider has captured; the worker dies before READY commits.</p>
+  <p>Restart replays the same capture key and publishes the saved intent.<br>
+    The proof requires <strong>one charge, one result, one completed outbox row</strong>.</p>
+  <p>Confirmed void releases an uncaptured hold. Unresolved outcomes require support.<br>
+    Provider memory is volatile; repeated crashes can postpone completion.</p>
+  <footer>Evidence: ADR-0009; scripts/run_worker_recovery.py; docs/worker-recovery.md. Live proof and fallback recording: worker interruption only; provider stays running.</footer>
+</section>
+</html>
