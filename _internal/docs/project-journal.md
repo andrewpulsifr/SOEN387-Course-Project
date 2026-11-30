@@ -2311,3 +2311,33 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Review subprocess database probe sandboxed
 - **Body:** The independent spec reviewer attempted a local PostgreSQL liveness experiment, but its nested sandbox denied TCP access to 127.0.0.1:5432 (Operation not permitted). The parent process has already run the real PostgreSQL/provider checks and runs the full suite with approved unsandboxed execution. No test skip or review pass is inferred from that failed probe.
 - **Ticket:** #35
+
+## X-0064 · ai-correction · 2026-11-30 00:09
+
+- **Stage:** 4
+- **Ticket:** #35
+- **Produced:** Worker run loop caught OperationalError and InterfaceError but let IdleInTransactionSessionTimeout terminate the process.
+- **Fault:** The PostgreSQL idle-session exception inherits InternalError; backend termination coverage exercised only AdminShutdown, which inherits OperationalError.
+- **Fix SHA:** c65a909f6dfe90ebe23e0bc61907d9bf033483cc
+- **Found by:** review-agent
+
+## I-0104 · issue · 2026-11-30 00:09
+
+- **Stage:** 4
+- **Title:** Review subprocess GitHub API unavailable
+- **Body:** The independent standards reviewer could not verify the existing Class alignment comment because its nested environment could not reach api.github.com. The parent process posted the required comment before coding and will verify it directly; source checksum verification and local standards review completed successfully.
+- **Ticket:** #35
+
+## D-0153 · decision · 2026-11-30 00:13
+
+- **Stage:** 4
+- **Title:** Class alignment #35
+- **Decision:** Matches CR-50/CR-51 local state plus outbox commits and paired terminal writes, CR-54 temporary versus terminal failures and compensation, CR-63 pure domain checks, and the bounded jitter shape in CR-70. ADR-0009 and D-0136/D-0137/D-0141 deliberately extend those patterns with visible RUNNING, immutable capture intent and separately committed processing/void budgets. Both final review axes against d689931b447586158a91ac7dd08d0b57cfba8e10 have no remaining findings; the single spec finding is fixed and journaled as X-0064.
+- **Reason:** CP-01/03/07/08/17/25/26/27/28/29/31/34/35. Original reference code and notes were opened before coding, with provenance caveats retained; no new evidence row or ADR is needed. The pre-coding Class alignment comment was directly verified. Test-first admission, validation, capture, compensation and idle-timeout regressions failed before their implementations; readability and documentation passes are complete. Preserve the reviewed correction SHA with a separate closing validation record.
+
+## D-0154 · decision · 2026-11-30 00:14
+
+- **Stage:** 4
+- **Title:** Final validation #35
+- **Decision:** All acceptance areas pass on the reviewed implementation: full python3 -m pytest reports 850 passed, zero failed and zero skipped in 225.89 seconds against real PostgreSQL, provider processes, Chromium and isolated Docker demo projects. Live HTTP conformance has 29 exercised cases, 13 named in-process exemptions and zero untested cases. Both final review axes against START have no remaining findings, and git diff --check passes.
+- **Reason:** The single review defect is fixed in c65a909f6dfe90ebe23e0bc61907d9bf033483cc and recorded by X-0064. The supporting validation record preserves the complete changed-path list, command evidence and limits. No standalone database restart was run because it would restart the owners active database; the issue explicitly defers standalone worker crash proof and final Apply ordering.
