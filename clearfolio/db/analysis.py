@@ -47,6 +47,7 @@ class AnalysisRepository:
 
     def save_intent(self, scenario_id, proposal_id, result):
         with self.connect() as conn:
+            conn.execute("SET TRANSACTION ISOLATION LEVEL READ COMMITTED")
             proposal = conn.execute("SELECT state FROM proposals WHERE id = %s FOR SHARE",
                                     (proposal_id,)).fetchone()
             if proposal["state"] != "DRAFT":
@@ -104,3 +105,19 @@ class AnalysisAttempt:
 
     def close(self):
         self.conn.execute("UPDATE outbox SET status = 'done' WHERE id = %s", (self.job.id,))
+
+    def count_void(self):
+        self.job.void_attempts += 1
+        self.conn.execute("UPDATE outbox SET void_attempts = %s WHERE id = %s",
+                         (self.job.void_attempts, self.job.id))
+
+    def fail(self, details, *, dead_letter=None):
+        changed = self.conn.execute(
+            "UPDATE scenarios SET status = 'FAILED', failure = %s "
+            "WHERE id = %s AND status = 'RUNNING' RETURNING id",
+            (Jsonb(details), self.job.scenario_id),
+        ).fetchone()
+        if changed:
+            self.conn.execute("UPDATE outbox SET status = %s, dead_letter = %s WHERE id = %s",
+                              ("dead" if dead_letter else "done", Jsonb(dead_letter), self.job.id))
+        return changed is not None

@@ -62,12 +62,12 @@ def test_storage_holds_only_proposal_ids():
     assert writes and all("token" not in w.lower() for w in writes), writes
 
 
-def test_backend_makes_no_outbound_network_call():
+def test_outbound_network_calls_are_confined_to_the_worker_price_adapter():
     banned = re.compile(r"^\s*(import|from)\s+(urllib\.request|urllib3|requests|http\.client|"
                         r"httpx|socket|aiohttp|smtplib|ftplib|xmlrpc)\b|__import__\(",
                         re.MULTILINE)
     offenders = [p for p in PACKAGE.rglob("*.py") if banned.search(text(p))]
-    assert offenders == []
+    assert offenders == [PACKAGE / "integrations" / "prices.py"]
 
 
 def test_workspace_route_only_serves_files_and_the_bootstrap():

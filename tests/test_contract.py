@@ -62,7 +62,7 @@ EXPECTED_ERRORS = {
         "401": {"UNAUTHORIZED"},
         "404": {"NOT_FOUND"},
         "409": {"PROPOSAL_ALREADY_COMMITTED", "PROPOSAL_AUTHOR_UNKNOWN",
-                "INSUFFICIENT_CASH", "INSUFFICIENT_SHARES"},
+                "INSUFFICIENT_CASH", "INSUFFICIENT_SHARES", "IDEMPOTENCY_KEY_REUSED"},
     },
     ("get", "/groups/{g}/scenarios/{s}"): {
         "401": {"UNAUTHORIZED"},

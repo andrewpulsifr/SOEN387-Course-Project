@@ -10,8 +10,8 @@ def migrations_applied(conninfo):
             conninfo, connect_timeout=3, options="-c statement_timeout=3000",
         ) as conn:
             versions = {row[0] for row in conn.execute(
-                "SELECT version FROM schema_migrations WHERE version IN (1, 2, 3)"
+                "SELECT version FROM schema_migrations WHERE version IN (1, 2, 3, 4)"
             )}
-            return versions == {1, 2, 3}
+            return versions == {1, 2, 3, 4}
     except psycopg.Error:
         return False

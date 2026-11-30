@@ -11,8 +11,7 @@ wire representations, not claims that the final handlers already exist.
 Issue #33 promotes ownership and preserved historical reads, optional keyed
 draft creation, and legacy command guards into the served contract and live
 checks. The deployed Apply still requires an approver on authored proposals;
-author-only Apply and reviews land with the review workflow. Analysis remains
-synchronous. The candidate continues to specify those remaining behaviors.
+author-only Apply and reviews land with the review workflow. Issue #35 promotes keyed async analysis, four-state polling and optional failure details into the served contract. The candidate continues to specify the remaining review behaviors.
 
 Run `python3 -m pytest tests/test_final_contract.py` to validate both documents as
 OpenAPI and validate every candidate request, response and response-header example
@@ -141,8 +140,7 @@ labels/formatters for omitted or unknown metadata.
 Compatibility is narrow: an old consumer must tolerate additional properties to
 read responses containing `failure` or `metricUnits`; a new consumer must handle
 their omission. The milestone strict response schemas reject these additions.
-Its closed error enum rejects the new business codes. The synchronous conformance
-assertion that the first poll is READY must change when async handlers land.
+Its closed error enum rejects the new business codes. Live conformance now polls the actual service to a terminal state rather than assuming the first poll is READY.
 Author-only Apply/replay replaces the milestone's approver-only rule, and legacy
 drafts become read-only. These are explicit release boundaries, not additive
 compatibility claims. Actual two-generation consumer behavior belongs with the

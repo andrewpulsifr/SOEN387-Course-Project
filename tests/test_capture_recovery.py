@@ -3,10 +3,13 @@
 import psycopg
 import pytest
 from contextlib import contextmanager
+import threading
+import time
 
 from clearfolio.db.analysis import AnalysisRepository
 from clearfolio.integrations.prices import PriceProvider
 from clearfolio.services.analysis import AnalysisWorker
+from clearfolio.worker import run
 from test_analysis_worker import job_row, worker
 from test_async_admission import admit
 from test_price_provider import http, live_provider
@@ -102,3 +105,30 @@ def test_terminated_attempt_abandons_before_intent_and_capture(client, portfolio
         assert job_row(portfolio_db)[0] == 0
         with psycopg.connect(portfolio_db) as conn:
             assert conn.execute("SELECT status, capture_intent FROM scenarios").fetchone() == ("RUNNING", None)
+
+
+def test_idle_timeout_abandons_attempt_and_same_worker_continues(client, portfolio_db):
+    accepted = admit(client, draft(client).json["proposalId"]).json
+    with live_provider() as url:
+        runner = AnalysisWorker(AnalysisRepository(portfolio_db, idle_timeout=0.3),
+                                PriceProvider(url, "test-plan"))
+        snapshot = runner.provider.snapshot
+        calls = []
+        def suspend_first_attempt(scenario):
+            result = snapshot(scenario)
+            calls.append(scenario)
+            if len(calls) == 1:
+                time.sleep(0.4)  # PostgreSQL terminates the idle attempt session.
+            return result
+        runner.provider.snapshot = suspend_first_attempt
+        stopped = threading.Event()
+        run_once = runner.run_once
+        def stop_after_success():
+            result = run_once()
+            stopped.set()
+            return result
+        runner.run_once = stop_after_success
+        run(runner, stopped, poll_interval=0.01)
+        assert len(calls) == 2
+        assert job_row(portfolio_db)[:4] == (1, 0, "processing", "done")
+        assert client.get(accepted["statusUrl"], headers=headers()).json["status"] == "READY"

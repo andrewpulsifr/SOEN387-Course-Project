@@ -36,7 +36,7 @@ import pytest
 from playwright.sync_api import expect
 
 from contract import validate_response
-from live_server import request_json
+from live_server import request_json, wait_scenario
 from test_browser_proposals import create, is_read, watch_posts
 from test_browser_scenario import EXPECTED
 from test_browser_workspace import (  # noqa: F401 (fixtures used by name)
@@ -146,7 +146,8 @@ def options(page):
 def analyze(page):
     """Click Analyze; return (202 response, scenario read) once the review is settled."""
     with page.expect_response(is_read):
-        with page.expect_response(is_scenario_read) as read:
+        with page.expect_response(lambda r: is_scenario_read(r)
+                                  and r.json().get("status") in {"READY", "FAILED"}) as read:
             with page.expect_response(is_analyze) as info:
                 page.click("#analyze")
     return info.value, read.value
@@ -205,6 +206,7 @@ def test_analyze_follows_its_own_202_and_reviews_the_saved_snapshot(
     assert real.headers["location"] == accepted["statusUrl"]
     status, other = request_json(demo_origin, f"/groups/1/proposals/{pid}/scenarios",
                                  "g1-approver1", {})
+    assert wait_scenario(demo_origin, other, "g1-approver1")[1]["status"] == "READY"
     assert status == 202 and other["scenarioId"] > accepted["scenarioId"]
     # A re-read of the same proposal meanwhile neither reads that newer latest
     # scenario nor supersedes the held Analyze.
@@ -264,6 +266,7 @@ def test_analyze_follows_its_own_202_and_reviews_the_saved_snapshot(
                                 {"side": "SELL", "securityId": "A", "quantity": 1})
     status, sell_scenario = request_json(
         demo_origin, f"/groups/1/proposals/{sell['proposalId']}/scenarios", "g1-member", {})
+    assert wait_scenario(demo_origin, sell_scenario, "g1-member")[1]["status"] == "READY"
     status, _ = request_json(
         demo_origin, f"/groups/1/proposals/{sell['proposalId']}/commit", "g1-approver1",
         {"scenarioId": sell_scenario["scenarioId"], "expectedVersion": 0}, key="sc-03")
@@ -715,7 +718,8 @@ def test_analysis_keyboard_details_and_narrow_layout(
         "+ getComputedStyle(document.activeElement).outlineWidth")
     assert outline == "solid 3px"
     with page.expect_response(is_read):
-        with page.expect_response(is_scenario_read) as read:
+        with page.expect_response(lambda r: is_scenario_read(r)
+                                  and r.json().get("status") == "READY") as read:
             with page.expect_response(is_analyze) as info:
                 page.keyboard.press("Enter")
     assert info.value.status == 202

@@ -12,7 +12,7 @@ from clearfolio.db.migrate import migrate
 from clearfolio.db.seed import DATA_TABLES, seed
 from contract import validate_response
 from dbfixtures import database_url, disposable_database
-from live_server import live_server, request_json
+from live_server import live_server, request_json, wait_scenario
 
 
 def require(condition, message):
@@ -30,7 +30,7 @@ def prepare_case(url, count=2):
         path = f"/groups/2/proposals/{proposal['proposalId']}"
         status, accepted = request_json(url, path + "/scenarios", "g2-member", {})
         require(status == 202, f"Scenario failed: HTTP {status} {accepted}")
-        status, scenario = request_json(url, accepted["statusUrl"], "g2-member")
+        status, scenario = wait_scenario(url, accepted, "g2-member")
         require(status == 200 and scenario["status"] == "READY"
                 and scenario["portfolioVersion"] == 0,
                 f"Expected READY at v0: HTTP {status} {scenario}")

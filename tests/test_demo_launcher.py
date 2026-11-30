@@ -128,6 +128,14 @@ def commit_sell_one_a(page, origin, tokens):
     path = f"/groups/1/proposals/{proposal['proposalId']}"
     status, accepted = post(path + "/scenarios", "g1-member", {})
     assert status == 202
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
+        response = page.request.get(origin + accepted["statusUrl"], headers={
+            "Authorization": "Bearer " + tokens["g1-member"]})
+        if response.json()["status"] in {"READY", "FAILED"}:
+            break
+        time.sleep(0.02)
+    assert response.json()["status"] == "READY"
     status, _ = post(path + "/commit", "g1-approver1",
                      {"scenarioId": accepted["scenarioId"], "expectedVersion": 0}, key="la-01")
     assert status == 201

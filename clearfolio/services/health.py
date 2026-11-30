@@ -1,4 +1,4 @@
-"""Readiness policy: database access plus both migrations, apart from liveness.
+"""Readiness policy: database access plus all migrations, apart from liveness.
 
 Course: chapter11/app.py:29-50, with dependency checks moved out of the route
 to retain the project's three layers (accepted design section 6).

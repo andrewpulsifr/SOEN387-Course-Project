@@ -13,7 +13,7 @@ from clearfolio.db.migrate import migrate
 from clearfolio.db.seed import seed
 from contract import load_contract, validate_response
 from dbfixtures import disposable_database
-from live_server import live_server, request_json
+from live_server import live_server, request_json, wait_scenario
 
 HTTP_METHODS = {"get", "put", "post", "delete", "options", "head", "patch", "trace"}
 IN_PROCESS_EVIDENCE = "covered in-process by #3, #6, #7 and #15"
@@ -122,10 +122,15 @@ def exercise(checks):
     check("get", proposal, path, 200, subject=member)
     check("post", scenarios, path + "/scenarios", 400, subject=member,
           body={"extra": True}, code="INVALID_REQUEST")
-    accepted = check("post", scenarios, path + "/scenarios", 202, subject=member, body={})
+    accepted = check("post", scenarios, path + "/scenarios", 202, subject=member, body={}, key="analysis")
+    assert check("post", scenarios, path + "/scenarios", 202, subject=member,
+                 body={}, key="analysis") == accepted
+    check("post", scenarios, path + "/scenarios", 409, subject=approver,
+          body={}, key="analysis", code="IDEMPOTENCY_KEY_REUSED")
+    wait_scenario(checks.url, accepted, member)
     ready = check("get", scenario, accepted["statusUrl"], 200, subject=member)
     if ready["status"] != "READY":
-        raise AssertionError(f"First scenario poll must be READY: {ready}")
+        raise AssertionError(f"Scenario must finish READY: {ready}")
     terms = {"scenarioId": accepted["scenarioId"], "expectedVersion": ready["portfolioVersion"]}
     check("post", commit, path + "/commit", 400, subject=approver,
           body=terms, code="INVALID_REQUEST")  # required key omitted

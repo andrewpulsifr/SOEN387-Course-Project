@@ -38,6 +38,7 @@ REPO = Path(__file__).resolve().parent.parent
 COMPOSE_FILE = REPO / "compose.demo.yaml"
 DEFAULT_PROJECT = "clearfolio-demo"
 API_IMAGE = "clearfolio-demo-api:local"
+PROVIDER_IMAGE = "clearfolio-demo-provider:local"
 DB_IMAGE = "postgres:17"
 DEFAULT_API_PORT = 8387
 DEFAULT_DB_PORT = 55387
@@ -83,7 +84,7 @@ def prepare(project):
         print(f"Pulling {DB_IMAGE} ...", flush=True)
         run(["docker", "pull", DB_IMAGE])
     print(f"Building {API_IMAGE} from this checkout ...", flush=True)
-    run(compose_command(project, "build", "api"), env)
+    run(compose_command(project, "build", "api", "price-provider"), env)
     print("Prepared. Launch offline with: python3 scripts/demo.py")
 
 
@@ -125,7 +126,7 @@ def wait_for_api(origin, launch_id, timeout):
 
 
 def launch(args):
-    if not image_present(API_IMAGE) or not image_present(DB_IMAGE):
+    if not all(image_present(image) for image in (API_IMAGE, DB_IMAGE, PROVIDER_IMAGE)):
         raise LaunchError(
             f"The demo images are not prepared ({API_IMAGE}, {DB_IMAGE}). While online, "
             "run once: python3 scripts/demo.py --prepare")
@@ -138,6 +139,8 @@ def launch(args):
     try:
         run(compose_command(args.project, "up", "-d", "--no-build", "--pull", "never",
                             "--wait", "db"), env)
+        run(compose_command(args.project, "up", "-d", "--no-build", "--pull", "never",
+                            "price-provider", "worker"), env)
         # Only the API is recreated, with a new secret and launch id; data is kept.
         run(compose_command(args.project, "up", "-d", "--no-build", "--pull", "never",
                             "--no-deps", "--force-recreate", "api"), env)

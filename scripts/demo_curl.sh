@@ -53,8 +53,18 @@ call POST "/groups/1/proposals/$PROPOSAL/scenarios" "$MEMBER" '{}'
 SCENARIO=$(printf '%s' "$OUT" | jq -r .scenarioId)
 STATUS_URL=$(printf '%s' "$OUT" | jq -r .statusUrl)
 
-step "First poll is READY (oracle: mean 0.00227 -> 0.00505, volatility 0.0481 -> 0.00509)"
+step "Poll to READY (oracle: mean 0.00227 -> 0.00505, volatility 0.0481 -> 0.00509)"
 call GET "$STATUS_URL" "$MEMBER"
+POLL_COUNT=0
+while [ "$(printf '%s' "$OUT" | jq -r .status)" != READY ]; do
+    if [ "$(printf '%s' "$OUT" | jq -r .status)" = FAILED ] || [ "$POLL_COUNT" -ge 100 ]; then
+        echo "Analysis did not complete successfully" >&2
+        exit 1
+    fi
+    sleep 0.25
+    POLL_COUNT=$((POLL_COUNT + 1))
+    call GET "$STATUS_URL" "$MEMBER"
+done
 
 BODY="{\"scenarioId\":$SCENARIO,\"expectedVersion\":0}"
 

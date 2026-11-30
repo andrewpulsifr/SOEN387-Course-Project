@@ -33,7 +33,7 @@ import pytest
 from playwright.sync_api import expect
 
 from contract import validate_response
-from live_server import request_json
+from live_server import request_json, wait_scenario
 from test_browser_analysis import (
     analyze, expect_review, is_analyze, is_scenario_read, open_page, proposal_state, saved, wait,
 )
@@ -154,6 +154,7 @@ def api_commit(origin, url, side, security, quantity, key):
     pid = proposal["proposalId"]
     status, scenario = request_json(origin, f"/groups/1/proposals/{pid}/scenarios",
                                     "g1-approver2", {})
+    assert wait_scenario(origin, scenario, "g1-approver2")[1]["status"] == "READY"
     assert status == 202
     version = portfolio_rows(url, 1)["version"]
     status, body = request_json(origin, f"/groups/1/proposals/{pid}/commit", "g1-approver2",

@@ -21,23 +21,19 @@ Code is layered: routes (HTTP only) → services (domain logic) → data layer (
 
 ## Milestone features
 
-- Six group operations under `/groups/{g}`: draft a proposal, read the portfolio, read a proposal, request a scenario (202 with a status URL, first poll READY), read a scenario, commit a proposal
+- Six group operations under `/groups/{g}`: draft a proposal, read the portfolio, read a proposal, request a scenario (202 with a status URL; poll to READY or FAILED), read a scenario, commit a proposal
 - Signed HS256 bearer tokens; group membership and approver role come from the database
 - Commit protected under concurrency: portfolio row lock, expected-version check, durable `Idempotency-Key` outcomes
 - Owned drafts with optional exact-byte `Idempotency-Key` replay, scoped to the current member and group
 - Populated milestone upgrades preserve proposals, saved scenarios, the ledger and old Apply outcomes; unknown authors remain `null`
+- Durable QUEUED → RUNNING → READY/FAILED analysis, keyed capture intent and bounded compensation
+- Provider-call timeout with bounded retry, full-jitter backoff and durable dead letters
 - Historical mean return and sample volatility from versioned fixtures, for current and proposed holdings
 - One JSON error shape `{"code", "message"}` from a locked catalog, never a stack trace
 - `GET /health/live` (process) and `GET /health/ready` (database and migrations)
 - One JSON log line per request with a request id, echoed in the `X-Request-ID` header; tokens are never logged
 - Swagger UI as the test front end
 - The ClearFolio workspace: a plain HTML/CSS/JavaScript client in `frontend/`, served at `/` by the same service, with an isolated demo launcher
-
-## Deferred to Week 12
-
-- Async worker and transactional outbox (scenarios are computed synchronously for now)
-- QUEUED, RUNNING and FAILED scenario states are in the contract but only READY is produced
-- Stability measure (rate limit, timeout and retry, circuit breaker or cache)
 
 ## Run the service
 
@@ -60,20 +56,19 @@ the Compose network at `http://price-provider:8001`, with no host port. Its
 business calls share an environment-supplied data-plan credential; inspection
 uses its own credential. Existing `.env` files need the `PRICE_PROVIDER_*` settings from
 `.env.example`; missing credentials stop provider startup. It owns an in-memory
-plan and fixture copy; its effects never touch the group ledger. API/worker
-integration remains a later slice.
+plan and fixture copy; its effects never touch the group ledger. A separately deployed worker calls it behind the service boundary; admission and reads never call the provider. See [async analysis](docs/async-analysis.md) for budgets, recovery and configuration.
 
 `CLEARFOLIO_PRICE_FIXTURE` picks the packaged price fixture once at startup: `prices-v1` (the default, matching `docs/risk-fixture-oracle.md`) or `prices-demo-v2` (a reviewed synthetic path for the historical comparison, with the same final prices). Any other value stops startup with `Unsupported price fixture`. Every READY scenario records its `fixtureVersion` and saves its Current/Proposed `history` (growth index from 100 and 20-return rolling daily volatility); reading a scenario returns what was saved and never recalculates it.
 
 Stop with `docker compose down`.
 
-On first start, the API applies the three ordered migrations (each in its own
+On first start, the API applies the four ordered migrations (each in its own
 transaction) and seeds the demo data atomically before serving. Migration 3
 marks existing proposals and Apply outcomes as legacy without inventing identities.
 Later starts preserve data; incomplete seed
 state fails startup with a `Partial initialization` message instead of
 overwriting data. Readiness returns 200 only while the database is reachable
-and all three migrations are recorded; otherwise it returns 503 `NOT_READY`.
+and all four migrations are recorded; otherwise it returns 503 `NOT_READY`.
 
 New proposals record the authenticated subject as `author`. Drafting reserves
 nothing. A supplied draft key replays the original 201 status and body for

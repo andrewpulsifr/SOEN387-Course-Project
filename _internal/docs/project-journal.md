@@ -2290,3 +2290,24 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Immutable capture recovery #35
 - **Decision:** Commit capture intent and result on a second connection under the proposal FOR SHARE draft recheck; capture and reclaim use capture-{id}. Probe attempt liveness before effects and condition READY on RUNNING plus the exact saved intent.
 - **Reason:** ADR-0009, D-0136/D-0137; CP-03/07/26/29. Sixteen PostgreSQL/provider checks pass, including independently visible intent, provider capture followed by rollback, immutable recovery after proposal commitment, failed intent write, stale terminal write and explicit backend termination.
+
+## D-0152 · decision · 2026-11-30 00:05
+
+- **Stage:** 4
+- **Title:** Durable compensation #35
+- **Decision:** Implement committed compensation phase and original reason before void, separate three-attempt void budget, void-only reclaim, atomic terminal outcomes and durable dead letters with post-commit ERROR events. Wire the separate worker into Compose and the isolated demo and poll actual service statuses in the workspace.
+- **Reason:** ADR-0009 and D-0141; CP-07/08/17/26/28/29. Test-first real-provider compensation failures now pass, including lost replies, decline, malformed data, expiry, both unresolved outcomes, independent processing and actual Chromium lifecycle polling. Documentation and readability passes completed; final full-suite and two-axis review remain closing gates.
+
+## I-0102 · issue · 2026-11-30 00:06
+
+- **Stage:** 4
+- **Title:** External spec review model unavailable
+- **Body:** codex exec review used the configured gpt-6.2-sol model, which the CLI account rejected with model_not_found before any review. Local tool streams also reported closed transport. No review pass is claimed; select an available CLI review model and rerun both axes read-only.
+- **Ticket:** #35
+
+## I-0103 · issue · 2026-11-30 00:08
+
+- **Stage:** 4
+- **Title:** Review subprocess database probe sandboxed
+- **Body:** The independent spec reviewer attempted a local PostgreSQL liveness experiment, but its nested sandbox denied TCP access to 127.0.0.1:5432 (Operation not permitted). The parent process has already run the real PostgreSQL/provider checks and runs the full suite with approved unsandboxed execution. No test skip or review pass is inferred from that failed probe.
+- **Ticket:** #35

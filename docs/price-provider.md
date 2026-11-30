@@ -2,8 +2,9 @@
 
 This independent Flask process owns a copy of the synthetic CAD fixture and an
 in-memory data plan. It has no connection to PostgreSQL or the group ledger.
-The API and worker integration is delivered separately. ADR-0008 describes the
-hold, capture and compensation decision.
+The [separate analysis worker](async-analysis.md) calls it through an adapter;
+API requests never do. ADR-0008 describes the hold, capture and compensation
+decision.
 
 ## HTTP examples (defined before handlers)
 
@@ -76,7 +77,7 @@ call, including replay calls. Health and inspection never consume controls.
 | Mode | Effect |
 | --- | --- |
 | `503` | Return `503 {"error":"UNAVAILABLE"}` before any effect; no stored outcome |
-| `timeout` | Commit the normal effect and delay the response (default 3 seconds, longer than the planned 2-second worker timeout) |
+| `timeout` | Commit the normal effect and delay the response (default 3 seconds, longer than the default 2-second worker timeout) |
 | `delay` | Commit the normal effect, then delay the response by the supplied `delay` seconds |
 | `misaligned` | A new snapshot holds normally and returns HTTP 200 with an interior dated price removed from one security |
 | `malformed` | A new snapshot holds normally and returns HTTP 200 with `fixture.securities` missing |

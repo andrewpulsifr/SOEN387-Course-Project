@@ -54,7 +54,7 @@ def milestone_db(empty_database, tmp_path):
                                              "expectedVersion": 0}).encode()).hexdigest(),
                           status, Jsonb(body)))
     before = historical_rows(empty_database)
-    assert migrate(empty_database) == ["003_owned_records.sql"]
+    assert migrate(empty_database) == ["003_owned_records.sql", "004_analysis_outbox.sql"]
     assert migrate(empty_database) == []
     return empty_database, before
 
@@ -64,7 +64,8 @@ def historical_rows(url):
         "proposals": "id, group_id, side, security_id, quantity, state, draft_version, created_at",
         "idempotency_outcomes": "id, group_id, idempotency_key, method, path, request_hash, "
                                 "status_code, response_body, created_at",
-        "scenarios": "*", "ledger_transactions": "*", "portfolios": "*", "holdings": "*",
+        "scenarios": "id, group_id, proposal_id, status, portfolio_version, inputs, results, created_at",
+        "ledger_transactions": "*", "portfolios": "*", "holdings": "*",
     }
     with psycopg.connect(url) as conn:
         return {table: conn.execute(sql.SQL("SELECT {} FROM {} ORDER BY 1").format(

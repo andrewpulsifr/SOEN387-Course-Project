@@ -36,7 +36,7 @@ def test_rejects_dates_and_valuation_even_with_right_count_and_end(fault):
     elif fault == "interior":
         # All securities agree, count/end are right, but this is not the saved window.
         for series in body["securities"].values():
-            series[0]["date"] = "2026-08-31"
+            series[30]["date"] = "2026-08-31"
     else:
         rows[-1]["priceCad"] = "100.01"
     with pytest.raises(AnalysisInvalid) as error:

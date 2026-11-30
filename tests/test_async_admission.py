@@ -41,6 +41,8 @@ def test_queued_metadata_and_exact_keyed_replay(client, portfolio_db):
         assert admit(client, proposal, subject=subject, body=body).json["code"] == "IDEMPOTENCY_KEY_REUSED"
     assert admit(client, proposal, subject="g1-outsider").status_code == 404
     assert admit(client, proposal, key="fresh").json["code"] == "PROPOSAL_ALREADY_COMMITTED"
+    other = draft(client).json["proposalId"]
+    assert admit(client, other).json["code"] == "IDEMPOTENCY_KEY_REUSED"
 
 
 def test_simultaneous_key_admits_one_pair(client, portfolio_db):

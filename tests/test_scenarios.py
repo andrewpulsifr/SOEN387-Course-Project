@@ -40,10 +40,23 @@ def ready(client, proposal_id, group=1, subject="g1-member"):
     response = request_scenario(client, proposal_id, group, subject)
     accepted = checked(response, "post", 202)
     assert response.headers["Location"] == accepted["statusUrl"]
+    process_analysis(client.application.config["DATABASE_URL"],
+                     client.application.config["PRICE_FIXTURE"])
     body = checked(client.get(accepted["statusUrl"], headers=headers(subject)), "get", 200)
     assert body["scenarioId"] == accepted["scenarioId"]
     assert body["status"] == "READY"
     return accepted, body
+
+
+def process_analysis(conninfo, fixture="prices-v1"):
+    from clearfolio.db.analysis import AnalysisRepository
+    from clearfolio.integrations.prices import PriceProvider
+    from clearfolio.services.analysis import AnalysisWorker
+    from test_price_provider import CONFIG, live_provider
+    with live_provider({**CONFIG, "PLAN_UNITS": 10000, "FIXTURE": fixture}) as url:
+        worker = AnalysisWorker(AnalysisRepository(conninfo), PriceProvider(url, "test-plan"))
+        while worker.run_once():
+            pass
 
 
 @pytest.mark.dod5
@@ -98,6 +111,7 @@ def test_oracle_over_real_http(portfolio_db):
             accepted = json.load(response)
             validate_response("post", REQUEST_PATH, 202, accepted)
             assert response.headers["Location"] == accepted["statusUrl"]
+        process_analysis(portfolio_db)
         with urlopen(Request(base + accepted["statusUrl"], headers=headers()), timeout=5) as response:
             assert response.status == 200
             body = json.load(response)
@@ -370,7 +384,7 @@ def test_fixture_is_selected_from_the_environment(monkeypatch, portfolio_db):
 
 
 @pytest.mark.dod5
-def test_snapshot_is_read_only_repeatable_read_and_released_before_calculation(
+def test_admission_snapshot_is_released_before_worker_calculation(
         client, portfolio_db, monkeypatch):
     from clearfolio import risk
 
@@ -382,9 +396,8 @@ def test_snapshot_is_read_only_repeatable_read_and_released_before_calculation(
     @contextmanager
     def observed_session(read_only=False):
         with original_session(read_only=read_only) as session:
-            if read_only:
-                assert session.conn.execute("SHOW transaction_isolation").fetchone()[0] == "repeatable read"
-                assert session.conn.execute("SHOW transaction_read_only").fetchone()[0] == "on"
+            if not read_only:
+                assert session.conn.execute("SHOW transaction_isolation").fetchone()[0] == "read committed"
                 snapshots.append(session.conn)
             yield session
 

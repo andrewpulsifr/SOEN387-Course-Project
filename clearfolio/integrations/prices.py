@@ -1,6 +1,7 @@
 """Bounded HTTP calls and wire validation for the metered price provider."""
 
 from datetime import date, datetime, timezone
+from http.client import HTTPException
 import json
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -15,22 +16,27 @@ class ProviderFailure(Exception):
         super().__init__(reason)
 
 
+def require(condition):
+    if not condition:
+        raise ValueError("Invalid provider shape")
+
+
 def parse_snapshot(body, scenario_id):
     try:
-        assert isinstance(body, dict)
-        assert body["snapshotKey"] == f"scenario-{scenario_id}" and body["status"] == "HELD"
+        require(isinstance(body, dict))
+        require(body["snapshotKey"] == f"scenario-{scenario_id}" and body["status"] == "HELD")
         expires = datetime.fromisoformat(body["expiresAt"])
-        assert expires.tzinfo is not None
+        require(expires.tzinfo is not None)
         fixture = body["fixture"]
-        assert fixture["currency"] == "CAD" and isinstance(fixture["version"], str)
-        assert isinstance(fixture["securities"], dict) and fixture["securities"]
+        require(fixture["currency"] == "CAD" and isinstance(fixture["version"], str))
+        require(isinstance(fixture["securities"], dict) and fixture["securities"])
         for security, rows in fixture["securities"].items():
-            assert isinstance(security, str) and security and isinstance(rows, list)
+            require(isinstance(security, str) and security and isinstance(rows, list))
             for row in rows:
-                assert isinstance(row, dict) and isinstance(row["date"], str)
-                assert date.fromisoformat(row["date"]).isoformat() == row["date"]
+                require(isinstance(row, dict) and isinstance(row["date"], str))
+                require(date.fromisoformat(row["date"]).isoformat() == row["date"])
                 price_to_cents(row["priceCad"])
-    except (AssertionError, KeyError, TypeError, ValueError, OverflowError):
+    except (KeyError, TypeError, ValueError, OverflowError):
         raise AnalysisInvalid("INVALID_PROVIDER_DATA") from None
     return body
 
@@ -64,7 +70,7 @@ class PriceProvider:
                     pass
             exc.close()
             raise ProviderFailure(reason, retryable=exc.code in {500, 502, 503, 504}) from None
-        except (URLError, TimeoutError, ConnectionError, OSError):
+        except (URLError, TimeoutError, ConnectionError, OSError, HTTPException):
             raise ProviderFailure("PROVIDER_UNAVAILABLE", retryable=True) from None
         except (ValueError, UnicodeError, RecursionError):
             raise AnalysisInvalid("INVALID_PROVIDER_DATA") from None
@@ -78,6 +84,7 @@ class PriceProvider:
     def _transition(self, operation, prefix, scenario_id):
         body = self._post(operation, prefix, scenario_id)
         if (not isinstance(body, dict) or body.get("snapshotKey") != f"scenario-{scenario_id}"
+                or not isinstance(body.get("status"), str)
                 or body.get("status") not in {"CAPTURED", "VOIDED", "EXPIRED", "ABSENT"}):
             raise AnalysisInvalid("INVALID_PROVIDER_DATA")
         return body["status"]

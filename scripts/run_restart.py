@@ -29,7 +29,7 @@ from clearfolio.db.migrate import migrate
 from clearfolio.db.seed import seed
 from contract import validate_response
 from dbfixtures import disposable_database
-from live_server import live_server, request_json
+from live_server import live_server, request_json, wait_scenario
 from race_harness import demo_snapshot, prepare_case, require
 
 DEMO_FIXTURE = {"PRICE_FIXTURE": "prices-demo-v2"}
@@ -51,6 +51,7 @@ def prepare_history_case(url, conninfo):
     path = f"/groups/1/proposals/{proposal['proposalId']}"
     status, accepted = request_json(url, path + "/scenarios", "g1-member", {})
     require(status == 202, f"History scenario failed: HTTP {status} {accepted}")
+    wait_scenario(url, accepted)
     scenario = read_scenario(url, accepted["statusUrl"])
     status, committed = request_json(
         url, path + "/commit", "g1-approver1",
@@ -69,6 +70,7 @@ def save_legacy_and_commit(url, conninfo):
     path = f"/groups/1/proposals/{proposal['proposalId']}"
     status, accepted = request_json(url, path + "/scenarios", "g1-member", {})
     require(status == 202, f"Legacy scenario failed: HTTP {status} {accepted}")
+    wait_scenario(url, accepted)
     with psycopg.connect(conninfo, connect_timeout=3) as conn:
         conn.execute("UPDATE scenarios SET results = results - 'history' WHERE id = %s",
                      (accepted["scenarioId"],))

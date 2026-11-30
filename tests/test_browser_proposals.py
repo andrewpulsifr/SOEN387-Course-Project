@@ -30,7 +30,7 @@ import pytest
 from playwright.sync_api import expect
 
 from contract import validate_response
-from live_server import request_json
+from live_server import request_json, wait_scenario
 from test_browser_workspace import (  # noqa: F401 (fixtures used by name)
     assert_clean_evidence, assert_no_token_leak, captures_off, demo_origin, demo_tokens,
     evidence, portfolio_rows,
@@ -223,6 +223,7 @@ def test_create_open_select_and_refresh_saved_proposals(
         page.select_option("#remembered", str(second["proposalId"]))
     status, accepted = request_json(
         demo_origin, f"/groups/1/proposals/{second['proposalId']}/scenarios", "g1-member", {})
+    assert wait_scenario(demo_origin, accepted, "g1-member")[1]["status"] == "READY"
     assert status == 202
     held = []
     page.route(f"**/groups/1/proposals/{second['proposalId']}", lambda route: held.append(route))

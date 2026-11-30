@@ -1080,9 +1080,16 @@
     }
     if (kind === "PENDING") {
       showScenarioError(`Scenario ${id} is ${body.status}: no results to compare`,
-        "The service holds no saved Current/Proposed result for this scenario, so nothing is "
-        + "compared. This service analyzes before it answers, so this state is not expected; "
-        + "select Refresh analyses, or Analyze again for a new scenario.");
+        body.status === "FAILED"
+          ? (body.failure && typeof body.failure.message === "string"
+            ? body.failure.message : "Analysis failed. No saved comparison is available.")
+          : "Analysis is processing. This page polls automatically; no portfolio assets change.");
+      if (body.status !== "FAILED") {
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        if (mine === scenarioGeneration && selectedScenario === id) {
+          return loadScenario(id, url, `Polling scenario ${id}…`);
+        }
+      }
       return false;
     }
     if (response.status === 200) {
@@ -1131,7 +1138,8 @@
     $("scenario").setAttribute("aria-busy", "true");
     const path = `/groups/${ctx.group}/proposals/${proposal.proposalId}/scenarios`;
     // No AbortController: aborting cannot undo a scenario the service may have saved.
-    const { response, body } = await call("POST", path, ctx);
+    const { response, body } = await call("POST", path, ctx,
+      { key: newKey("analysis") });
     analyzing = false;
     updateScenarioControls();
     if (mine !== reviewGeneration) return; // another proposal or context owns the review now

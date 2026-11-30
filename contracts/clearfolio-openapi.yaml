@@ -637,6 +637,8 @@ components:
             Optional. Present on READY results computed since history was
             added; older READY results omit it and stay valid and committable.
             When present it must be complete and well formed.
+        failure:
+          $ref: "#/components/schemas/ScenarioFailure"
       if:
         properties:
           status: { const: READY }
@@ -650,6 +652,19 @@ components:
           proposed: { type: "null" }
         not:
           required: [history]
+
+    ScenarioFailure:
+      type: object
+      required: [code, message, recommendedAction]
+      additionalProperties: false
+      description: >
+        Optional FAILED details. Code and recommendedAction are open strings.
+        Unknown or absent details require generic display with no action.
+        ANALYSIS_REQUIRES_SUPPORT has no retry action; contact support.
+      properties:
+        code: { type: string, minLength: 1 }
+        message: { type: string, minLength: 1 }
+        recommendedAction: { type: string, minLength: 1 }
 
     ScenarioHistory:
       type: object

@@ -1,6 +1,6 @@
 """One attempt owns one PostgreSQL lock; backoff never holds it."""
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import psycopg
 
@@ -57,9 +57,20 @@ def test_real_503_commits_budget_next_time_and_visible_running(client, portfolio
         before = datetime.now(timezone.utc)
         assert runner.run_once()
         row = job_row(portfolio_db)
-        assert row[0] == 1 and row[4] > before
+        assert row[0] == 1 and row[4] >= before + timedelta(seconds=0.5)
         assert not runner.run_once()
         assert client.get(accepted["statusUrl"], headers=headers()).json["status"] == "RUNNING"
         due(portfolio_db)
+        before = datetime.now(timezone.utc)
         runner.run_once()
-        assert job_row(portfolio_db)[0] == 2
+        row = job_row(portfolio_db)
+        assert row[0] == 2 and row[4] >= before + timedelta(seconds=1)
+
+
+def test_terminal_reclaim_closes_without_provider_calls(client, portfolio_db):
+    admit(client, draft(client).json["proposalId"])
+    with psycopg.connect(portfolio_db) as conn:
+        conn.execute("UPDATE scenarios SET status = 'FAILED'")
+    runner = worker(portfolio_db, "http://unreachable")
+    assert runner.run_once()
+    assert job_row(portfolio_db)[:4] == (0, 0, "processing", "done")

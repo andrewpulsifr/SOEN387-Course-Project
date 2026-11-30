@@ -157,6 +157,7 @@ def test_remaining_business_failures_stay_bound_after_repair(client, portfolio_d
     with psycopg.connect(portfolio_db) as conn:
         original = conn.execute("SELECT * FROM scenarios WHERE id = %s", (scenario,)).fetchone()
         if code == "SCENARIO_MISMATCH":
+            conn.execute("DELETE FROM outbox WHERE scenario_id = %s", (scenario,))
             conn.execute("DELETE FROM scenarios WHERE id = %s", (scenario,))
         elif code == "SCENARIO_NOT_READY":
             conn.execute("UPDATE scenarios SET status = 'RUNNING', results = NULL WHERE id = %s",
@@ -172,7 +173,8 @@ def test_remaining_business_failures_stay_bound_after_repair(client, portfolio_d
     with psycopg.connect(portfolio_db) as conn:
         if code == "SCENARIO_MISMATCH":
             values = (*original[:5], Jsonb(original[5]), Jsonb(original[6]), original[7])
-            conn.execute("INSERT INTO scenarios VALUES (%s,%s,%s,%s,%s,%s,%s,%s)", values)
+            conn.execute("INSERT INTO scenarios (id, group_id, proposal_id, status, portfolio_version, "
+                         "inputs, results, created_at) VALUES (%s,%s,%s,%s,%s,%s,%s,%s)", values)
         elif code in {"SCENARIO_NOT_READY", "STALE_SCENARIO"}:
             conn.execute("UPDATE scenarios SET status = 'READY', portfolio_version = 0, "
                          "results = %s WHERE id = %s", (Jsonb(original[6]), scenario))

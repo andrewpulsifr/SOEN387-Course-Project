@@ -23,6 +23,29 @@ services:
       timeout: 3s
       retries: 15
 
+  price-provider:
+    image: clearfolio-demo-provider:local
+    build:
+      context: .
+      dockerfile: Dockerfile.provider
+    environment:
+      PRICE_PROVIDER_API_KEY: local-demo-plan
+      PRICE_PROVIDER_INSPECTION_KEY: local-demo-inspection
+      PRICE_PROVIDER_FIXTURE: prices-demo-v2
+      PRICE_PROVIDER_PLAN_UNITS: 10000
+    expose: ["8001"]
+
+  worker:
+    image: clearfolio-demo-api:local
+    command: ["python3", "-m", "clearfolio.worker"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      CLEARFOLIO_DATABASE_URL: postgresql://clearfolio:clearfolio@db:5432/clearfolio
+      CLEARFOLIO_PROVIDER_URL: http://price-provider:8001
+      PRICE_PROVIDER_API_KEY: local-demo-plan
+
   api:
     # Built once by `python3 scripts/demo.py --prepare` (online); launches reuse it offline.
     image: clearfolio-demo-api:local

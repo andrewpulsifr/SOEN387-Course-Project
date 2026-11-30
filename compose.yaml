@@ -42,6 +42,22 @@ services:
       timeout: 3s
       retries: 15
 
+  worker:
+    build: .
+    command: ["python3", "-m", "clearfolio.worker"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      CLEARFOLIO_DATABASE_URL: "${CLEARFOLIO_DATABASE_URL:?set it in .env}"
+      CLEARFOLIO_PROVIDER_URL: http://price-provider:8001
+      PRICE_PROVIDER_API_KEY: "${PRICE_PROVIDER_API_KEY:-}"
+      CLEARFOLIO_PROVIDER_TIMEOUT: "${CLEARFOLIO_PROVIDER_TIMEOUT:-2}"
+      CLEARFOLIO_WORKER_IDLE_TIMEOUT: "${CLEARFOLIO_WORKER_IDLE_TIMEOUT:-10}"
+      CLEARFOLIO_RETRY_BASE: "${CLEARFOLIO_RETRY_BASE:-0.5}"
+      CLEARFOLIO_RETRY_FACTOR: "${CLEARFOLIO_RETRY_FACTOR:-2}"
+      CLEARFOLIO_RETRY_CAP: "${CLEARFOLIO_RETRY_CAP:-4}"
+
   api:
     build: .
     depends_on:

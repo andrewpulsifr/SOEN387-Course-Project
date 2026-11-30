@@ -13,6 +13,21 @@ class AnalysisInvalid(ValueError):
         super().__init__(reason)
 
 
+def failure_details(reason, *, unresolved_capture=False):
+    """Member-facing guidance excludes provider protocol and billing internals."""
+    if unresolved_capture:
+        code, message, action = "ANALYSIS_REQUIRES_SUPPORT", "Analysis needs support review.", "NONE"
+    elif reason in {"INVALID_PROVIDER_DATA", "MISALIGNED_DATES", "VALUATION_PRICE_MISMATCH"}:
+        code, message, action = "PRICE_DATA_INVALID", "Prices could not be validated.", "NONE"
+    elif reason == "PROPOSAL_ALREADY_COMMITTED":
+        code, message, action = reason, "This proposal has already been committed.", "NONE"
+    elif reason == "PROVIDER_DECLINED":
+        code, message, action = "PRICES_TEMPORARILY_UNAVAILABLE", "Prices are temporarily unavailable.", "REQUEST_LATER"
+    else:
+        code, message, action = "PROVIDER_UNAVAILABLE", "Analysis could not complete.", "REQUEST_NEW_SCENARIO"
+    return {"code": code, "message": message, "recommendedAction": action}
+
+
 def validate_aligned(body, inputs):
     """Require the saved 61 dates and valuation prices for every used security.
 

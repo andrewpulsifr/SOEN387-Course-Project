@@ -34,7 +34,7 @@ except ImportError as exc:  # pragma: no cover - exercised only on a broken setu
 from clearfolio.auth import TokenAuth
 from clearfolio.db.seed import seed
 from contract import validate_response
-from live_server import live_server
+from live_server import live_server, wait_scenario
 from test_browser_swagger import (
     CAPTURE_OPTIONS, assert_token_not_stored, click_and_capture, token_only_inside_masked_curl,
 )
@@ -141,6 +141,7 @@ def test_swagger_creates_and_reads_a_saved_historical_scenario(
     validate_response("post", "/groups/{g}/proposals/{p}/scenarios", 202, accepted)
     assert response.headers["location"] == accepted["statusUrl"]
     assert shown_response(request) == (202, accepted)
+    assert wait_scenario(demo_origin, accepted)[1]["status"] == "READY"
     rows = stored(fresh_db)["scenarios"]
     assert [row[:4] for row in rows] == [(accepted["scenarioId"], proposal_id, "READY", 0)]
     assert len(rows[0][4]["history"]["points"]) == 61

@@ -58,7 +58,7 @@ Authorized business failures are stored with the key (ADR-0005). A fresh key pla
 
 - Proposal keeps its trade terms and original draft version. Drafts reserve no cash or shares.
 - A proposal may have several READY scenarios; each preserves its inputs and results. Any same-proposal READY scenario at the current version may qualify for commit. The latest-summary read is deterministic; historical scenarios stay readable.
-- `POST .../scenarios` returns 202 with body `{"scenarioId": ..., "statusUrl": ...}` and a `Location` header equal to `statusUrl`. The first poll returns READY (ADR-0002).
+- `POST .../scenarios` returns 202 with body `{"scenarioId": ..., "statusUrl": ...}` and a `Location` header equal to `statusUrl`. The final-phase worker now advances QUEUED through RUNNING to READY or FAILED (ADR-0009 supersedes ADR-0002's synchronous milestone implementation).
 - Inputs are read in a read-only REPEATABLE READ snapshot; calculation runs after the snapshot is released.
 - Infeasible trade returns 409; a committed proposal rejects new analysis (see B7 above).
 - A stale approver requests a fresh scenario, reviews it and commits with a new key. No automatic acceptance and no queue.
