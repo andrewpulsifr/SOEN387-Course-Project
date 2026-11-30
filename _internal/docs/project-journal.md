@@ -2166,3 +2166,17 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Class alignment #32
 - **Decision:** TAUGHT CR-01/CR-03: the candidate describes the interface before handlers and validates request/response/header examples; the deployed milestone contract still drives live HTTP conformance. EXT: candidate schemas and live checks will be promoted together as each behavior lands, per the pre-coding Class alignment comment. Review against START b3b431e2ef45183855d08d0a6a19d4b8cf11e465 and issue #32 passed both independent axes: Standards zero actionable findings, Spec zero actionable findings. Six self-review example/prose findings were fixed in the reviewed commit and recorded as X-0056 through X-0061.
 - **Reason:** Chapter 2 section 2.8 pp18–19 and inspected <Ref>/chapter2/listing_2_3_conformance.py L12–17,L41 support the original pattern; reference-code provenance remains unverified and the notes corroborate it. No new course evidence or departures from ADR-0007/ADR-0010 or D-0129/D-0139/D-0141. The external spec reviewer used a cached publication body after a network failure; comparison with a fresh gh fetch confirmed identical criteria. Full committed-tree tests and clean-tree review remain publication gates.
+
+## I-0094 · issue · 2026-11-29 21:33
+
+- **Stage:** 4
+- **Title:** Ticket 33 browser sandbox startup
+- **Body:** Baseline pytest encountered Chromium MachPortRendezvous bootstrap permission denied in the sandbox. Process inventory also required an unsandboxed read; only this Codex launcher was present. Run the required browser and full-suite checks outside the sandbox with the same disposable PostgreSQL fixtures; no tests will be skipped.
+- **Ticket:** #33
+
+## I-0095 · issue · 2026-11-29 21:35
+
+- **Stage:** 4
+- **Title:** Ticket 33 Docker build sandbox
+- **Body:** Baseline full suite: 680 passed, 1 failed, 25 errors, 0 skipped. Chromium startup was blocked by macOS bootstrap permissions; the Docker rehearsal also could not write buildx activity outside writable roots. Required checks will run unsandboxed with existing test isolation. A focused unsandboxed browser run passed all 3 tests.
+- **Ticket:** #33

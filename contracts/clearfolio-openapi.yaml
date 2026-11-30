@@ -491,7 +491,7 @@ components:
 
     Proposal:
       type: object
-      required: [proposalId, groupId, side, securityId, quantity, state, draftVersion, scenarios, latestScenario]
+      required: [proposalId, groupId, side, securityId, quantity, state, draftVersion, author, scenarios, latestScenario]
       additionalProperties: false
       properties:
         proposalId: { $ref: "#/components/schemas/Id" }
@@ -503,6 +503,10 @@ components:
         draftVersion:
           $ref: "#/components/schemas/Version"
           description: Portfolio version the proposal was drafted against.
+        author:
+          type: [string, "null"]
+          minLength: 1
+          description: Creator's token subject; null on preserved milestone records.
         scenarios:
           type: array
           items: { $ref: "#/components/schemas/ScenarioSummary" }

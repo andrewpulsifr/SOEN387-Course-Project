@@ -8,7 +8,7 @@ from psycopg.types.json import Jsonb
 from clearfolio.db.errors import DatabaseUnavailable, TransactionDeadlocked
 from clearfolio.db.portfolio import load_portfolio, membership_role, read_group
 
-PROPOSAL_COLUMNS = "id, group_id, side, security_id, quantity, state, draft_version"
+PROPOSAL_COLUMNS = "id, group_id, side, security_id, quantity, state, draft_version, author_subject"
 
 
 class PostgresProposalRepository:
@@ -40,13 +40,13 @@ class ProposalSession:
     def membership_role(self, group_id, subject):
         return membership_role(self.conn, group_id, subject)
 
-    def draft(self, group_id, side, security_id, quantity):
+    def draft(self, group_id, subject, side, security_id, quantity):
         # Capture the version at INSERT time without changing the portfolio.
         return self.conn.execute(
-            "INSERT INTO proposals (group_id, side, security_id, quantity, draft_version) "
-            "SELECT group_id, %s, %s, %s, version FROM portfolios WHERE group_id = %s "
+            "INSERT INTO proposals (group_id, author_subject, side, security_id, quantity, draft_version) "
+            "SELECT group_id, %s, %s, %s, %s, version FROM portfolios WHERE group_id = %s "
             "RETURNING " + PROPOSAL_COLUMNS,
-            (side, security_id, quantity, group_id),
+            (subject, side, security_id, quantity, group_id),
         ).fetchone()
 
     def load(self, group_id, proposal_id):
@@ -65,14 +65,14 @@ class ProposalSession:
         ).fetchone()
         return self.portfolio(group_id)
 
-    def claim_key(self, group_id, key, method, path, request_hash):
+    def claim_key(self, group_id, key, method, path, request_hash, subject):
         """Unique INSERT waits for an earlier claimant's commit or rollback."""
         claimed = self.conn.execute(
             "INSERT INTO idempotency_outcomes "
-            "(group_id, idempotency_key, method, path, request_hash) "
-            "VALUES (%s, %s, %s, %s, %s) "
+            "(group_id, idempotency_key, method, path, request_hash, subject) "
+            "VALUES (%s, %s, %s, %s, %s, %s) "
             "ON CONFLICT (group_id, idempotency_key) DO NOTHING RETURNING id",
-            (group_id, key, method, path, request_hash),
+            (group_id, key, method, path, request_hash, subject),
         ).fetchone()
         if claimed is not None:
             return None

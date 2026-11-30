@@ -23,7 +23,7 @@ class ProposalService:
                         or terms["quantity"] > 2**63 - 1):
                     # Schema-valid, but not representable as a stored whole-share trade.
                     raise InvalidTrade()
-                row = session.draft(group_id, terms["side"], terms["securityId"],
+                row = session.draft(group_id, subject, terms["side"], terms["securityId"],
                                     int(terms["quantity"]))
                 if row is None:
                     raise NotFound()
@@ -129,7 +129,7 @@ class ProposalService:
                 if terms["scenarioId"] > 2**63 - 1 or terms["expectedVersion"] > 2**31 - 1:
                     raise InvalidTrade()
                 request_hash = sha256(raw_body).hexdigest()
-                stored = session.claim_key(group_id, key, method, path, request_hash)
+                stored = session.claim_key(group_id, key, method, path, request_hash, subject)
                 if stored is not None:
                     stored_method, stored_path, stored_hash, is_conflict, body = stored
                     if (stored_method, stored_path, stored_hash) != (method, path, request_hash):
@@ -197,13 +197,13 @@ class ProposalService:
 
 
 def _proposal(row, scenarios=()):
-    proposal_id, group_id, side, security_id, quantity, state, draft_version = row
+    proposal_id, group_id, side, security_id, quantity, state, draft_version, author = row
     summaries = [{"scenarioId": scenario_id, "status": status, "portfolioVersion": version,
                   "statusUrl": _status_url(group_id, scenario_id)}
                  for scenario_id, status, version in scenarios]
     return {"proposalId": proposal_id, "groupId": group_id, "side": side,
             "securityId": security_id, "quantity": quantity, "state": state,
-            "draftVersion": draft_version, "scenarios": summaries,
+            "draftVersion": draft_version, "author": author, "scenarios": summaries,
             "latestScenario": summaries[0] if summaries else None}
 
 

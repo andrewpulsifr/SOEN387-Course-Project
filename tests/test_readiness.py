@@ -1,4 +1,4 @@
-"""Readiness checks database access and both migrations via all three layers.
+"""Readiness checks database access and every migration via all three layers.
 
 Course: chapter11/app.py:29-50, dependency readiness apart from liveness;
 adapted to accepted design section 6's database and migration requirements.
@@ -42,8 +42,8 @@ def test_database_without_migration_ledger_is_not_ready(empty_database):
 
 
 @pytest.mark.dod5
-@pytest.mark.parametrize("version", [1, 2])
-def test_either_missing_migration_is_not_ready(fresh_db, version):
+@pytest.mark.parametrize("version", [1, 2, 3])
+def test_any_missing_migration_is_not_ready(fresh_db, version):
     with psycopg.connect(fresh_db) as conn:
         conn.execute("DELETE FROM schema_migrations WHERE version = %s", (version,))
     status, body = readiness(fresh_db)

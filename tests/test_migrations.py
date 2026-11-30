@@ -14,7 +14,7 @@ import pytest
 
 from clearfolio.db.migrate import migrate
 
-EXPECTED_STEPS = ["001_core.sql", "002_scenarios_idempotency.sql"]
+EXPECTED_STEPS = ["001_core.sql", "002_scenarios_idempotency.sql", "003_owned_records.sql"]
 
 
 def ledger(url):
@@ -25,16 +25,16 @@ def ledger(url):
 
 
 @pytest.mark.dod7
-def test_empty_database_gets_both_migrations_in_order(empty_database):
+def test_empty_database_gets_migrations_in_order(empty_database):
     assert migrate(empty_database) == EXPECTED_STEPS
-    assert ledger(empty_database) == [(1, EXPECTED_STEPS[0]), (2, EXPECTED_STEPS[1])]
+    assert ledger(empty_database) == list(enumerate(EXPECTED_STEPS, start=1))
 
 
 @pytest.mark.dod7
 def test_running_migrations_again_applies_nothing(empty_database):
     migrate(empty_database)
     assert migrate(empty_database) == []
-    assert len(ledger(empty_database)) == 2
+    assert len(ledger(empty_database)) == len(EXPECTED_STEPS)
 
 
 @pytest.mark.dod7
@@ -56,7 +56,7 @@ def test_two_concurrent_runs_apply_each_migration_once(empty_database):
         thread.join(timeout=30)
     assert errors == []
     assert sorted(results, key=len) == [[], EXPECTED_STEPS]
-    assert len(ledger(empty_database)) == 2
+    assert len(ledger(empty_database)) == len(EXPECTED_STEPS)
 
 
 def test_failing_step_rolls_back_with_its_ledger_row(empty_database, tmp_path):
@@ -90,8 +90,8 @@ INSERT INTO groups (id, name) VALUES (1, 'g1');
 INSERT INTO memberships (group_id, user_id, role) VALUES (1, 1, 'approver');
 INSERT INTO portfolios (group_id, cash_cents, version) VALUES (1, 10000, 0);
 INSERT INTO holdings (group_id, security_id, quantity) VALUES (1, 'A', 1);
-INSERT INTO proposals (id, group_id, side, security_id, quantity, draft_version)
-    VALUES (1, 1, 'BUY', 'A', 1, 0);
+INSERT INTO proposals (id, group_id, side, security_id, quantity, draft_version, author_subject)
+    VALUES (1, 1, 'BUY', 'A', 1, 0, 'alice');
 INSERT INTO scenarios (id, group_id, proposal_id, status, portfolio_version, inputs, results)
     VALUES (1, 1, 1, 'READY', 0, '{}', '{}');
 INSERT INTO ledger_transactions (group_id, proposal_id, scenario_id, side, security_id,
@@ -155,6 +155,6 @@ def test_test_database_is_cloned_from_the_migrated_template(db_template, fresh_d
         template_rows = conn.execute(query).fetchall()
     with psycopg.connect(fresh_db) as conn:
         clone_rows = conn.execute(query).fetchall()
-    assert len(clone_rows) == 2
+    assert len(clone_rows) == len(EXPECTED_STEPS)
     assert clone_rows == template_rows
     assert fresh_db != db_template
