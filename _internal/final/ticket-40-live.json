@@ -1,0 +1,166 @@
+{
+  "checks": [
+    "read-only inspect",
+    "confirmed captured",
+    "confirmed uncharged",
+    "restart yields unknown with follow-up",
+    "original failure and counts preserved",
+    "findings survive PostgreSQL restart",
+    "fresh key can charge again",
+    "credentials absent from evidence and logs"
+  ],
+  "findings": [
+    {
+      "disposition": "CONFIRMED_CAPTURED",
+      "evidence": {
+        "captureKey": "capture-1",
+        "captureOutcome": {
+          "snapshotKey": "scenario-1",
+          "status": "CAPTURED"
+        },
+        "chargeCount": 1,
+        "providerInstance": "7f4b0346b65a48018dbd20342a13344b",
+        "snapshotKey": "scenario-1",
+        "status": "CAPTURED"
+      },
+      "followUp": null,
+      "followUpRequired": false,
+      "operator": "demo-operator",
+      "recordedAt": "2026-11-30T15:36:18.337903+00:00",
+      "requestId": "ticket40-1",
+      "scenarioId": 1
+    },
+    {
+      "disposition": "CONFIRMED_UNCHARGED",
+      "evidence": {
+        "captureKey": "capture-2",
+        "captureOutcome": null,
+        "chargeCount": 0,
+        "providerInstance": "7f4b0346b65a48018dbd20342a13344b",
+        "snapshotKey": "scenario-2",
+        "status": "VOIDED"
+      },
+      "followUp": null,
+      "followUpRequired": false,
+      "operator": "demo-operator",
+      "recordedAt": "2026-11-30T15:36:23.241965+00:00",
+      "requestId": "ticket40-2",
+      "scenarioId": 2
+    },
+    {
+      "disposition": "UNKNOWN",
+      "evidence": {
+        "captureKey": "capture-1",
+        "captureOutcome": null,
+        "chargeCount": 0,
+        "error": "NOT_FOUND",
+        "providerInstance": "f1a1f2b96e8e429fb6ba7c6dc37f2abf",
+        "snapshotKey": "scenario-1",
+        "status": "MISSING"
+      },
+      "followUp": "Escalate lost provider evidence; retain earlier confirmed capture",
+      "followUpRequired": true,
+      "operator": "demo-operator",
+      "recordedAt": "2026-11-30T15:36:27.710124+00:00",
+      "requestId": "ticket40-1",
+      "scenarioId": 1
+    }
+  ],
+  "originalOutbox": {
+    "id": 1,
+    "kind": "analyze",
+    "phase": "compensating",
+    "status": "dead",
+    "attempts": 3,
+    "dead_letter": {
+      "code": "CAPTURE_UNRESOLVED",
+      "requestId": "ticket40-1",
+      "scenarioId": 1,
+      "voidAttempts": 3,
+      "originalReason": "PROVIDER_UNAVAILABLE",
+      "operatorFinding": null,
+      "processingAttempts": 3
+    },
+    "scenario_id": 1,
+    "void_attempts": 3,
+    "next_attempt_at": "2026-11-30T15:36:16.814767+00:00",
+    "original_reason": "PROVIDER_UNAVAILABLE"
+  },
+  "recordedOutbox": {
+    "id": 1,
+    "kind": "analyze",
+    "phase": "compensating",
+    "status": "dead",
+    "attempts": 3,
+    "dead_letter": {
+      "code": "CAPTURE_UNRESOLVED",
+      "requestId": "ticket40-1",
+      "scenarioId": 1,
+      "voidAttempts": 3,
+      "originalReason": "PROVIDER_UNAVAILABLE",
+      "operatorFinding": {
+        "evidence": {
+          "error": "NOT_FOUND",
+          "status": "MISSING",
+          "captureKey": "capture-1",
+          "chargeCount": 0,
+          "snapshotKey": "scenario-1",
+          "captureOutcome": null,
+          "providerInstance": "f1a1f2b96e8e429fb6ba7c6dc37f2abf"
+        },
+        "followUp": "Escalate lost provider evidence; retain earlier confirmed capture",
+        "operator": "demo-operator",
+        "requestId": "ticket40-1",
+        "recordedAt": "2026-11-30T15:36:27.710124+00:00",
+        "scenarioId": 1,
+        "disposition": "UNKNOWN",
+        "followUpRequired": true
+      },
+      "operatorFindings": [
+        {
+          "evidence": {
+            "status": "CAPTURED",
+            "captureKey": "capture-1",
+            "chargeCount": 1,
+            "snapshotKey": "scenario-1",
+            "captureOutcome": {
+              "status": "CAPTURED",
+              "snapshotKey": "scenario-1"
+            },
+            "providerInstance": "7f4b0346b65a48018dbd20342a13344b"
+          },
+          "followUp": null,
+          "operator": "demo-operator",
+          "requestId": "ticket40-1",
+          "recordedAt": "2026-11-30T15:36:18.337903+00:00",
+          "scenarioId": 1,
+          "disposition": "CONFIRMED_CAPTURED",
+          "followUpRequired": false
+        },
+        {
+          "evidence": {
+            "error": "NOT_FOUND",
+            "status": "MISSING",
+            "captureKey": "capture-1",
+            "chargeCount": 0,
+            "snapshotKey": "scenario-1",
+            "captureOutcome": null,
+            "providerInstance": "f1a1f2b96e8e429fb6ba7c6dc37f2abf"
+          },
+          "followUp": "Escalate lost provider evidence; retain earlier confirmed capture",
+          "operator": "demo-operator",
+          "requestId": "ticket40-1",
+          "recordedAt": "2026-11-30T15:36:27.710124+00:00",
+          "scenarioId": 1,
+          "disposition": "UNKNOWN",
+          "followUpRequired": true
+        }
+      ],
+      "processingAttempts": 3
+    },
+    "scenario_id": 1,
+    "void_attempts": 3,
+    "next_attempt_at": "2026-11-30T15:36:16.814767+00:00",
+    "original_reason": "PROVIDER_UNAVAILABLE"
+  }
+}

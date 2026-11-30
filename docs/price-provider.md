@@ -102,3 +102,60 @@ wrong types or bounds return 400 `INVALID_REQUEST` without altering controls.
 Corrupt snapshots are saved as the keyed response and replay identically;
 arming a data fault never rewrites an earlier snapshot. Delays happen outside
 the state lock, so capture and void can race while a response is outstanding.
+
+## Record an operator finding
+
+Use the existing `CAPTURE_UNRESOLVED` dead letter's `scenarioId` (available in
+the `job.dead_letter` log event or `outbox.dead_letter`). Build the API image
+with `docker compose build api` after updating the checkout. Supply the dedicated
+`PRICE_PROVIDER_INSPECTION_KEY` through your shell environment for the one-off
+command; do not put it in a command argument, report or log. Neither the ordinary
+API container nor the worker receives this key. The one-off API image supplies
+the operator code, database configuration and internal Compose network.
+
+Read evidence only, also suitable for establishing capture before a worker crash
+(replace `42` with the scenario ID):
+
+```sh
+docker compose run --rm --no-deps -e PRICE_PROVIDER_INSPECTION_KEY api python3 -m clearfolio.operator inspect 42
+```
+
+Append the live evidence and its computed disposition to PostgreSQL:
+
+```sh
+docker compose run --rm --no-deps -e PRICE_PROVIDER_INSPECTION_KEY api python3 -m clearfolio.operator record 42 --operator demo-operator --follow-up "Escalate to provider support; retain prior charge evidence"
+```
+
+| Live evidence | Recorded disposition |
+| --- | --- |
+| CAPTURED, committed keyed capture, charge count 1 | `CONFIRMED_CAPTURED` |
+| VOIDED or EXPIRED, charge count 0 | `CONFIRMED_UNCHARGED` |
+| HELD or MISSING (including after provider restart) | `UNKNOWN`; `--follow-up` required |
+
+Authentication failures, unavailable lookup and malformed evidence fail the
+command without a finding; retry inspection after restoring access. They never
+stand for uncharged. An unknown finding sets `followUpRequired: true` and stores
+the human's next action. An identified operator is an audit label supplied by
+the trusted local operator, not an authenticated member identity.
+
+The command prints the committed finding as JSON. It includes `scenarioId`, the
+originating `requestId`, `operator`, PostgreSQL `recordedAt`, `disposition`, live
+`evidence`, `followUpRequired` and `followUp`. A transaction appends it to
+`outbox.dead_letter.operatorFindings` and sets `operatorFinding` to the latest
+entry; concurrent operators keep both entries. Original code, reason and attempt
+counts remain intact. Repeated commands append new observations. Findings are
+durable in PostgreSQL even when provider memory is lost.
+
+Read back the complete dead letter without changing it:
+
+```sh
+docker compose exec -T db psql -U clearfolio -d clearfolio -c "SELECT dead_letter FROM outbox WHERE scenario_id = 42;"
+```
+
+No operator lookup or recording repairs, captures, voids, requeues or publishes
+READY. The scenario stays FAILED with its original support message and no
+automatic retry. Follow up unknown charges with the provider; a fresh scenario
+has a fresh key and can incur a distinct charge while this one remains unresolved.
+The count describes only the current provider process: after its restart, a
+missing hold and count zero are unknown even if an earlier finding confirmed a
+capture. Earlier findings remain in PostgreSQL for that follow-up.

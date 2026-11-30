@@ -4,8 +4,9 @@ Course: Ch. 5 §§5.3, 5.5 and listing 5.1 (a rule written twice, once per
 projection, drifts apart). The workspace under `frontend/` presents documented
 HTTP responses only: it holds no SQL, no signing authority, no financial
 formula and no permission rule, so every such rule exists once, in the
-backend. Flask only serves the files and the enabled demo's bootstrap, and the
-backend makes no outbound network call, so the packaged demo runs offline.
+backend. Flask only serves the files and the enabled demo's bootstrap. Outbound
+calls belong to the worker price adapter and the separate operator inspection
+adapter; the HTTP application never calls either, so the packaged demo runs offline.
 The browser rows prove the same behaviour at runtime (a member's commit is sent
 and refused by the service; every shown number equals the saved JSON).
 """
@@ -62,12 +63,13 @@ def test_storage_holds_only_proposal_ids():
     assert writes and all("token" not in w.lower() for w in writes), writes
 
 
-def test_outbound_network_calls_are_confined_to_the_worker_price_adapter():
+def test_outbound_network_calls_are_confined_to_provider_adapters():
     banned = re.compile(r"^\s*(import|from)\s+(urllib\.request|urllib3|requests|http\.client|"
                         r"httpx|socket|aiohttp|smtplib|ftplib|xmlrpc)\b|__import__\(",
                         re.MULTILINE)
     offenders = [p for p in PACKAGE.rglob("*.py") if banned.search(text(p))]
-    assert offenders == [PACKAGE / "integrations" / "prices.py"]
+    assert set(offenders) == {PACKAGE / "integrations" / "prices.py",
+                              PACKAGE / "integrations" / "inspection.py"}
 
 
 def test_workspace_route_only_serves_files_and_the_bootstrap():

@@ -2680,3 +2680,31 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Provider evidence lookup #40
 - **Decision:** Extend the existing inspection-only GET with captureKey, current-process chargeCount and providerInstance; read expiry without mutating holds. Missing evidence remains MISSING, including after restart.
 - **Reason:** CP-04/07/08/13/18 and ADR-0008 require read-only authority isolation and usable crash evidence. Seven tests failed before implementation; provider, control and recovery checks pass (79 tests, zero skips). CR-53/56 are INTERP; the evidence shape is ENG.
+
+## D-0170 · decision · 2026-11-30 10:32
+
+- **Stage:** 4
+- **Title:** Durable operator findings #40
+- **Decision:** A separate Compose CLI reads inspection-only evidence and appends a computed finding to the existing CAPTURE_UNRESOLVED dead letter under its outbox row lock. Retain every observation and the latest finding, with request/scenario IDs, operator, database timestamp and unknown follow-up. Preserve failure, counts and worker behavior.
+- **Reason:** CP-08/29/31 and ADR-0008/0009 call for human follow-up, not repair. Reuse dead-letter JSONB instead of a new table or public endpoint. Operator tests pass (27, zero skips); isolated Compose demonstrates captured, uncharged and restart-unknown findings plus database restart durability (8 groups). Readability and operator-documentation passes completed; full suite and two-axis review follow before closure.
+
+## I-0123 · issue · 2026-11-30 10:33
+
+- **Stage:** 4
+- **Title:** Review CLI default model unavailable
+- **Body:** Both read-only codex exec review processes failed before review because the configured gpt-6.2-sol model is not supported by this ChatGPT account (model_not_in_accessible_catalog). Retry the same read-only reviews with the available gpt-6.1-sol model explicitly selected; do not change user configuration or credentials.
+- **Ticket:** #40
+
+## D-0171 · decision · 2026-11-30 10:35
+
+- **Stage:** 4
+- **Title:** Class alignment #40
+- **Decision:** The implementation matches the pre-code Class alignment comment: query the provider after a lost reply (CR-53 INTERP) and durably hand exhausted recovery to a human (CR-56 INTERP). Standards and Spec reviews against cff5ad291b49e59892c63b609e1ce4ad244169a5 found no actionable findings; a full-diff self-review also found none.
+- **Reason:** ADR-0008/0009 deliberately extend the course with inspection-only authority, a current-process charge count, PostgreSQL observation history and explicit unknown follow-up after provider evidence loss. No lookup or finding repairs a scenario, retries a dead job or changes its original reason/counts; no stronger TAUGHT claim or new evidence row is needed.
+
+## D-0172 · decision · 2026-11-30 10:38
+
+- **Stage:** 4
+- **Title:** Ticket #40 acceptance and review passed
+- **Decision:** Accept the two planned implementation commits after a full 963-passed, zero-skipped pytest run against real PostgreSQL, browser and Compose checks; provider-focused checks pass 79 tests, operator checks 27, and the disposable Compose operator demonstration passes all 8 groups. Standards and Spec reviews against cff5ad291b49e59892c63b609e1ce4ad244169a5 have zero actionable findings.
+- **Reason:** Readability, documentation and complete-diff checks meet issue #40 and AGENTS.md. Sanitized findings and before/after outbox evidence are retained under _internal/final; provider and database restarts were confined to a unique disposable project, removed afterward. Main project volumes and .env were untouched. Finalize only the unpushed HEAD with Closes #40 and publish once after a clean-tree check.
