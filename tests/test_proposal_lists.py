@@ -57,8 +57,11 @@ def test_filters_share_collection_and_older_ready_keeps_draft_eligible(client, p
 
 @pytest.mark.parametrize("query", ["?author=someone", "?awaiting=true", "?author=",
                                     "?author=me&author=me", "?unknown=me"])
-def test_invalid_filters_are_400(client, query):
-    assert listing(client, query, status=400)["code"] == "INVALID_REQUEST"
+@pytest.mark.parametrize("subject,status", [("g1-approver1", 400), ("g1-outsider", 404),
+                                            ("g2-member", 404)])
+def test_invalid_filters_follow_visibility_check(client, query, subject, status):
+    expected = "INVALID_REQUEST" if status == 400 else "NOT_FOUND"
+    assert listing(client, query, subject, status=status)["code"] == expected
 
 
 @pytest.mark.parametrize("subject", ["g1-outsider", "g2-member", "unknown-subject"])

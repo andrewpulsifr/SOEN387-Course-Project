@@ -15,12 +15,14 @@ bp = Blueprint("proposals", __name__)
 @bp.get("/groups/<int:g_id>/proposals")
 @authenticated
 def list_proposals(g_id):
+    service = current_app.extensions["proposal_service"]
+    service.authorize_list(g_id, g.subject)
     if set(request.args) - {"author", "awaiting"}:
         raise InvalidRequest()
     for name in ("author", "awaiting"):
         if name in request.args and request.args.getlist(name) != ["me"]:
             raise InvalidRequest()
-    return jsonify(current_app.extensions["proposal_service"].list(
+    return jsonify(service.list(
         g_id, g.subject, author="author" in request.args, awaiting="awaiting" in request.args,
     ))
 

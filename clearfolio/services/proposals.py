@@ -48,6 +48,14 @@ class ProposalService:
         except DatabaseUnavailable:
             raise ServiceUnavailable() from None
 
+    def authorize_list(self, group_id, subject):
+        """Check collection visibility before the HTTP layer validates filters."""
+        try:
+            with self.repository.session(read_only=True) as session:
+                self._authorize(session, group_id, subject)
+        except DatabaseUnavailable:
+            raise ServiceUnavailable() from None
+
     def list(self, group_id, subject, *, author=False, awaiting=False):
         try:
             with self.repository.session(read_only=True) as session:
