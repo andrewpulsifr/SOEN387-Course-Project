@@ -18,6 +18,8 @@ from live_server import live_server, request_json, wait_scenario
 HTTP_METHODS = {"get", "put", "post", "delete", "options", "head", "patch", "trace"}
 IN_PROCESS_EVIDENCE = "covered in-process by #3, #6, #7 and #15"
 NAMED_EXEMPTIONS = {
+    ("post", "/groups/{g}/proposals/{p}/reviews", "500"): "INTERNAL_ERROR",
+    ("post", "/groups/{g}/proposals/{p}/reviews", "503"): "SERVICE_UNAVAILABLE",
     ("post", "/groups/{g}/proposals", "500"): "INTERNAL_ERROR",
     ("post", "/groups/{g}/proposals", "503"): "SERVICE_UNAVAILABLE",
     ("get", "/groups/{g}/portfolio", "500"): "INTERNAL_ERROR",
@@ -85,6 +87,7 @@ def exercise(checks):
     scenarios = proposal + "/scenarios"
     scenario = "/groups/{g}/scenarios/{s}"
     commit = proposal + "/commit"
+    review = proposal + "/reviews"
     trade = {"side": "BUY", "securityId": "C", "quantity": 1}
     member, approver, outsider = "g2-member", "g2-approver1", "g2-outsider"
     check = checks.check
@@ -95,6 +98,7 @@ def exercise(checks):
     # Every group operation must authenticate and hide a non-member's resources.
     for method, template, path, body in (
         ("post", create, "/groups/2/proposals", trade),
+        ("post", review, "/groups/2/proposals/1/reviews", {"verdict": "APPROVE"}),
         ("get", portfolio, "/groups/2/portfolio", None),
         ("get", proposal, "/groups/2/proposals/1", None),
         ("post", scenarios, "/groups/2/proposals/1/scenarios", {}),
@@ -120,6 +124,12 @@ def exercise(checks):
           key="draft", code="IDEMPOTENCY_KEY_REUSED")
     path = f"/groups/2/proposals/{drafted['proposalId']}"
     check("get", proposal, path, 200, subject=member)
+    check("post", review, path + "/reviews", 403, subject=member,
+          body={"verdict": "APPROVE"}, code="FORBIDDEN")
+    check("post", review, path + "/reviews", 400, subject=approver,
+          body={"verdict": "REQUEST_CHANGES"}, code="INVALID_REQUEST")
+    check("post", review, path + "/reviews", 409, subject=approver,
+          body={"verdict": "APPROVE"}, code="SCENARIO_NOT_READY")
     check("post", scenarios, path + "/scenarios", 400, subject=member,
           body={"extra": True}, code="INVALID_REQUEST")
     accepted = check("post", scenarios, path + "/scenarios", 202, subject=member, body={}, key="analysis")
@@ -132,6 +142,8 @@ def exercise(checks):
     if ready["status"] != "READY":
         raise AssertionError(f"Scenario must finish READY: {ready}")
     terms = {"scenarioId": accepted["scenarioId"], "expectedVersion": ready["portfolioVersion"]}
+    check("post", review, path + "/reviews", 200, subject=approver,
+          body={"verdict": "APPROVE"}, key="review")
     check("post", commit, path + "/commit", 400, subject=approver,
           body=terms, code="INVALID_REQUEST")  # required key omitted
     check("post", commit, path + "/commit", 403, subject=member,

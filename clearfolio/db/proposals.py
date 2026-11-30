@@ -59,6 +59,27 @@ class ProposalSession:
     def portfolio(self, group_id):
         return load_portfolio(self.conn, group_id)
 
+    def lock_proposal(self, group_id, proposal_id):
+        return self.conn.execute(
+            "SELECT " + PROPOSAL_COLUMNS + " FROM proposals "
+            "WHERE group_id = %s AND id = %s FOR UPDATE", (group_id, proposal_id),
+        ).fetchone()
+
+    def save_review(self, proposal_id, subject, verdict, reason):
+        return self.conn.execute(
+            "INSERT INTO proposal_reviews (proposal_id, reviewer, verdict, reason) "
+            "VALUES (%s, %s, %s, %s) ON CONFLICT (proposal_id, reviewer) "
+            "DO UPDATE SET verdict=EXCLUDED.verdict, reason=EXCLUDED.reason "
+            "RETURNING proposal_id, reviewer, verdict, reason",
+            (proposal_id, subject, verdict, reason),
+        ).fetchone()
+
+    def reviews(self, proposal_id):
+        return self.conn.execute(
+            "SELECT proposal_id, reviewer, verdict, reason FROM proposal_reviews "
+            "WHERE proposal_id=%s ORDER BY reviewer", (proposal_id,),
+        ).fetchall()
+
     def lock_portfolio(self, group_id):
         """Serialize commit decisions before loading any mutable proposal state."""
         self.conn.execute(

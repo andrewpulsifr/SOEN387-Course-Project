@@ -48,7 +48,8 @@ def test_draft_and_read_without_reserving_cash_or_shares(client, subject, trade)
     body = checked(draft(client, trade, subject), "post", 201)
     assert body == {"proposalId": body["proposalId"], "groupId": 1, **trade,
                     "state": "DRAFT", "draftVersion": 0, "author": subject,
-                    "scenarios": [], "latestScenario": None}
+                    "scenarios": [], "latestScenario": None,
+                    "reviews": [], "reviewStatus": "UNREVIEWED"}
     # A separately constructed app must read persisted terms, not process memory.
     reader = create_app({"DATABASE_URL": client.application.config["DATABASE_URL"]}).test_client()
     response = reader.get(f"/groups/1/proposals/{body['proposalId']}", headers=headers(subject))

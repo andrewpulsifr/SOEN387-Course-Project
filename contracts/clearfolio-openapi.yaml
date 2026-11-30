@@ -357,6 +357,146 @@ paths:
                   - properties:
                       code: { const: NOT_READY }
 
+  /groups/{g}/proposals/{p}/reviews:
+    parameters:
+    - $ref: '#/components/parameters/GroupId'
+    - $ref: '#/components/parameters/ProposalId'
+    post:
+      operationId: reviewProposal
+      tags:
+      - proposals
+      summary: Approve or request changes on another author’s proposal
+      description: |-
+        Only a current approver other than the author may review. An authored DRAFT
+        needs at least one READY scenario; the latest need not be READY. Lock the proposal,
+        check commitment then any READY scenario, and replace this approver's latest
+        verdict/reason. REQUEST_CHANGES requires 1–500 characters containing a non-whitespace
+        character (count the supplied string; do not trim it). APPROVE may omit reason;
+        the response reason is then null. An included reason has the same bounds.
+        200 returns this saved review. reviewStatus is CHANGES_REQUESTED if any latest
+        review requests changes, else APPROVED if any approves, else UNREVIEWED.
+        Optional keyed replay returns the original 200 review without writing it again,
+        even after a newer verdict or Apply. Fresh review after Apply is 409.
+        See shared authorization, legacy and replay precedence.
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/OptionalIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewRequest'
+            examples:
+              approve:
+                value:
+                  verdict: APPROVE
+              requestChanges:
+                value:
+                  verdict: REQUEST_CHANGES
+                  reason: Please refresh the analysis.
+      responses:
+        '200':
+          description: The submitted latest review (or original keyed outcome).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+              examples:
+                approved:
+                  value:
+                    proposalId: 2
+                    reviewer: g1-approver1
+                    verdict: APPROVE
+                    reason: null
+                changesRequested:
+                  value:
+                    proposalId: 2
+                    reviewer: g1-approver1
+                    verdict: REQUEST_CHANGES
+                    reason: Please refresh the analysis.
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '403':
+          description: Current permission denied, before parsing or replay. See shared precedence.
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Error'
+                - properties:
+                    code:
+                      enum:
+                      - FORBIDDEN
+              examples:
+                FORBIDDEN:
+                  value:
+                    code: FORBIDDEN
+                    message: Forbidden
+        '409':
+          description: See shared precedence; a fresh review needs an open authored proposal
+            and a READY scenario.
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Error'
+                - properties:
+                    code:
+                      enum:
+                      - PROPOSAL_AUTHOR_UNKNOWN
+                      - PROPOSAL_ALREADY_COMMITTED
+                      - SCENARIO_NOT_READY
+                      - IDEMPOTENCY_KEY_REUSED
+              examples:
+                PROPOSAL_AUTHOR_UNKNOWN:
+                  value:
+                    code: PROPOSAL_AUTHOR_UNKNOWN
+                    message: Proposal author unknown
+                PROPOSAL_ALREADY_COMMITTED:
+                  value:
+                    code: PROPOSAL_ALREADY_COMMITTED
+                    message: Proposal already committed
+                SCENARIO_NOT_READY:
+                  value:
+                    code: SCENARIO_NOT_READY
+                    message: Scenario not ready
+                IDEMPOTENCY_KEY_REUSED:
+                  value:
+                    code: IDEMPOTENCY_KEY_REUSED
+                    message: Idempotency key reused
+      x-keyed-replay:
+        group: 1
+        member: g1-approver1
+        key: example-reviewProposal-1
+        method: POST
+        path: /groups/1/proposals/2/reviews
+        bodyBytesUtf8: '{"verdict":"APPROVE"}'
+        first:
+          status: 200
+          headers: {}
+          body:
+            proposalId: 2
+            reviewer: g1-approver1
+            verdict: APPROVE
+            reason: null
+        retry:
+          status: 200
+          headers: {}
+          body:
+            proposalId: 2
+            reviewer: g1-approver1
+            verdict: APPROVE
+            reason: null
 components:
   securitySchemes:
     bearerAuth:
@@ -365,6 +505,15 @@ components:
       bearerFormat: JWT
 
   parameters:
+    OptionalIdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: Optional retry token. Omission means a fresh command; malformed values are
+        400. See the shared command policy for group/member scope and exact-byte replay.
+      schema:
+        type: string
+        pattern: ^[A-Za-z0-9_-]{1,128}$
     GroupId:
       name: g
       in: path
@@ -542,6 +691,12 @@ components:
           type: [string, "null"]
           minLength: 1
           description: Creator's token subject; null on preserved milestone records.
+        reviews:
+          type: array
+          items: { $ref: "#/components/schemas/Review" }
+        reviewStatus:
+          type: string
+          enum: [UNREVIEWED, APPROVED, CHANGES_REQUESTED]
         scenarios:
           type: array
           items: { $ref: "#/components/schemas/ScenarioSummary" }
@@ -846,3 +1001,64 @@ components:
       else:
         not:
           required: [currentVersion]
+
+    ReviewRequest:
+      type: object
+      required:
+      - verdict
+      additionalProperties: false
+      properties:
+        verdict:
+          type: string
+          enum:
+          - APPROVE
+          - REQUEST_CHANGES
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+          pattern: \S
+      if:
+        properties:
+          verdict:
+            const: REQUEST_CHANGES
+      then:
+        required:
+        - reason
+    Review:
+      type: object
+      required:
+      - proposalId
+      - reviewer
+      - verdict
+      - reason
+      additionalProperties: false
+      properties:
+        proposalId:
+          $ref: '#/components/schemas/Id'
+        reviewer:
+          type: string
+          minLength: 1
+        verdict:
+          type: string
+          enum:
+          - APPROVE
+          - REQUEST_CHANGES
+        reason:
+          oneOf:
+          - type: string
+            minLength: 1
+            maxLength: 500
+            pattern: \S
+          - type: 'null'
+      if:
+        properties:
+          verdict:
+            const: REQUEST_CHANGES
+      then:
+        properties:
+          reason:
+            type: string
+            minLength: 1
+            maxLength: 500
+            pattern: \S

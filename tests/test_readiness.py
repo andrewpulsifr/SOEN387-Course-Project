@@ -42,7 +42,7 @@ def test_database_without_migration_ledger_is_not_ready(empty_database):
 
 
 @pytest.mark.dod5
-@pytest.mark.parametrize("version", [1, 2, 3, 4])
+@pytest.mark.parametrize("version", [1, 2, 3, 4, 5])
 def test_any_missing_migration_is_not_ready(fresh_db, version):
     with psycopg.connect(fresh_db) as conn:
         conn.execute("DELETE FROM schema_migrations WHERE version = %s", (version,))

@@ -53,7 +53,7 @@ def test_candidate_is_valid_openapi_and_is_separate_from_served_contract(candida
     validate_openapi(candidate)
     validate_openapi(load_contract())
     assert CANDIDATE_PATH != CONTRACT_PATH
-    assert REVIEW not in load_contract()["paths"]
+    assert REVIEW in load_contract()["paths"]
     assert "get" not in load_contract()["paths"][COLLECTION]
     assert candidate["info"]["version"] == "2.0.0-candidate"
 

@@ -4,7 +4,9 @@ from flask import Blueprint, current_app, g, jsonify, request
 
 from clearfolio.routes.auth import authenticated
 from clearfolio.routes.json_body import request_json
-from clearfolio.validation import validate_commit_request, validate_proposal_request
+from clearfolio.validation import (
+    validate_commit_request, validate_proposal_request, validate_review_request,
+)
 
 bp = Blueprint("proposals", __name__)
 
@@ -42,3 +44,16 @@ def commit(g_id, p_id):
         path=request.path, raw_body=request.get_data(),
     )
     return jsonify(result), 201
+
+
+@bp.post("/groups/<int:g_id>/proposals/<int:p_id>/reviews")
+@authenticated
+def review(g_id, p_id):
+    service = current_app.extensions["proposal_service"]
+    service.authorize_review(g_id, p_id, g.subject)
+    body = request_json()
+    key = request.headers.get("Idempotency-Key")
+    validate_review_request(body, key)
+    return jsonify(service.review(g_id, p_id, g.subject, body, key=key,
+                                  method=request.method, path=request.path,
+                                  raw_body=request.get_data()))

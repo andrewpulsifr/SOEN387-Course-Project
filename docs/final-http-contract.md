@@ -14,7 +14,10 @@ checks. The deployed Apply still requires an approver on authored proposals;
 author-only Apply and reviews land with the review workflow. Issue #35 promotes
 keyed async analysis, four-state polling and optional failure details into the
 served contract. Issue #36 adds metric units and executable consumer compatibility
-checks. The candidate continues to specify the remaining review behaviors.
+checks. Issue #37 promotes keyed reviews and latest verdicts. Review reasons are
+optional for APPROVE and required for REQUEST_CHANGES; an included reason is
+1–500 characters with a non-whitespace character. The candidate continues to
+specify author-only Apply and its approval gate, which land separately.
 
 Run `python3 -m pytest tests/test_final_contract.py` to validate both documents as
 OpenAPI and validate every candidate request, response and response-header example

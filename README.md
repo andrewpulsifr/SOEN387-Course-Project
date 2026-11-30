@@ -62,13 +62,13 @@ plan and fixture copy; its effects never touch the group ledger. A separately de
 
 Stop with `docker compose down`.
 
-On first start, the API applies the four ordered migrations (each in its own
+On first start, the API applies the five ordered migrations (each in its own
 transaction) and seeds the demo data atomically before serving. Migration 3
 marks existing proposals and Apply outcomes as legacy without inventing identities.
 Later starts preserve data; incomplete seed
 state fails startup with a `Partial initialization` message instead of
 overwriting data. Readiness returns 200 only while the database is reachable
-and all four migrations are recorded; otherwise it returns 503 `NOT_READY`.
+and all five migrations are recorded; otherwise it returns 503 `NOT_READY`.
 
 New proposals record the authenticated subject as `author`. Drafting reserves
 nothing. A supplied draft key replays the original 201 status and body for

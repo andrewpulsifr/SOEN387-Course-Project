@@ -43,7 +43,8 @@ class ProposalService:
                 row = session.load(group_id, proposal_id)
                 if row is None:
                     raise NotFound()
-                return _proposal(row, session.scenario_summaries(group_id, proposal_id))
+                return _proposal(row, session.scenario_summaries(group_id, proposal_id),
+                                 session.reviews(proposal_id))
         except DatabaseUnavailable:
             raise ServiceUnavailable() from None
 
@@ -113,6 +114,60 @@ class ProposalService:
                 return {"scenarioId": scenario_id, **result}
         except DatabaseUnavailable:
             raise ServiceUnavailable() from None
+
+    def authorize_review(self, group_id, proposal_id, subject):
+        """Reject invisible targets and ineligible reviewers before HTTP input parsing."""
+        try:
+            with self.repository.session(read_only=True) as session:
+                self._authorize_review(session, group_id, proposal_id, subject)
+        except DatabaseUnavailable:
+            raise ServiceUnavailable() from None
+
+    def review(self, group_id, proposal_id, subject, terms, *, key=None, method="POST",
+               path="", raw_body=b""):
+        from clearfolio.validation import validate_review_request
+
+        try:
+            with self.repository.session() as session:
+                self._authorize_review(session, group_id, proposal_id, subject)
+                validate_review_request(terms, key)
+                result, conflict = run_command(
+                    session, group_id, subject,
+                    lambda: self._record_review(session, group_id, proposal_id, subject, terms),
+                    key=key, method=method, path=path, raw_body=raw_body, status_code=200,
+                )
+            if conflict is not None:
+                raise conflict
+            return result
+        except DatabaseUnavailable:
+            raise ServiceUnavailable() from None
+
+    def _authorize_review(self, session, group_id, proposal_id, subject):
+        self._authorize(session, group_id, subject)
+        row = session.load(group_id, proposal_id)
+        if row is None:
+            raise NotFound()
+        author = _proposal(row)["author"]
+        # Legacy proposals have no actor against which to check independence.
+        if author is not None:
+            self._authorize(session, group_id, subject, approver=True)
+            if author == subject:
+                raise Forbidden()
+
+    def _record_review(self, session, group_id, proposal_id, subject, terms):
+        row = session.lock_proposal(group_id, proposal_id)
+        if row is None:
+            raise NotFound()
+        proposal = _proposal(row)
+        if proposal["author"] is None:
+            raise TradeConflict("PROPOSAL_AUTHOR_UNKNOWN")
+        if proposal["state"] == "COMMITTED":
+            raise TradeConflict("PROPOSAL_ALREADY_COMMITTED")
+        if not any(status == "READY" for _, status, _ in
+                   session.scenario_summaries(group_id, proposal_id)):
+            raise TradeConflict("SCENARIO_NOT_READY")
+        return _review(session.save_review(proposal_id, subject, terms["verdict"],
+                                           terms.get("reason")))
 
     def authorize_commit(self, group_id, subject, proposal_id):
         """Authorize before the HTTP layer parses a possibly malformed request."""
@@ -209,15 +264,23 @@ class ProposalService:
             raise Forbidden()
 
 
-def _proposal(row, scenarios=()):
+def _review(row):
+    return dict(zip(("proposalId", "reviewer", "verdict", "reason"), row))
+
+
+def _proposal(row, scenarios=(), reviews=()):
     proposal_id, group_id, side, security_id, quantity, state, draft_version, author = row
     summaries = [{"scenarioId": scenario_id, "status": status, "portfolioVersion": version,
                   "statusUrl": _status_url(group_id, scenario_id)}
                  for scenario_id, status, version in scenarios]
+    verdicts = [_review(review) for review in reviews]
+    status = ("CHANGES_REQUESTED" if any(r["verdict"] == "REQUEST_CHANGES" for r in verdicts)
+              else "APPROVED" if verdicts else "UNREVIEWED")
     return {"proposalId": proposal_id, "groupId": group_id, "side": side,
             "securityId": security_id, "quantity": quantity, "state": state,
             "draftVersion": draft_version, "author": author, "scenarios": summaries,
-            "latestScenario": summaries[0] if summaries else None}
+            "latestScenario": summaries[0] if summaries else None,
+            "reviews": verdicts, "reviewStatus": status}
 
 
 def _status_url(group_id, scenario_id):

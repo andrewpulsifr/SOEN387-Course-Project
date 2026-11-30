@@ -16,6 +16,7 @@ GROUP_OPERATIONS = [
     ("post", "/groups/{g}/proposals/{p}/scenarios", "202"),
     ("get", "/groups/{g}/scenarios/{s}", "200"),
     ("post", "/groups/{g}/proposals/{p}/commit", "201"),
+    ("post", "/groups/{g}/proposals/{p}/reviews", "200"),
 ]
 
 # Spec #1 error catalog: status -> codes.
@@ -42,6 +43,12 @@ CATALOG = {
 
 # Which operation may return which error codes (spec #1, accepted design §2).
 EXPECTED_ERRORS = {
+    ("post", "/groups/{g}/proposals/{p}/reviews"): {
+        "400": {"INVALID_REQUEST"}, "401": {"UNAUTHORIZED"},
+        "403": {"FORBIDDEN"}, "404": {"NOT_FOUND"},
+        "409": {"PROPOSAL_AUTHOR_UNKNOWN", "PROPOSAL_ALREADY_COMMITTED",
+                "SCENARIO_NOT_READY", "IDEMPOTENCY_KEY_REUSED"},
+    },
     ("post", "/groups/{g}/proposals"): {
         "400": {"INVALID_REQUEST"},
         "401": {"UNAUTHORIZED"},

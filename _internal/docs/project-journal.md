@@ -2399,3 +2399,24 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Final validation #36
 - **Decision:** VERIFIED: python3 -m pytest passed 867 tests with zero failed and zero skipped in 246.73 seconds against real PostgreSQL, provider processes, Chromium and isolated Docker demo projects. The final python3 -m pytest tests/test_consumer_compatibility.py tests/test_metric_compatibility.py -q --tb=short passed 17 tests, zero skipped, in 25.36 seconds, including the synchronized retry test. python3 tests/run_conformance.py passed with exercised=29, exempt=13, untested=0. git diff --check and the complete START diff whitespace check passed.
 - **Reason:** Test-first failures demonstrated the missing failure restriction/actions and missing metric metadata/labels. Readability and documentation passes are complete. Independent codex exec review Spec and Standards axes against START 6a943f761ae5aee4262d0d294238c18a8a284417 found no actionable issues after successful source access; the earlier provisional Spec verdict was not counted. X-0065 records the one fixed self-review finding. I-0105/I-0106/I-0107 record resolved environment failures. Two planned Conventional Commits retain a final Closes #36 line. Only the accepted metadata-driven format-selection deferral remains; no standalone container restart was needed for this consumer ticket.
+
+## I-0108 · issue · 2026-11-30 04:39
+
+- **Stage:** 4
+- **Title:** Restricted process inspection
+- **Body:** The activation ps command was denied by the execution sandbox. No other agent process was started during this run; continuing the explicitly authorized single-ticket main workflow.
+- **Ticket:** #37
+
+## I-0109 · issue · 2026-11-30 04:40
+
+- **Stage:** 4
+- **Title:** Chromium blocked by execution sandbox
+- **Body:** Baseline pytest and the isolated workspace browser check failed at Chromium launch: MachPortRendezvous bootstrap_check_in Permission denied (1100). Database tests run against real PostgreSQL. Run browser and full-suite checks outside the execution sandbox; no tests are skipped.
+- **Ticket:** #37
+
+## D-0159 · decision · 2026-11-30 04:43
+
+- **Stage:** 4
+- **Title:** Proposal review command #37
+- **Decision:** ENG: implement ADR-0007 and ADR-0010 with one current verdict per proposal and reviewer, proposal-only locking, authorization before replay, and saved 200 outcomes. VERIFIED: 151 focused review, proposal, contract, migration and readiness checks plus 20 live conformance and layering checks passed; Chromium workspace baseline passed 5 checks outside the sandbox.
+- **Reason:** CR-26 places ownership in the service; the independent review workflow extends that principle. The reviewed candidate permits APPROVE without a reason, requires a bounded nonblank REQUEST_CHANGES reason, and preserves earlier saved outcomes without replacing later verdicts. Deployed Apply remains the existing behavior until its separate ticket.

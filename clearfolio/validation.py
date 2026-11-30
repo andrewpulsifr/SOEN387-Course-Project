@@ -12,7 +12,7 @@ from clearfolio.services.errors import InvalidRequest
 CONTRACT_PATH = Path(__file__).resolve().parent.parent / "contracts" / "clearfolio-openapi.yaml"
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=4)
 def request_validator(path):
     with CONTRACT_PATH.open(encoding="utf-8") as handle:
         contract = yaml.safe_load(handle)
@@ -51,3 +51,11 @@ def validate_idempotency_key(key, *, required=True):
         return
     if re.fullmatch(r"[A-Za-z0-9_-]{1,128}", key or "") is None:
         raise InvalidRequest()
+
+
+def validate_review_request(body, key=None):
+    try:
+        request_validator("/groups/{g}/proposals/{p}/reviews").validate(body)
+    except ValidationError:
+        raise InvalidRequest() from None
+    validate_idempotency_key(key, required=False)

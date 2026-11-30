@@ -15,7 +15,7 @@ import pytest
 from clearfolio.db.migrate import migrate
 
 EXPECTED_STEPS = ["001_core.sql", "002_scenarios_idempotency.sql", "003_owned_records.sql",
-                  "004_analysis_outbox.sql"]
+                  "004_analysis_outbox.sql", "005_proposal_reviews.sql"]
 
 
 def ledger(url):
