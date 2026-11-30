@@ -781,6 +781,10 @@
     }
     const [heading, text] = explain(response.status, body, ctx, `Group ${ctx.group}`,
       "Create proposal");
+    if (response.status === 401 || response.status === 404) {
+      clearProtectedProposals(true);
+      $("lists-status").textContent = `${response.status} ${body && body.code}: access lost.`;
+    }
     showProposalError(heading, text);
     showCredentials();
   }

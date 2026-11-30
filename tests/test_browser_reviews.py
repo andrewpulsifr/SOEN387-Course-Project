@@ -133,3 +133,26 @@ def test_list_denial_clears_details_and_invalidates_earlier_success(
 EXECUTED_ROWS["RV-05"] = test_list_denial_clears_details_and_invalidates_earlier_success
 
 
+@pytest.mark.browser
+def test_draft_denial_clears_loaded_proposal_lists(page, portfolio_db):
+    with live_server(portfolio_db, config={"DEMO_MODE": True}, analysis=False) as origin:
+        status, proposal = request_json(origin, "/groups/1/proposals", "g1-member",
+                                       {"side": "BUY", "securityId": "B", "quantity": 1})
+        assert status == 201
+        page.goto(origin)
+        expect(page.locator("#my-proposals")).to_contain_text(f"Proposal {proposal['proposalId']}")
+        page.locator("#my-proposals").get_by_role("button").click()
+        expect(page.locator("#proposal-view")).to_be_visible()
+        with psycopg.connect(portfolio_db) as conn:
+            conn.execute("DELETE FROM memberships WHERE user_id="
+                         "(SELECT id FROM users WHERE subject='g1-member')")
+        with page.expect_response(origin + "/groups/1/proposals") as info:
+            page.click("#create-proposal")
+        assert info.value.status == 404
+        expect(page.locator("#my-proposals")).to_be_empty()
+        expect(page.locator("#awaiting-proposals")).to_be_empty()
+        expect(page.locator("#portfolio-view")).to_be_hidden()
+        expect(page.locator("#detail-body")).not_to_contain_text('"author"')
+
+
+EXECUTED_ROWS["RV-06"] = test_draft_denial_clears_loaded_proposal_lists

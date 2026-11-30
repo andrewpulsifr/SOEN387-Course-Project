@@ -13,6 +13,7 @@ is fabricated: malformed provider prices produce the newer FAILED result.
 | RV-03 | RV-02 | Request changes with a reason, then approve with a reason; refresh author's lists | Latest verdict and reason replace the earlier one; proposal leaves reviewer's queue and author sees APPROVED | Keyed review POSTs return 200; persisted proposal GET returns latest reviews |
 | RV-04 | RV-03 | Switch reviewer to outsider, then Unauthenticated | Both lists, proposal, comparison and review reasons clear; author tab keeps its identity | Current service checks return 404 and 401 |
 | RV-05 | Saved proposal response in Request details; another real successful read held | Remove current membership and refresh lists, with the author filter denied, returning a controlled 503, or still pending; deliver the earlier 200 | Protected views and raw details clear immediately and stay cleared; either filter's denial wins without waiting for its sibling | Real awaiting-list 404; held proposal 200 ignored after access loss; executed by `test_list_denial_clears_details_and_invalidates_earlier_success` |
+| RV-06 | Loaded author list and proposal; current membership removed | Create another draft | Both lists and protected portfolio clear; details contain only the refusal | Real draft POST 404; executed by `test_draft_denial_clears_loaded_proposal_lists` |
 
 Every browser control used as acceptance proof, and every control a ticket
 adds to the client, is listed here and executed in real Chromium by a
