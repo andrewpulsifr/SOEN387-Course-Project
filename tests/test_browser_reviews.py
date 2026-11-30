@@ -1,8 +1,9 @@
 """Chromium reviews an older READY comparison through filtered lists (#37)."""
 
-import pytest
-import psycopg
 import time
+
+import psycopg
+import pytest
 from playwright.sync_api import expect
 
 from live_server import live_server, request_json
@@ -85,7 +86,9 @@ EXECUTED_ROWS = {row: test_lists_older_ready_latest_failure_and_reviews_across_t
 
 
 @pytest.mark.browser
-def test_list_denial_clears_details_and_invalidates_earlier_success(page, portfolio_db):
+@pytest.mark.parametrize("first_filter_unavailable", [False, True])
+def test_list_denial_clears_details_and_invalidates_earlier_success(
+        page, portfolio_db, first_filter_unavailable):
     with live_server(portfolio_db, config={"DEMO_MODE": True}, analysis=False) as origin:
         status, proposal = request_json(origin, "/groups/1/proposals", "g1-member",
                                        {"side": "BUY", "securityId": "B", "quantity": 1})
@@ -108,6 +111,10 @@ def test_list_denial_clears_details_and_invalidates_earlier_success(page, portfo
         with psycopg.connect(portfolio_db) as conn:
             conn.execute("DELETE FROM memberships WHERE user_id="
                          "(SELECT id FROM users WHERE subject='g1-member')")
+        if first_filter_unavailable:
+            # Healthy services cannot emit an infrastructure failure on demand.
+            page.route(origin + "/groups/1/proposals?author=me", lambda route: route.fulfill(
+                status=503, json={"code": "SERVICE_UNAVAILABLE", "message": "Unavailable"}))
         page.click("#refresh-lists")
         expect(page.locator("#lists-status")).to_contain_text("404")
         expect(page.locator("#proposal-view")).to_be_hidden()
@@ -116,3 +123,6 @@ def test_list_denial_clears_details_and_invalidates_earlier_success(page, portfo
             held[0][0].fulfill(response=held[0][1])
         expect(page.locator("#proposal-view")).to_be_hidden()
         expect(page.locator("#detail-body")).to_have_text("")
+
+
+EXECUTED_ROWS["RV-05"] = test_list_denial_clears_details_and_invalidates_earlier_success

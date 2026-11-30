@@ -545,7 +545,10 @@
     const results = await Promise.all(["author", "awaiting"].map((filter) =>
       call("GET", `/groups/${ctx.group}/proposals?${filter}=me`, ctx)));
     if (mine !== listsGeneration) return;
-    const failed = results.find(({ response, body }) => !response || response.status !== 200
+    // Either filter's denial takes precedence over a transient failure on the other.
+    const denied = results.find(({ response }) => response
+      && (response.status === 401 || response.status === 404));
+    const failed = denied || results.find(({ response, body }) => !response || response.status !== 200
       || !body || !Array.isArray(body.proposals)
       || !body.proposals.every((p) => p && isProposal({ ...p, scenarios: [] }, ctx.group)));
     if (failed) {
