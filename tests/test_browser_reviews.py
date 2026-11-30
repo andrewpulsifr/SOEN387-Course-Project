@@ -1,0 +1,82 @@
+"""Chromium reviews an older READY comparison through filtered lists (#37)."""
+
+import pytest
+from playwright.sync_api import expect
+
+from live_server import live_server, request_json
+from test_analysis_worker import CONTROL, worker
+from test_compensation import arm
+from test_portfolio import portfolio_db  # noqa: F401
+from test_price_provider import live_provider
+
+
+@pytest.mark.browser
+def test_lists_older_ready_latest_failure_and_reviews_across_tabs(page, portfolio_db, tmp_path):
+    with live_server(portfolio_db, config={"DEMO_MODE": True}, analysis=False) as origin:
+        with live_provider(CONTROL) as provider:
+            status, proposal = request_json(origin, "/groups/1/proposals", "g1-member",
+                                           {"side": "BUY", "securityId": "B", "quantity": 1})
+            assert status == 201
+            p = proposal["proposalId"]
+            path = f"/groups/1/proposals/{p}"
+            status, old = request_json(origin, path + "/scenarios", "g1-member", {})
+            assert status == 202
+            runner = worker(portfolio_db, provider)
+            assert runner.run_once()
+            assert request_json(origin, old["statusUrl"], "g1-member")[1]["status"] == "READY"
+            arm(provider, "malformed")
+            assert request_json(origin, path + "/scenarios", "g1-member", {})[0] == 202
+            assert runner.run_once() and runner.run_once()
+            # RV-01: each tab reads the service's filtered collection.
+            page.goto(origin)
+            expect(page.locator("#my-proposals")).to_contain_text(f"Proposal {p}")
+            expect(page.locator("#my-proposals")).to_contain_text("g1-member")
+            expect(page.locator("#my-proposals")).to_contain_text("BUY 1 B")
+            expect(page.locator("#my-proposals")).to_contain_text("FAILED")
+            reviewer = page.context.new_page()
+            try:
+                reviewer.goto(origin)
+                reviewer.select_option("#profile", "g1-approver1")
+                queue = reviewer.locator("#awaiting-proposals")
+                expect(queue).to_contain_text(f"Proposal {p}")
+                # RV-02: an older saved READY remains navigable beside latest FAILED.
+                queue.get_by_role("button", name=f"Open proposal {p}", exact=True).click()
+                expect(reviewer.locator("#proposal-analysis")).to_contain_text("FAILED")
+                reviewer.select_option("#scenario-select", str(old["scenarioId"]))
+                expect(reviewer.locator("#scenario-state")).to_have_text("READY")
+                expect(reviewer.locator("#proposal-analysis")).to_contain_text("FAILED")
+                # RV-03: newest verdict/reason count; approval removes this queue entry.
+                reviewer.select_option("#review-verdict", "REQUEST_CHANGES")
+                reviewer.fill("#review-reason", "Please recheck the exposure.")
+                with reviewer.expect_response(origin + path + "/reviews") as info:
+                    reviewer.click("#submit-review")
+                assert info.value.status == 200
+                assert info.value.request.header_value("idempotency-key")
+                expect(reviewer.locator("#proposal-reviews")).to_contain_text("REQUEST_CHANGES")
+                expect(reviewer.locator("#proposal-reviews")).to_contain_text("Please recheck the exposure.")
+                expect(reviewer.locator("#scenario-state")).to_have_text("READY")
+                reviewer.select_option("#review-verdict", "APPROVE")
+                reviewer.fill("#review-reason", "Exposure checked.")
+                reviewer.click("#submit-review")
+                expect(reviewer.locator("#proposal-reviews")).to_contain_text("APPROVE")
+                expect(queue).not_to_contain_text(f"Proposal {p}")
+                expect(page.locator("#profile")).to_have_value("g1-member")
+                page.click("#refresh-lists")
+                expect(page.locator("#my-proposals")).to_contain_text("APPROVED")
+                reviewer.screenshot(path=tmp_path / "older-ready-reviewed.png", full_page=True)
+                # RV-04: access loss clears protected content without changing the other tab.
+                reviewer.select_option("#profile", "g1-outsider")
+                expect(reviewer.locator("#proposal-view")).to_be_hidden()
+                expect(reviewer.locator("#scenario-view")).to_be_hidden()
+                expect(queue).to_be_empty()
+                expect(reviewer.locator("#my-proposals")).to_be_empty()
+                expect(reviewer.locator("#proposal-reviews")).to_be_empty()
+                reviewer.select_option("#profile", "")
+                expect(reviewer.locator("#lists-status")).to_contain_text("401")
+                expect(queue).to_be_empty()
+            finally:
+                reviewer.close()
+
+
+EXECUTED_ROWS = {row: test_lists_older_ready_latest_failure_and_reviews_across_tabs
+                 for row in ("RV-01", "RV-02", "RV-03", "RV-04")}

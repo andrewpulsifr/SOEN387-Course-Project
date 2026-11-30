@@ -197,11 +197,11 @@ def test_two_tabs_stale_approval_conflict_and_deliberate_recovery(
     assert commit_state(fresh_db) == after and outcomes(fresh_db) == stored
     expect_stale_label(page, old_sid, stale_key, 0, 1)
 
-    # TT-06: keyboard: Tab from Refresh proposal to Analyze again and press
+    # TT-06: keyboard: Tab from Submit review to Analyze again and press
     # Enter. The original proposal is analyzed again; its own 202 is selected;
     # no commit is sent. Replaying the old attempt while the new scenario is
     # shown still sends only the old frozen request and gets its stored 409.
-    page.focus("#refresh-proposal")
+    page.focus("#submit-review")
     page.keyboard.press("Tab")
     assert page.evaluate("() => document.activeElement.id") == "analyze"
     with page.expect_response(is_read):

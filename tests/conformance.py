@@ -18,6 +18,8 @@ from live_server import live_server, request_json, wait_scenario
 HTTP_METHODS = {"get", "put", "post", "delete", "options", "head", "patch", "trace"}
 IN_PROCESS_EVIDENCE = "covered in-process by #3, #6, #7 and #15"
 NAMED_EXEMPTIONS = {
+    ("get", "/groups/{g}/proposals", "500"): "INTERNAL_ERROR",
+    ("get", "/groups/{g}/proposals", "503"): "SERVICE_UNAVAILABLE",
     ("post", "/groups/{g}/proposals/{p}/reviews", "500"): "INTERNAL_ERROR",
     ("post", "/groups/{g}/proposals/{p}/reviews", "503"): "SERVICE_UNAVAILABLE",
     ("post", "/groups/{g}/proposals", "500"): "INTERNAL_ERROR",
@@ -98,6 +100,7 @@ def exercise(checks):
     # Every group operation must authenticate and hide a non-member's resources.
     for method, template, path, body in (
         ("post", create, "/groups/2/proposals", trade),
+        ("get", create, "/groups/2/proposals", None),
         ("post", review, "/groups/2/proposals/1/reviews", {"verdict": "APPROVE"}),
         ("get", portfolio, "/groups/2/portfolio", None),
         ("get", proposal, "/groups/2/proposals/1", None),
@@ -114,6 +117,9 @@ def exercise(checks):
     check("post", create, "/groups/2/proposals", 422, subject=member,
           body={**trade, "securityId": "UNKNOWN"}, code="INVALID_TRADE")
     check("get", portfolio, "/groups/2/portfolio", 200, subject=member)
+    check("get", create, "/groups/2/proposals?author=other", 400, subject=member,
+          code="INVALID_REQUEST")
+    check("get", create, "/groups/2/proposals?author=me", 200, subject=member)
 
     drafted = check("post", create, "/groups/2/proposals", 201, subject=member, body=trade,
                     key="draft")

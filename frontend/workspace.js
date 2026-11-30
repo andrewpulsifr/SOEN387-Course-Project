@@ -60,6 +60,9 @@
   const refusals = new Map();
   let committing = false; // one commit POST (new or replayed) at a time
   let replaying = false; // the commit POST in flight is a replay
+  let listsGeneration = 0;
+  let submittingReview = false;
+  let accessGeneration = 0; // a denial invalidates earlier successful reads
 
   const $ = (id) => document.getElementById(id);
   const session = {
@@ -212,9 +215,9 @@
 
   // ---- portfolio ----
 
-  function clearPortfolio() {
+  function clearPortfolio(preserveError = false) {
     $("portfolio-view").hidden = true;
-    $("portfolio-error").hidden = true;
+    if (!preserveError) $("portfolio-error").hidden = true;
     $("portfolio-cash").textContent = "";
     $("portfolio-version").textContent = "";
     $("holdings-body").replaceChildren();
@@ -257,6 +260,7 @@
 
   async function refreshPortfolio() {
     const mine = ++portfolioGeneration;
+    const accessAtSend = accessGeneration;
     if (inflight) inflight.abort();
     const controller = new AbortController();
     inflight = controller;
@@ -285,6 +289,7 @@
       return;
     }
     if (response.status === 200 && isPortfolio(body, ctx.group)) {
+      if (accessAtSend !== accessGeneration) return;
       renderPortfolio(body);
       livePortfolio = { version: body.version, at: new Date() };
       renderFreshness();
@@ -300,6 +305,10 @@
     }
     const [heading, text] = explain(response.status, body, ctx, `Group ${ctx.group}'s portfolio`,
       "Refresh portfolio");
+    if (response.status === 401 || response.status === 404) {
+      clearProtectedProposals();
+      $("lists-status").textContent = `${response.status} ${body && body.code}: access lost.`;
+    }
     showError(heading, text);
     showCredentials();
   }
@@ -402,11 +411,15 @@
 
   // ---- saved proposal view ----
 
-  function clearProposal() {
+  function clearProposal(preserveError = false) {
     $("proposal-view").hidden = true;
-    $("proposal-error").hidden = true;
+    if (!preserveError) $("proposal-error").hidden = true;
     $("legacy-copy").hidden = true;
     $("copy-proposal").hidden = true;
+    $("proposal-review").hidden = true;
+    $("proposal-reviews").replaceChildren();
+    $("proposal-review-status").textContent = "";
+    $("review-reason").value = "";
     for (const id of ["proposal-title", "proposal-id", "proposal-side", "proposal-security",
       "proposal-quantity", "proposal-state", "proposal-author", "proposal-draft-version", "proposal-analysis"]) {
       $(id).textContent = "";
@@ -436,6 +449,12 @@
       && Number.isSafeInteger(body.quantity) && body.quantity >= 1
       && (body.state === "DRAFT" || body.state === "COMMITTED")
       && (body.author === null || (typeof body.author === "string" && body.author.length > 0))
+      && (body.reviewStatus === undefined
+        || ["UNREVIEWED", "APPROVED", "CHANGES_REQUESTED"].includes(body.reviewStatus))
+      && (body.reviews === undefined || (Array.isArray(body.reviews) && body.reviews.every((r) =>
+        r && r.proposalId === body.proposalId && isText(r.reviewer)
+        && ["APPROVE", "REQUEST_CHANGES"].includes(r.verdict)
+        && (r.reason === null || typeof r.reason === "string"))))
       && Number.isInteger(body.draftVersion) && body.draftVersion >= 0
       && Array.isArray(body.scenarios) && body.scenarios.every((s) => isSummary(s, group))
       && (latest === null || isSummary(latest, group));
@@ -463,6 +482,119 @@
       ? `${analysis} The proposal stays DRAFT until an approver commits it.`
       : `${analysis} The proposal was committed.`;
     $("proposal-view").hidden = false;
+    $("proposal-review").hidden = false;
+    $("proposal-review-status").textContent = body.reviewStatus || "UNREVIEWED";
+    $("proposal-reviews").replaceChildren(...(body.reviews || []).map((review) => {
+      const item = document.createElement("li");
+      item.textContent = `${review.reviewer}: ${review.verdict}`
+        + (review.reason === null ? "" : ` — ${review.reason}`);
+      return item;
+    }));
+  }
+
+  // These lists show service predicates; the client does not infer eligibility.
+  function clearLists() {
+    listsGeneration += 1;
+    $("my-proposals").replaceChildren();
+    $("awaiting-proposals").replaceChildren();
+  }
+
+  function clearProtectedProposals() {
+    accessGeneration += 1;
+    proposalLoading = false;
+    $("proposal").setAttribute("aria-busy", "false");
+    clearProposal(true);
+    clearPortfolio(true);
+    livePortfolio = null;
+    resetScenario();
+    clearCommitOutcome();
+    clearLists();
+  }
+
+  function proposalList(items) {
+    return items.map((proposal) => {
+      const item = document.createElement("li");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "secondary";
+      button.textContent = `Open proposal ${proposal.proposalId}`;
+      button.addEventListener("click", async () => {
+        const ctx = context();
+        remember(ctx.group, proposal.proposalId);
+        setActive(ctx.group, proposal.proposalId);
+        renderRemembered();
+        await loadProposal(proposal.proposalId, `Opening proposal ${proposal.proposalId}…`);
+      });
+      const terms = document.createElement("p");
+      const latest = proposal.latestScenario;
+      terms.textContent = `Proposal ${proposal.proposalId}: ${proposal.side} ${proposal.quantity} `
+        + `${proposal.securityId} · author ${proposal.author || "Unknown (legacy)"} · `
+        + `${proposal.state} · ${proposal.reviewStatus} · latest analysis: `
+        + (latest ? `${latest.status} (scenario ${latest.scenarioId})` : "none");
+      item.append(terms, button);
+      return item;
+    });
+  }
+
+  async function refreshLists() {
+    clearLists();
+    const mine = listsGeneration;
+    const ctx = context();
+    $("lists-status").textContent = `Loading lists as ${who(ctx)}…`;
+    const results = await Promise.all(["author", "awaiting"].map((filter) =>
+      call("GET", `/groups/${ctx.group}/proposals?${filter}=me`, ctx)));
+    if (mine !== listsGeneration) return;
+    const failed = results.find(({ response, body }) => !response || response.status !== 200
+      || !body || !Array.isArray(body.proposals)
+      || !body.proposals.every((p) => p && isProposal({ ...p, scenarios: [] }, ctx.group)));
+    if (failed) {
+      const status = failed.response && failed.response.status;
+      if (status === 401 || status === 404) clearProtectedProposals();
+      $("lists-status").textContent = status
+        ? `${status} ${failed.body && failed.body.code || "Invalid response"}: lists unavailable.`
+        : "No response. Refresh lists to try again.";
+      return;
+    }
+    $("my-proposals").replaceChildren(...proposalList(results[0].body.proposals));
+    $("awaiting-proposals").replaceChildren(...proposalList(results[1].body.proposals));
+    $("lists-status").textContent = `Lists read as ${who(ctx)}. `
+      + `My proposals: ${results[0].body.proposals.length}; `
+      + `awaiting my review: ${results[1].body.proposals.length}.`;
+  }
+
+  async function submitReview(event) {
+    event.preventDefault();
+    if (submittingReview || reviewed === null || proposalLoading) return;
+    const ctx = context();
+    const generation = contextGeneration;
+    const selection = proposalGeneration;
+    const proposalId = reviewed.proposalId;
+    const path = `/groups/${ctx.group}/proposals/${proposalId}/reviews`;
+    const terms = { verdict: $("review-verdict").value };
+    if ($("review-reason").value !== "") terms.reason = $("review-reason").value;
+    const json = JSON.stringify(terms);
+    const key = newKey("review");
+    submittingReview = true;
+    $("submit-review").disabled = true;
+    $("proposal-review-status").textContent = "Submitting review…";
+    const { response, body } = await call("POST", path, ctx, { json, key });
+    submittingReview = false;
+    $("submit-review").disabled = false;
+    if (generation !== contextGeneration || selection !== proposalGeneration) return;
+    recordDetails("POST", path, ctx, response, body, json, key);
+    if (response && response.status === 200) {
+      await loadProposal(proposalId, "Reading saved reviews…");
+      refreshLists();
+      return;
+    }
+    if (response && (response.status === 401 || response.status === 404)) {
+      clearProtectedProposals();
+      $("lists-status").textContent = `${response.status} ${body && body.code}: access lost.`;
+      return;
+    }
+    $("proposal-review-status").textContent = response
+      ? `${response.status} ${body && body.code}: ${body && body.message}`
+      : "No response. The review outcome is unknown. Refresh proposal before submitting again.";
   }
 
   // `id` is the proposal about to be read; only a re-read of the proposal the
@@ -490,6 +622,7 @@
   // Read one saved proposal under the current identity. Resolves true on success.
   async function loadProposal(id, message) {
     const mine = beginProposal(message, id);
+    const accessAtSend = accessGeneration;
     const controller = new AbortController();
     proposalInflight = controller;
     const ctx = context();
@@ -508,6 +641,10 @@
     const transient = response === null || response.status >= 500;
     if (!transient && (response.status !== 200 || !isProposal(body, ctx.group, id))) {
       resetScenario();
+      if (response.status === 401 || response.status === 404) {
+        clearLists();
+        $("lists-status").textContent = `${response.status} ${body && body.code}: access lost.`;
+      }
     }
     if (response === null) {
       showProposalError("No response", "The read did not complete (network error). Nothing "
@@ -515,6 +652,7 @@
       return false;
     }
     if (response.status === 200 && isProposal(body, ctx.group, id)) {
+      if (accessAtSend !== accessGeneration) return false;
       renderProposal(body);
       reviewScenarios(body);
       $("proposal-status").textContent = `Saved proposal ${id} read as ${ctx.subject} at `
@@ -574,6 +712,7 @@
   }
 
   async function createDraft(terms) {
+    const accessAtSend = accessGeneration;
     setCreating(true);
     const ctx = context();
     const ctxAtSend = contextGeneration;
@@ -603,6 +742,7 @@
       return;
     }
     if (created) {
+      if (accessAtSend !== accessGeneration) return;
       setActive(ctx.group, body.proposalId);
       renderRemembered();
       renderProposal(body);
@@ -1148,7 +1288,7 @@
     const [heading, text] = explain(response.status, body, ctx,
       `scenario ${id} in Group ${ctx.group}`, "Refresh analyses");
     // A real 401/404 also clears the protected list of saved analyses.
-    if (response.status === 401 || response.status === 404) resetScenario();
+    if (response.status === 401 || response.status === 404) clearProtectedProposals();
     showScenarioError(heading, text);
     showCredentials();
     return false;
@@ -1239,7 +1379,7 @@
     }
     const [heading, text] = explain(response.status, body, ctx,
       `proposal ${proposal.proposalId} in Group ${ctx.group}`, "Analyze proposal");
-    if (response.status === 401 || response.status === 404) resetScenario();
+    if (response.status === 401 || response.status === 404) clearProtectedProposals();
     showScenarioError(heading, text);
     showCredentials();
   }
@@ -1545,6 +1685,7 @@
       `proposal ${request.proposalId} in Group ${request.group}`, "Retry/replay last commit");
     if (status === 401 || status === 404) {
       // An access failure clears every protected view of this group.
+      clearLists();
       resetScenario();
       clearProposal();
       clearPortfolio();
@@ -1585,6 +1726,8 @@
   function onContextChange() {
     const ctx = context();
     contextGeneration += 1;
+    accessGeneration += 1;
+    clearLists();
     session.set("clearfolio.group", ctx.group);
     session.set("clearfolio.subject", ctx.subject);
     // A new identity or group never inherits the previous context's analyses
@@ -1595,6 +1738,7 @@
     clearDetails();
     refreshPortfolio();
     showActiveProposal();
+    refreshLists();
   }
 
   async function start() {
@@ -1619,6 +1763,8 @@
     $("open-form").addEventListener("submit", openProposal);
     $("remembered").addEventListener("change", onRememberedChange);
     $("refresh-proposal").addEventListener("click", refreshProposal);
+    $("refresh-lists").addEventListener("click", refreshLists);
+    $("review-form").addEventListener("submit", submitReview);
     $("analyze").addEventListener("click", analyze);
     $("scenario-select").addEventListener("change", onScenarioChange);
     $("refresh-scenario").addEventListener("click", refreshScenarios);
@@ -1626,6 +1772,7 @@
     $("replay-commit").addEventListener("click", replayCommit);
     refreshPortfolio();
     showActiveProposal();
+    refreshLists();
   }
 
   start();

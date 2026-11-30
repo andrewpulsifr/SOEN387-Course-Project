@@ -116,7 +116,7 @@ h3 { font-family: var(--serif); font-weight: 400; font-size: 18px; margin: 16px 
 .row, .lookup, .open { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 16px; }
 .lookup { margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--rule); }
 .field.action { padding-top: 25px; }
-input[type="text"] {
+input[type="text"], textarea {
   font: inherit; min-height: 40px; padding: 6px 10px; width: 10rem;
   background: var(--surface); color: var(--ink);
   border: 1px solid var(--muted); border-radius: 4px;

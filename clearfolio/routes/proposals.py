@@ -4,11 +4,25 @@ from flask import Blueprint, current_app, g, jsonify, request
 
 from clearfolio.routes.auth import authenticated
 from clearfolio.routes.json_body import request_json
+from clearfolio.services.errors import InvalidRequest
 from clearfolio.validation import (
     validate_commit_request, validate_proposal_request, validate_review_request,
 )
 
 bp = Blueprint("proposals", __name__)
+
+
+@bp.get("/groups/<int:g_id>/proposals")
+@authenticated
+def list_proposals(g_id):
+    if set(request.args) - {"author", "awaiting"}:
+        raise InvalidRequest()
+    for name in ("author", "awaiting"):
+        if name in request.args and request.args.getlist(name) != ["me"]:
+            raise InvalidRequest()
+    return jsonify(current_app.extensions["proposal_service"].list(
+        g_id, g.subject, author="author" in request.args, awaiting="awaiting" in request.args,
+    ))
 
 
 @bp.post("/groups/<int:g_id>/proposals")

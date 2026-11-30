@@ -8,7 +8,8 @@ The [final HTTP contract candidate](docs/final-http-contract.md) specifies the
 planned async and review surface separately. Its examples are validated offline;
 the served contract and live conformance describe deployed behavior as each
 final-phase slice lands. Ownership, draft replay and preservation of milestone
-records are now deployed; async analysis and reviews remain planned.
+records, async analysis, filtered proposal lists and latest reviews are deployed.
+The candidate's author-only Apply gate remains a separate slice.
 
 ## Stack
 
@@ -19,12 +20,13 @@ records are now deployed; async analysis and reviews remain planned.
 
 Code is layered: routes (HTTP only) → services (domain logic) → data layer (SQL). A route module never imports the database layer.
 
-## Milestone features
+## Features
 
-- Six group operations under `/groups/{g}`: draft a proposal, read the portfolio, read a proposal, request a scenario (202 with a status URL; poll to READY or FAILED), read a scenario, commit a proposal
+- Eight group operations under `/groups/{g}`: draft, list and read proposals; read the portfolio; request and read scenarios; submit a review; commit a proposal
 - Signed HS256 bearer tokens; group membership and approver role come from the database
 - Commit protected under concurrency: portfolio row lock, expected-version check, durable `Idempotency-Key` outcomes
 - Owned drafts with optional exact-byte `Idempotency-Key` replay, scoped to the current member and group
+- Group proposal collection with `author=me` and `awaiting=me` filters, and independent approvers' latest keyed reviews
 - Populated milestone upgrades preserve proposals, saved scenarios, the ledger and old Apply outcomes; unknown authors remain `null`
 - Durable QUEUED → RUNNING → READY/FAILED analysis, keyed capture intent and bounded compensation
 - Provider-call timeout with bounded retry, full-jitter backoff and durable dead letters
@@ -83,7 +85,7 @@ analysis or Apply on an unknown-author draft returns 409
 `PROPOSAL_ALREADY_COMMITTED`. A current member supplying an old Apply key on a
 visible legacy target gets generic `IDEMPOTENCY_KEY_REUSED`, including when the
 proposal is committed. The old response and ledger are never changed or disclosed.
-Owned Apply retains the milestone approver rule until the review workflow lands;
+Owned Apply retains the milestone approver rule until the separate author-Apply slice lands;
 its saved keys now replay only for the member who sent the command.
 
 In the workspace, open a legacy draft by ID and select **Copy to my draft**.
@@ -91,6 +93,21 @@ The page copies its saved side, security and quantity under the selected profile
 opens the new owned draft and leaves the old record and saved analyses intact.
 Create and Copy each send a fresh draft key; the page never retries them
 automatically. Direct API clients can replay a draft using the same key and bytes.
+
+The workspace's **My proposals** and **Awaiting my review** lists use
+`GET /groups/{g}/proposals?author=me` and `?awaiting=me`. **Refresh lists** reloads
+both under the current tab's identity. Each entry shows saved terms, author,
+state, latest analysis and review status. Open an entry, then choose an older
+READY result under **Saved analyses** if its newest analysis failed; the newest
+failure remains visible beside the proposal. **Submit review** sends a keyed
+`POST /groups/{g}/proposals/{p}/reviews`: APPROVE may omit a reason;
+REQUEST_CHANGES requires 1–500 characters with a non-whitespace character.
+An included approval reason has the same bounds. Only a current approver other
+than the author may review, after any READY analysis. Each review replaces only
+that approver's verdict. An earlier authorized keyed replay returns its saved
+response without overwriting a later verdict. Refresh the proposal to see the
+latest verdicts and reasons. Reviews attach to immutable terms and survive
+analysis refreshes. These reviews do not yet change the deployed Apply rules.
 
 Demo token subjects (the `sub` claim) are:
 

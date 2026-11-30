@@ -11,10 +11,10 @@ wire representations, not claims that the final handlers already exist.
 Issue #33 promotes ownership and preserved historical reads, optional keyed
 draft creation, and legacy command guards into the served contract and live
 checks. The deployed Apply still requires an approver on authored proposals;
-author-only Apply and reviews land with the review workflow. Issue #35 promotes
+author-only Apply lands separately. Issue #35 promotes
 keyed async analysis, four-state polling and optional failure details into the
 served contract. Issue #36 adds metric units and executable consumer compatibility
-checks. Issue #37 promotes keyed reviews and latest verdicts. Review reasons are
+checks. Issue #37 promotes the filtered collection, keyed reviews and latest verdicts. Review reasons are
 optional for APPROVE and required for REQUEST_CHANGES; an included reason is
 1–500 characters with a non-whitespace character. The candidate continues to
 specify author-only Apply and its approval gate, which land separately.

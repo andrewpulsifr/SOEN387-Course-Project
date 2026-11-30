@@ -714,9 +714,9 @@ def test_analysis_keyboard_details_and_narrow_layout(
     open_page(page, demo_origin)
     pid = create(page, fresh_db).json()["proposalId"]
 
-    # SC-16: keyboard only. Tab from Refresh proposal to Analyze, press Enter;
+    # SC-16: keyboard only. Tab from Submit review to Analyze, press Enter;
     # Tab on to the selector, Refresh analyses and the provenance disclosure.
-    page.focus("#refresh-proposal")
+    page.focus("#submit-review")
     page.keyboard.press("Tab")
     assert page.evaluate("() => document.activeElement.id") == "analyze"
     outline = page.evaluate(

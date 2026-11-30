@@ -2420,3 +2420,10 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Proposal review command #37
 - **Decision:** ENG: implement ADR-0007 and ADR-0010 with one current verdict per proposal and reviewer, proposal-only locking, authorization before replay, and saved 200 outcomes. VERIFIED: 151 focused review, proposal, contract, migration and readiness checks plus 20 live conformance and layering checks passed; Chromium workspace baseline passed 5 checks outside the sandbox.
 - **Reason:** CR-26 places ownership in the service; the independent review workflow extends that principle. The reviewed candidate permits APPROVE without a reason, requires a bounded nonblank REQUEST_CHANGES reason, and preserves earlier saved outcomes without replacing later verdicts. Deployed Apply remains the existing behavior until its separate ticket.
+
+## D-0160 · decision · 2026-11-30 04:57
+
+- **Stage:** 4
+- **Title:** Filtered proposal workspace #37
+- **Decision:** ENG: expose the group proposal collection with intersecting author=me and awaiting=me predicates, server-side eligibility and latest review status. The workspace opens queued proposals and permits selecting an older saved READY comparison while showing the latest FAILED analysis; each review sends a fresh key and displays saved verdicts and reasons.
+- **Reason:** CR-76 supplies the wrapped filtered collection shape and CR-26 the service ownership boundary. VERIFIED: full python3 -m pytest passed 897 tests with zero skips against real PostgreSQL, live HTTP, Chromium and the Docker demo rehearsal; python3 tests/run_conformance.py exercised 39 operation/status pairs with 17 named infrastructure exemptions and zero untested. Readability and documentation passes updated contract staging, migration counts, review usage and browser controls.

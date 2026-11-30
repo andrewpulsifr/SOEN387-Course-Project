@@ -158,6 +158,39 @@
       </div>
     </section>
 
+    <section id="proposal-lists" aria-labelledby="lists-heading">
+      <h2 id="lists-heading" class="section-title">Proposal workspace</h2>
+      <button type="button" class="secondary" id="refresh-lists">Refresh lists</button>
+      <p id="lists-status" role="status" aria-live="polite"></p>
+      <div class="sides">
+        <div><h3>My proposals</h3><ul id="my-proposals"></ul></div>
+        <div><h3>Awaiting my review</h3><ul id="awaiting-proposals"></ul></div>
+      </div>
+    </section>
+
+    <section id="proposal-review" aria-labelledby="review-heading" hidden>
+      <h2 id="review-heading" class="section-title">Proposal reviews</h2>
+      <p id="proposal-review-status"></p>
+      <ul id="proposal-reviews"></ul>
+      <form id="review-form">
+        <div class="field">
+          <label for="review-verdict">Verdict</label>
+          <select id="review-verdict">
+            <option value="APPROVE">Approve</option>
+            <option value="REQUEST_CHANGES">Request changes</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="review-reason">Reason (required when requesting changes)</label>
+          <textarea id="review-reason" maxlength="500" rows="3"></textarea>
+        </div>
+        <p class="note">Only a current approver other than the author may review, after any
+          READY analysis. Each approver's latest verdict counts. Reviews attach to the
+          saved trade terms and survive fresh analysis.</p>
+        <button type="submit" class="primary" id="submit-review">Submit review</button>
+      </form>
+    </section>
+
     <section class="scenario" id="scenario" aria-labelledby="scenario-heading" aria-busy="false">
       <h2 id="scenario-heading" class="section-title">Scenario analysis</h2>
       <p class="note">An analysis compares the opened proposal's Current and Proposed allocations

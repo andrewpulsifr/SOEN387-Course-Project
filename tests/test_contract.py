@@ -10,6 +10,7 @@ from jsonschema import Draft202012Validator, ValidationError
 from contract import load_contract, schema_for, validate_response
 
 GROUP_OPERATIONS = [
+    ("get", "/groups/{g}/proposals", "200"),
     ("post", "/groups/{g}/proposals", "201"),
     ("get", "/groups/{g}/portfolio", "200"),
     ("get", "/groups/{g}/proposals/{p}", "200"),
@@ -43,6 +44,9 @@ CATALOG = {
 
 # Which operation may return which error codes (spec #1, accepted design §2).
 EXPECTED_ERRORS = {
+    ("get", "/groups/{g}/proposals"): {
+        "400": {"INVALID_REQUEST"}, "401": {"UNAUTHORIZED"}, "404": {"NOT_FOUND"},
+    },
     ("post", "/groups/{g}/proposals/{p}/reviews"): {
         "400": {"INVALID_REQUEST"}, "401": {"UNAUTHORIZED"},
         "403": {"FORBIDDEN"}, "404": {"NOT_FOUND"},

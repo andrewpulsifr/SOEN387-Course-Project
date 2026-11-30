@@ -48,6 +48,25 @@ class ProposalService:
         except DatabaseUnavailable:
             raise ServiceUnavailable() from None
 
+    def list(self, group_id, subject, *, author=False, awaiting=False):
+        try:
+            with self.repository.session(read_only=True) as session:
+                role = self._authorize(session, group_id, subject)
+                proposals = []
+                for row in session.list(group_id):
+                    proposal_id = row[0]
+                    proposal = _proposal(row, session.scenario_summaries(group_id, proposal_id),
+                                         session.reviews(proposal_id))
+                    if author and proposal["author"] != subject:
+                        continue
+                    if awaiting and not _awaiting(proposal, subject, role):
+                        continue
+                    proposals.append({k: v for k, v in proposal.items()
+                                      if k not in {"reviews", "scenarios"}})
+                return {"proposals": proposals}
+        except DatabaseUnavailable:
+            raise ServiceUnavailable() from None
+
     def request_scenario(self, group_id, proposal_id, subject, *, key=None,
                          method="POST", path="", raw_body=b"", request_id=""):
         try:
@@ -262,6 +281,15 @@ class ProposalService:
             raise NotFound()
         if approver and role != "approver":
             raise Forbidden()
+        return role
+
+
+def _awaiting(proposal, subject, role):
+    return (role == "approver" and proposal["author"] is not None
+            and proposal["author"] != subject and proposal["state"] == "DRAFT"
+            and any(s["status"] == "READY" for s in proposal["scenarios"])
+            and not any(r["reviewer"] == subject and r["verdict"] == "APPROVE"
+                        for r in proposal["reviews"]))
 
 
 def _review(row):

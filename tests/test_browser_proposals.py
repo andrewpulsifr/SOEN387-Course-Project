@@ -242,7 +242,8 @@ def test_create_open_select_and_refresh_saved_proposals(
     expect(page.locator("#proposal-analysis")).to_have_text(
         f"Latest analysis: READY (scenario {accepted['scenarioId']}, at portfolio version 0). "
         "The proposal stays DRAFT until an approver commits it.")
-    page_text = page.locator("body").inner_text()
+    # Review status is now shown separately; analysis still never changes proposal state.
+    page_text = page.locator("#proposal-state").inner_text()
     for word in ("APPROVED", "REVIEWED", "Mark ready"):
         assert word not in page_text
     assert page.get_by_role("button", name=re.compile("approve|ready", re.I)).count() == 0

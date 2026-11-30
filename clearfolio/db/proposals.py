@@ -59,6 +59,12 @@ class ProposalSession:
     def portfolio(self, group_id):
         return load_portfolio(self.conn, group_id)
 
+    def list(self, group_id):
+        return self.conn.execute(
+            "SELECT " + PROPOSAL_COLUMNS + " FROM proposals WHERE group_id=%s ORDER BY id",
+            (group_id,),
+        ).fetchall()
+
     def lock_proposal(self, group_id, proposal_id):
         return self.conn.execute(
             "SELECT " + PROPOSAL_COLUMNS + " FROM proposals "

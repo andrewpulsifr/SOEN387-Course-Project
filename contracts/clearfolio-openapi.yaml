@@ -80,6 +80,92 @@ paths:
         "500": { $ref: "#/components/responses/InternalError" }
         "503": { $ref: "#/components/responses/ServiceUnavailable" }
 
+    get:
+      operationId: listProposals
+      tags:
+      - proposals
+      summary: List visible group proposals
+      description: |-
+        Returns {proposals: [...]} with terms, state, author, latestScenario and
+        reviewStatus, ordered by proposalId ascending. Optional filters intersect.
+        author=me selects the caller's proposals. awaiting=me selects authored DRAFTs
+        with any READY scenario, caller an approver other than author, and caller's
+        latest verdict not APPROVE (or no verdict). Legacy drafts are excluded.
+        A newer FAILED does not remove an older READY from eligibility. Both filters
+        together yield an empty proposals array. Membership/eligibility is decided by
+        the service. Unknown/repeated filters or values other than me are 400.
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: author
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - me
+      - name: awaiting
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - me
+      responses:
+        '200':
+          description: The filtered collection, possibly empty.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposalCollection'
+              examples:
+                myProposals:
+                  value:
+                    proposals:
+                    - proposalId: 2
+                      groupId: 1
+                      side: BUY
+                      securityId: B
+                      quantity: 1
+                      state: DRAFT
+                      draftVersion: 0
+                      latestScenario:
+                        scenarioId: 3
+                        status: READY
+                        portfolioVersion: 0
+                        statusUrl: /groups/1/scenarios/3
+                      author: g1-member
+                      reviewStatus: APPROVED
+                awaitingReview:
+                  value:
+                    proposals:
+                    - proposalId: 2
+                      groupId: 1
+                      side: BUY
+                      securityId: B
+                      quantity: 1
+                      state: DRAFT
+                      draftVersion: 0
+                      latestScenario:
+                        scenarioId: 3
+                        status: READY
+                        portfolioVersion: 0
+                        statusUrl: /groups/1/scenarios/3
+                      author: g1-member
+                      reviewStatus: UNREVIEWED
+                bothFilters:
+                  value:
+                    proposals: []
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /groups/{g}/portfolio:
     parameters:
       - $ref: "#/components/parameters/GroupId"
@@ -1062,3 +1148,61 @@ components:
             minLength: 1
             maxLength: 500
             pattern: \S
+
+    ProposalSummary:
+      type: object
+      required:
+      - proposalId
+      - groupId
+      - side
+      - securityId
+      - quantity
+      - state
+      - draftVersion
+      - latestScenario
+      - author
+      - reviewStatus
+      additionalProperties: false
+      properties:
+        proposalId:
+          $ref: '#/components/schemas/Id'
+        groupId:
+          $ref: '#/components/schemas/Id'
+        side:
+          $ref: '#/components/schemas/Side'
+        securityId:
+          $ref: '#/components/schemas/SecurityId'
+        quantity:
+          type: integer
+          minimum: 1
+        state:
+          $ref: '#/components/schemas/ProposalState'
+        draftVersion:
+          $ref: '#/components/schemas/Version'
+          description: Portfolio version the proposal was drafted against.
+        latestScenario:
+          oneOf:
+          - $ref: '#/components/schemas/ScenarioSummary'
+          - type: 'null'
+        author:
+          type:
+          - string
+          - 'null'
+          minLength: 1
+          description: Authenticated author subject; null only for preserved legacy proposals.
+        reviewStatus:
+          type: string
+          enum:
+          - UNREVIEWED
+          - APPROVED
+          - CHANGES_REQUESTED
+    ProposalCollection:
+      type: object
+      required:
+      - proposals
+      additionalProperties: false
+      properties:
+        proposals:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProposalSummary'

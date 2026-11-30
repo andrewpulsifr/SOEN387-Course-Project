@@ -134,3 +134,30 @@ def test_review_only_locks_proposal_and_rechecks_state(client, portfolio_db, mon
         return original(session, group, proposal)
     monkeypatch.setattr(ProposalSession, "lock_proposal", changed_before_lock)
     checked(review(client, p), 409, "PROPOSAL_ALREADY_COMMITTED")
+
+
+def test_failed_outcome_rolls_back_verdict_and_key(client, portfolio_db):
+    p = ready(client, portfolio_db)
+    checked(review(client, p, "REQUEST_CHANGES", "Check risk"))
+    with psycopg.connect(portfolio_db) as conn:
+        conn.execute("""
+            CREATE FUNCTION fail_review_outcome() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN RAISE EXCEPTION 'injected outcome failure'; END $$;
+            CREATE TRIGGER fail_review_outcome BEFORE UPDATE ON idempotency_outcomes
+            FOR EACH ROW EXECUTE FUNCTION fail_review_outcome();
+        """)
+    checked(review(client, p, key="rolled-back"), 500, "INTERNAL_ERROR")
+    assert detail(client, p)["reviewStatus"] == "CHANGES_REQUESTED"
+    with psycopg.connect(portfolio_db) as conn:
+        assert conn.execute("SELECT count(*) FROM idempotency_outcomes").fetchone()[0] == 0
+        conn.execute("DROP TRIGGER fail_review_outcome ON idempotency_outcomes")
+    checked(review(client, p, key="rolled-back"))
+    assert detail(client, p)["reviewStatus"] == "APPROVED"
+
+
+@pytest.mark.parametrize("body", [b'{"verdict":"APPROVE","reason":" "}',
+                                 b'{"verdict":"approve"}', b'{}', b'{bad'])
+def test_invalid_approval_and_malformed_input_bind_no_key(client, portfolio_db, body):
+    p = ready(client, portfolio_db)
+    checked(review(client, p, key="unbound", raw=body), 400, "INVALID_REQUEST")
+    checked(review(client, p, key="unbound"))
