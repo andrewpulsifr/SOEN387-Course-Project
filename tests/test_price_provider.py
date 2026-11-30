@@ -136,6 +136,8 @@ def test_inspection_has_separate_authority_and_reports_stored_capture():
     captured = post(client, "captures").json
     assert client.get("/holds/scenario-1", headers=headers).json == {
         **captured, "captureOutcome": captured,
+        "captureKey": "capture-1", "chargeCount": 1,
+        "providerInstance": client.get("/holds/scenario-1", headers=headers).json["providerInstance"],
     }
 
 

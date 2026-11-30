@@ -2659,3 +2659,24 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Ticket #39 final verification
 - **Decision:** Full python3 -m pytest passed: 929 passed, zero skipped, real PostgreSQL plus Chromium and Docker. Live standalone acceptance passed all seven groups with a 30-event correlated trace. Both independent read-only review axes against START 0eb6edda75bba423210c09ffa307f6785d28123d passed with zero findings; readability/documentation and boundary checks passed.
 - **Reason:** Finalize the two planned commits by amending only the unpushed HEAD to include the post-review journal, validation record and final Closes #39 line. Runtime code and tests are unchanged from reviewed candidate 1d81c1e. Validation and full changed-path list: _internal/final/ticket-39-validation.md. Provider holds remain in memory; durable state is authoritative if a crash loses a post-commit log line.
+
+## I-0121 · issue · 2026-11-30 10:23
+
+- **Stage:** 4
+- **Title:** Process inventory unavailable in sandbox
+- **Body:** The activation process inventory command ps -axo pid,command was denied by the sandbox. Continued the single-agent owner-authorized run on clean main; no other agent process was started.
+- **Ticket:** #40
+
+## I-0122 · issue · 2026-11-30 10:24
+
+- **Stage:** 4
+- **Title:** Sandbox blocks browser and Docker verification
+- **Body:** Initial baseline pytest hit Chromium bootstrap_check_in permission denied and Docker access failures under the restricted sandbox. Interrupted that run and rerun the unmodified full suite outside the sandbox; no tests will be skipped.
+- **Ticket:** #40
+
+## D-0169 · decision · 2026-11-30 10:25
+
+- **Stage:** 4
+- **Title:** Provider evidence lookup #40
+- **Decision:** Extend the existing inspection-only GET with captureKey, current-process chargeCount and providerInstance; read expiry without mutating holds. Missing evidence remains MISSING, including after restart.
+- **Reason:** CP-04/07/08/13/18 and ADR-0008 require read-only authority isolation and usable crash evidence. Seven tests failed before implementation; provider, control and recovery checks pass (79 tests, zero skips). CR-53/56 are INTERP; the evidence shape is ENG.

@@ -18,7 +18,7 @@ All POST bodies are JSON objects. Business calls require `X-Api-Key` containing
 | `POST /snapshots`, `Idempotency-Key: scenario-1`, body `{}` | `200 {"snapshotKey":"scenario-1","status":"HELD","expiresAt":"2026-12-01T12:05:00+00:00","fixture":{"version":"prices-v1","currency":"CAD","securities":{"A":[{"date":"2025-01-01","priceCad":"100.00"}]}}}` |
 | `POST /captures`, `Idempotency-Key: capture-1`, body `{"snapshotKey":"scenario-1"}` | `200 {"snapshotKey":"scenario-1","status":"CAPTURED"}` |
 | `POST /voids`, `Idempotency-Key: void-1`, body `{"snapshotKey":"scenario-1"}` | `200 {"snapshotKey":"scenario-1","status":"VOIDED"}` |
-| `GET /holds/scenario-1`, `X-Inspection-Key: <inspection credential>` | `200 {"snapshotKey":"scenario-1","status":"CAPTURED","captureOutcome":{"snapshotKey":"scenario-1","status":"CAPTURED"}}` |
+| `GET /holds/scenario-1`, `X-Inspection-Key: <inspection credential>` | `200 {"snapshotKey":"scenario-1","captureKey":"capture-1","status":"CAPTURED","chargeCount":1,"providerInstance":"<process id>","captureOutcome":{"snapshotKey":"scenario-1","status":"CAPTURED"}}` |
 
 The snapshot example abbreviates the fixture: normal snapshots contain every
 security and all 61 dated closes, identical to the selected packaged version.
@@ -33,8 +33,18 @@ reserved unit once. Void first releases it; capture then returns 409
 `HOLD_VOIDED`. At or after expiry, capture returns 409 `HOLD_EXPIRED`. Expiry is
 checked under the transition lock on calls, including quota checks, without a
 sweep. Capture first makes void report `CAPTURED`, never a refund. A void of an
-unknown hold returns `ABSENT`. Inspection reports the current hold state and
-the stored capture outcome (or null), under its own credential.
+unknown hold returns `ABSENT`. Inspection reports the effective live hold state,
+the stored `capture-{id}` outcome (or null), and `chargeCount` (0 or 1) in this
+provider process. Replayed captures count once. It computes expiry without
+changing state, consuming controls, capturing or voiding. Only the inspection
+credential reads this evidence; it grants no business or control authority.
+The lookup is also the worker crash proof's committed-capture check.
+
+A missing hold returns HTTP 404 with `error: NOT_FOUND`, `status: MISSING`
+and the same evidence fields. `providerInstance` changes on process restart.
+Missing evidence and a zero count in a new process never prove an earlier
+capture did not occur. Only a live VOIDED or EXPIRED hold confirms uncharged;
+HELD and MISSING remain unknown. Invalid inspection keys return HTTP 400.
 
 Holds, keyed outcomes and controls are lost on provider restart. This mock must
 run as **one process with threads**, so concurrent calls share the same lock and

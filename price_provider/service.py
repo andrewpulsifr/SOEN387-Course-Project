@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 from threading import Lock
 import time
+from uuid import uuid4
 
 from price_provider.controls import parse_control
 
@@ -26,6 +27,7 @@ class MeteredPrices:
         self.plan_units = plan_units
         self.hold_seconds = hold_seconds
         self.clock = clock
+        self.instance = uuid4().hex
         self.holds = {}
         self.outcomes = {}
         self.controls = []
@@ -116,13 +118,22 @@ class MeteredPrices:
         return 200, {"snapshotKey": snapshot_key, "status": hold.status}
 
     def inspect(self, key):
+        if not self.valid_request("snapshot", key, {}):
+            return 400, {"error": "INVALID_REQUEST"}
         with self.lock:
-            self._expire()
             hold = self.holds.get(key)
-            if hold is None:
-                return 404, {"error": "NOT_FOUND"}
-            capture = self.outcomes.get("capture-" + key.removeprefix("scenario-"))
-            return 200, {
-                "snapshotKey": key, "status": hold.status,
+            capture_key = "capture-" + key.removeprefix("scenario-")
+            capture = self.outcomes.get(capture_key)
+            status = hold.status if hold else "MISSING"
+            # Read expiry by rule without changing the hold, outcomes or controls.
+            if hold and status == "HELD" and self.clock() >= hold.expires_at:
+                status = "EXPIRED"
+            evidence = {
+                "snapshotKey": key, "captureKey": capture_key, "status": status,
+                "providerInstance": self.instance,
+                "chargeCount": int(status == "CAPTURED"),
                 "captureOutcome": deepcopy(capture[1]) if capture else None,
             }
+            if hold is None:
+                return 404, {"error": "NOT_FOUND", **evidence}
+            return 200, evidence

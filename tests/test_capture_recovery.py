@@ -47,6 +47,8 @@ def test_capture_observes_committed_intent_then_recovers_same_result(client, por
         hold = http(url, f"/holds/scenario-{accepted['scenarioId']}",
                     headers={"X-Inspection-Key": "test-inspection"})[1]
         assert hold["captureOutcome"]["status"] == "CAPTURED"
+        assert hold["captureKey"] == f"capture-{accepted['scenarioId']}"
+        assert hold["chargeCount"] == 1
         assert not runner.run_once()
 
 
