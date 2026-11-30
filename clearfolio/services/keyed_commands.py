@@ -5,7 +5,8 @@ from hashlib import sha256
 from clearfolio.services.errors import TradeConflict
 
 
-def run_command(session, group_id, subject, command, *, key, method, path, raw_body):
+def run_command(session, group_id, subject, command, *, key, method, path, raw_body,
+                status_code=201, response_headers=None):
     """Return (body, conflict); raise the conflict only after the session commits.
 
     Authorization, visibility and input checks belong before this call. Other
@@ -29,5 +30,6 @@ def run_command(session, group_id, subject, command, *, key, method, path, raw_b
             session.save_outcome(group_id, key, conflict.body, conflict=True)
         return conflict.body, conflict
     if key is not None:
-        session.save_outcome(group_id, key, body)
+        session.save_outcome(group_id, key, body, status_code=status_code,
+                             response_headers=response_headers)
     return body, None

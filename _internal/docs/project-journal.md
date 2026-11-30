@@ -2262,3 +2262,17 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Class alignment #34
 - **Decision:** INTERP CR-49/CR-52: the independent provider owns its fixture and keyed effects. EXT ADR-0008: use an expiring usage hold with mutually exclusive capture/void/expiry rather than the reference direct charge, and require separate plan, inspection and enabled-control credentials. Delayed HTTP responses follow committed in-memory effects outside the lock. The pre-coding Pattern and Application remain accurate. Independent Spec and Standards reviews against START 7bf05c063ca6d7ac2331e9e172e79eb3ca70335e and issue #34 each found zero actionable findings; self-review found none requiring correction.
 - **Reason:** CP-05/07/08/13/18, D-0116–D-0118/D-0134/D-0139/D-0141. Reopened original reference provider L1-73 before coding; provenance remains unverified, and no new course claim or ADR is needed. Readability and documentation passes confirm examples, internal deployment, credential isolation, stable replay and the provider restart limit. Test-first lifecycle and control runs failed before implementation. Final full suite: 807 passed, zero skipped, against real PostgreSQL with Chromium; container HTTP smoke: 8 passed; internal network health: 1 passed. Environment restrictions I-0098/I-0099 and review tool failure I-0100 were worked around without skipping tests or changing credentials.
+
+## I-0101 · issue · 2026-11-29 23:48
+
+- **Stage:** 4
+- **Title:** Chromium sandbox prevents baseline browser launch
+- **Body:** Baseline python3 -m pytest reached real PostgreSQL but browser setup failed with bootstrap_check_in Permission denied (1100). Focused browser reproduction confirms macOS sandbox restriction; rerun the full suite with approved unsandboxed execution, without skips.
+- **Ticket:** #35
+
+## D-0149 · decision · 2026-11-29 23:50
+
+- **Stage:** 4
+- **Title:** Async admission #35
+- **Decision:** Implement ADR-0009 admission under the portfolio lock, storing exact dates, valuation prices, subject and request ID with one unique analyze outbox entry. Group-member-bound keyed 202 replay preserves response correlation and Location.
+- **Reason:** CP-01/04/06/09/12/25/31; ENG extension of CR-50 and ADR-0010. Admission tests failed against synchronous behavior, then 28 admission, key and migration tests passed against PostgreSQL.

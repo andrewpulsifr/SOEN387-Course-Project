@@ -1,10 +1,10 @@
-"""Translate scenario requests and polls to the synchronous service (ADR-0002)."""
+"""HTTP admission and polling; analysis runs in the outbox worker (ADR-0009)."""
 
 from flask import Blueprint, current_app, g, jsonify, request
 
 from clearfolio.routes.auth import authenticated
 from clearfolio.routes.json_body import request_json
-from clearfolio.validation import validate_scenario_request
+from clearfolio.validation import validate_idempotency_key, validate_scenario_request
 
 bp = Blueprint("scenarios", __name__)
 
@@ -14,7 +14,13 @@ bp = Blueprint("scenarios", __name__)
 def request_scenario(g_id, p_id):
     if request.get_data():
         validate_scenario_request(request_json())
-    accepted = current_app.extensions["proposal_service"].request_scenario(g_id, p_id, g.subject)
+    key = request.headers.get("Idempotency-Key")
+    validate_idempotency_key(key, required=False)
+    accepted = current_app.extensions["proposal_service"].request_scenario(
+        g_id, p_id, g.subject, key=key, method=request.method, path=request.path,
+        raw_body=request.get_data(), request_id=g.request_id,
+    )
+    g.request_id = accepted.headers["X-Request-ID"]
     return jsonify(accepted), 202, {"Location": accepted["statusUrl"]}
 
 

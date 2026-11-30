@@ -136,9 +136,16 @@ paths:
       summary: Request a risk scenario for a proposal
       description: >
         Members and approvers. Returns 202 with a status URL to poll; the
-        `Location` header equals `statusUrl`. In this version the analysis
-        runs before the response, so the first poll is READY. Feasibility is
-        checked before any calculation.
+        `Location` header equals `statusUrl`. Admission commits QUEUED work and
+        its outbox event before returning. Poll QUEUED, RUNNING, then READY or
+        FAILED. Feasibility is checked locally before admission. An optional
+        group-scoped key binds exact bytes, method, path and current member;
+        an identical authorized retry replays the original 202 and headers.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema: { type: string, pattern: '^[A-Za-z0-9_-]{1,128}$' }
       security:
         - bearerAuth: []
       requestBody:
@@ -175,7 +182,7 @@ paths:
                   - $ref: "#/components/schemas/Error"
                   - properties:
                       code:
-                        enum: [PROPOSAL_ALREADY_COMMITTED, PROPOSAL_AUTHOR_UNKNOWN, INSUFFICIENT_CASH, INSUFFICIENT_SHARES]
+                        enum: [PROPOSAL_ALREADY_COMMITTED, PROPOSAL_AUTHOR_UNKNOWN, INSUFFICIENT_CASH, INSUFFICIENT_SHARES, IDEMPOTENCY_KEY_REUSED]
         "500": { $ref: "#/components/responses/InternalError" }
         "503": { $ref: "#/components/responses/ServiceUnavailable" }
 

@@ -48,53 +48,61 @@ class ProposalService:
         except DatabaseUnavailable:
             raise ServiceUnavailable() from None
 
-    def request_scenario(self, group_id, proposal_id, subject):
+    def request_scenario(self, group_id, proposal_id, subject, *, key=None,
+                         method="POST", path="", raw_body=b"", request_id=""):
         try:
-            with self.repository.session(read_only=True) as session:
-                self._authorize(session, group_id, subject)
-                row = session.load(group_id, proposal_id)
-                if row is None:
-                    raise NotFound()
-                proposal = _proposal(row)
-                if proposal["state"] == "COMMITTED":
-                    raise TradeConflict("PROPOSAL_ALREADY_COMMITTED")
-                if proposal["author"] is None:
-                    raise TradeConflict("PROPOSAL_AUTHOR_UNKNOWN")
-                portfolio = session.portfolio(group_id)
-                if portfolio is None:
-                    raise NotFound()
-                cash, version, positions = portfolio
-                holdings = dict(positions)
-
-            # No database snapshot remains open while applying rules or calculating.
-            trade = Trade(proposal["side"], proposal["securityId"], proposal["quantity"])
-            try:
-                new_cash, new_holdings = apply_trade(cash, holdings, trade, self.fixture)
-            except InfeasibleTrade as exc:
-                raise TradeConflict(exc.outcome.value) from None
-            current = risk.calculate_risk(cash, holdings, self.fixture)
-            proposed = risk.calculate_risk(new_cash, new_holdings, self.fixture)
-            results = {
-                "proposalId": proposal_id, "status": "READY", "portfolioVersion": version,
-                "valuationDate": self.fixture.valuation_date.isoformat(),
-                "dateRange": {"start": self.fixture.dates[0].isoformat(),
-                              "end": self.fixture.dates[-1].isoformat()},
-                "fixtureVersion": self.fixture.version, "calculationVersion": "fixed-weight-v1",
-                "observationCount": len(self.fixture.dates) - 1,
-                "units": "daily decimal historical observations",
-                "current": _portfolio_view(cash, holdings, current, self.fixture),
-                "proposed": _portfolio_view(new_cash, new_holdings, proposed, self.fixture),
-                # Computed once and saved with the result; reads never recompute it.
-                "history": _history(self.fixture, current, proposed),
-            }
-            inputs = {"cashCents": cash, "holdings": holdings,
-                      "side": trade.side, "securityId": trade.security_id,
-                      "quantity": trade.quantity}
             with self.repository.session() as session:
-                scenario_id = session.save_scenario(group_id, proposal_id, version, inputs, results)
-            return {"scenarioId": scenario_id, "statusUrl": _status_url(group_id, scenario_id)}
+                self._authorize(session, group_id, subject)
+                if session.load(group_id, proposal_id) is None:
+                    raise NotFound()
+                response_headers = {"X-Request-ID": request_id}
+                result, conflict = run_command(
+                    session, group_id, subject,
+                    lambda: self._admit_scenario(session, group_id, proposal_id, subject, request_id),
+                    key=key, method=method, path=path, raw_body=raw_body,
+                    status_code=202, response_headers=response_headers,
+                )
+                saved_headers = session.response_headers or response_headers
+            if conflict is not None:
+                raise conflict
+            return AcceptedScenario(result, saved_headers)
         except DatabaseUnavailable:
             raise ServiceUnavailable() from None
+
+    def _admit_scenario(self, session, group_id, proposal_id, subject, request_id):
+        # The same lock used by Apply protects cash, version AND holdings across
+        # these READ COMMITTED statements. No provider or risk work occurs here.
+        portfolio = session.lock_portfolio(group_id)
+        proposal = _proposal(session.load(group_id, proposal_id))
+        if proposal["state"] == "COMMITTED":
+            raise TradeConflict("PROPOSAL_ALREADY_COMMITTED")
+        if proposal["author"] is None:
+            raise TradeConflict("PROPOSAL_AUTHOR_UNKNOWN")
+        cash, version, positions = portfolio
+        holdings = dict(positions)
+        trade = Trade(proposal["side"], proposal["securityId"], proposal["quantity"])
+        try:
+            _, proposed_holdings = apply_trade(cash, holdings, trade, self.fixture)
+        except InfeasibleTrade as exc:
+            raise TradeConflict(exc.outcome.value) from None
+        metadata = {
+            "proposalId": proposal_id, "portfolioVersion": version,
+            "valuationDate": self.fixture.valuation_date.isoformat(),
+            "dateRange": {"start": self.fixture.dates[0].isoformat(),
+                          "end": self.fixture.dates[-1].isoformat()},
+            "fixtureVersion": self.fixture.version, "calculationVersion": "fixed-weight-v1",
+            "observationCount": len(self.fixture.dates) - 1,
+            "units": "daily decimal historical observations",
+        }
+        securities = holdings.keys() | proposed_holdings.keys() | {trade.security_id}
+        inputs = {"cashCents": cash, "holdings": holdings, "side": trade.side,
+                  "securityId": trade.security_id, "quantity": trade.quantity,
+                  "subject": subject, "requestId": request_id, "metadata": metadata,
+                  "expectedDates": [day.isoformat() for day in self.fixture.dates],
+                  "valuationPrices": {security: self.fixture.valuation_price_cents(security)
+                                      for security in sorted(securities)}}
+        scenario_id = session.enqueue_scenario(group_id, proposal_id, version, inputs)
+        return {"scenarioId": scenario_id, "statusUrl": _status_url(group_id, scenario_id)}
 
     def read_scenario(self, group_id, scenario_id, subject):
         try:
@@ -251,3 +259,9 @@ def _portfolio_view(cash, holdings, metrics, fixture):
                      for security in sorted(holdings)],
         "meanDailyReturn": metrics.mean_daily_return, "volatility": metrics.volatility,
     }
+
+
+class AcceptedScenario(dict):
+    def __init__(self, body, headers):
+        super().__init__(body)
+        self.headers = headers

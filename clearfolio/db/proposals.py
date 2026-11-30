@@ -36,6 +36,7 @@ class PostgresProposalRepository:
 class ProposalSession:
     def __init__(self, conn):
         self.conn = conn
+        self.response_headers = {}
 
     def membership_role(self, group_id, subject):
         return membership_role(self.conn, group_id, subject)
@@ -77,18 +78,22 @@ class ProposalSession:
         if claimed is not None:
             return None
         # READ COMMITTED takes a fresh snapshot after the blocking INSERT.
-        return self.conn.execute(
-            "SELECT method, path, request_hash, status_code = 409, response_body, subject, legacy "
+        stored = self.conn.execute(
+            "SELECT method, path, request_hash, status_code = 409, response_body, subject, legacy, response_headers "
             "FROM idempotency_outcomes "
             "WHERE group_id = %s AND idempotency_key = %s",
             (group_id, key),
         ).fetchone()
+        self.response_headers = stored[-1]
+        return stored[:-1]
 
-    def save_outcome(self, group_id, key, body, *, conflict=False):
+    def save_outcome(self, group_id, key, body, *, conflict=False, status_code=201,
+                     response_headers=None):
+        self.response_headers = response_headers or {}
         self.conn.execute(
-            "UPDATE idempotency_outcomes SET status_code = %s, response_body = %s "
+            "UPDATE idempotency_outcomes SET status_code = %s, response_body = %s, response_headers = %s "
             "WHERE group_id = %s AND idempotency_key = %s",
-            (409 if conflict else 201, Jsonb(body), group_id, key),
+            (409 if conflict else status_code, Jsonb(body), Jsonb(self.response_headers), group_id, key),
         )
 
     def record_trade(self, group_id, proposal_id, scenario_id, trade, price, version):
@@ -125,12 +130,30 @@ class ProposalSession:
             (group_id, proposal_id, version, Jsonb(inputs), Jsonb(results)),
         ).fetchone()[0]
 
+    def enqueue_scenario(self, group_id, proposal_id, version, inputs):
+        scenario_id = self.conn.execute(
+            "INSERT INTO scenarios (group_id, proposal_id, status, portfolio_version, inputs) "
+            "VALUES (%s, %s, 'QUEUED', %s, %s) RETURNING id",
+            (group_id, proposal_id, version, Jsonb(inputs)),
+        ).fetchone()[0]
+        self.conn.execute("INSERT INTO outbox (kind, scenario_id) VALUES ('analyze', %s)",
+                          (scenario_id,))
+        return scenario_id
+
     def scenario(self, group_id, scenario_id):
         row = self.conn.execute(
-            "SELECT results FROM scenarios WHERE group_id = %s AND id = %s",
+            "SELECT results, inputs, status, failure FROM scenarios WHERE group_id = %s AND id = %s",
             (group_id, scenario_id),
         ).fetchone()
-        return row[0] if row else None
+        if row is None:
+            return None
+        results, inputs, status, failure = row
+        if results is not None:
+            return results
+        body = {**inputs["metadata"], "status": status, "current": None, "proposed": None}
+        if failure is not None:
+            body["failure"] = failure
+        return body
 
     def scenario_for_commit(self, group_id, scenario_id):
         return self.conn.execute(
