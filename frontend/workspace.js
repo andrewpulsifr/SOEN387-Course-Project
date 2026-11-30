@@ -542,13 +542,19 @@
     const mine = listsGeneration;
     const ctx = context();
     $("lists-status").textContent = `Loading lists as ${who(ctx)}…`;
-    const results = await Promise.all(["author", "awaiting"].map((filter) =>
-      call("GET", `/groups/${ctx.group}/proposals?${filter}=me`, ctx)));
+    const results = await Promise.all(["author", "awaiting"].map(async (filter) => {
+      const result = await call("GET", `/groups/${ctx.group}/proposals?${filter}=me`, ctx);
+      if (mine === listsGeneration && result.response
+        && (result.response.status === 401 || result.response.status === 404)) {
+        // Invalidate immediately; the sibling request may never complete.
+        clearProtectedProposals();
+        $("lists-status").textContent = `${result.response.status} `
+          + `${result.body && result.body.code}: access lost.`;
+      }
+      return result;
+    }));
     if (mine !== listsGeneration) return;
-    // Either filter's denial takes precedence over a transient failure on the other.
-    const denied = results.find(({ response }) => response
-      && (response.status === 401 || response.status === 404));
-    const failed = denied || results.find(({ response, body }) => !response || response.status !== 200
+    const failed = results.find(({ response, body }) => !response || response.status !== 200
       || !body || !Array.isArray(body.proposals)
       || !body.proposals.every((p) => p && isProposal({ ...p, scenarios: [] }, ctx.group)));
     if (failed) {
