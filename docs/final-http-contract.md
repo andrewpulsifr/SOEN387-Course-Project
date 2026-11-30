@@ -11,7 +11,10 @@ wire representations, not claims that the final handlers already exist.
 Issue #33 promotes ownership and preserved historical reads, optional keyed
 draft creation, and legacy command guards into the served contract and live
 checks. The deployed Apply still requires an approver on authored proposals;
-author-only Apply and reviews land with the review workflow. Issue #35 promotes keyed async analysis, four-state polling and optional failure details into the served contract. The candidate continues to specify the remaining review behaviors.
+author-only Apply and reviews land with the review workflow. Issue #35 promotes
+keyed async analysis, four-state polling and optional failure details into the
+served contract. Issue #36 adds metric units and executable consumer compatibility
+checks. The candidate continues to specify the remaining review behaviors.
 
 Run `python3 -m pytest tests/test_final_contract.py` to validate both documents as
 OpenAPI and validate every candidate request, response and response-header example
@@ -136,6 +139,10 @@ Optional `PortfolioView.metricUnits` supplies `{unit, period}` for `totalValueCa
 are at `valuation-date`; returns and volatility are `decimal`/`daily`. Existing
 money strings and numeric values stay intact. Consumers fall back to legacy
 labels/formatters for omitted or unknown metadata.
+The workspace derives labels independently for Current and Proposed and lists
+all five metrics' units in provenance. It retains the existing money, decimal
+and percentage formatters under the accepted E′ fallback; metadata-driven
+format selection is deferred. Stored historical results are never backfilled.
 
 Compatibility is narrow: an old consumer must tolerate additional properties to
 read responses containing `failure` or `metricUnits`; a new consumer must handle
@@ -153,6 +160,10 @@ including expired holds and both exhausted-compensation outcomes. The workspace
 checks absent details, independently unknown codes/actions, plain-text messages,
 terminal polling, and a fresh-key new request after authorization or cash changes.
 These consumer records complement the separate live HTTP conformance poll.
+Metric checks read actual HTTP responses with an old reader, then open saved
+responses in the workspace with known, omitted, unknown and mixed metadata.
+Both new fields are absent in the older response shapes; values and rounding
+remain unchanged.
 
 Promote each implemented behavior's schemas, examples, status/code declarations
 and live HTTP checks together into the served contract. Extend the live matrix

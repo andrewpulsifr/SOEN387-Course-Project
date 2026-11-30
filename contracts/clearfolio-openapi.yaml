@@ -587,6 +587,30 @@ components:
           type: number
           minimum: 0
           description: Sample standard deviation of those returns (daily decimal).
+        metricUnits:
+          $ref: "#/components/schemas/MetricUnits"
+
+    MetricUnit:
+      type: object
+      required: [unit, period]
+      additionalProperties: false
+      properties:
+        unit: { type: string, minLength: 1 }
+        period: { type: string, minLength: 1 }
+
+    MetricUnits:
+      type: object
+      description: >
+        Optional unit and period for scalar metrics. Existing values are unchanged.
+        Unknown metadata falls back to legacy labels and formatting.
+      required: [totalValueCad, cashCad, cashWeight, meanDailyReturn, volatility]
+      additionalProperties: false
+      properties:
+        totalValueCad: { $ref: "#/components/schemas/MetricUnit" }
+        cashCad: { $ref: "#/components/schemas/MetricUnit" }
+        cashWeight: { $ref: "#/components/schemas/MetricUnit" }
+        meanDailyReturn: { $ref: "#/components/schemas/MetricUnit" }
+        volatility: { $ref: "#/components/schemas/MetricUnit" }
 
     Scenario:
       type: object

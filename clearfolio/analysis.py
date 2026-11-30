@@ -98,6 +98,13 @@ def _portfolio_view(cash, holdings, metrics, fixture):
                       "valueCad": _money(values[security]), "weight": metrics.weights[security]}
                      for security in sorted(holdings)],
         "meanDailyReturn": metrics.mean_daily_return, "volatility": metrics.volatility,
+        "metricUnits": {
+            "totalValueCad": {"unit": "CAD", "period": "valuation-date"},
+            "cashCad": {"unit": "CAD", "period": "valuation-date"},
+            "cashWeight": {"unit": "fraction", "period": "valuation-date"},
+            "meanDailyReturn": {"unit": "decimal", "period": "daily"},
+            "volatility": {"unit": "decimal", "period": "daily"},
+        },
     }
 
 

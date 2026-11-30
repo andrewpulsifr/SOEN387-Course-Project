@@ -2355,3 +2355,47 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Scenario failure consumer checks #36
 - **Decision:** CP-01/CP-10/CP-20/CP-28/CP-29: optional failure is restricted to FAILED by the served schema and read path. The workspace stops polling by terminal status, shows supplied text for unknown vocabulary, and offers a fresh-key request only for the supported PROVIDER_UNAVAILABLE/REQUEST_NEW_SCENARIO pair. Existing real-provider reconciliation tests now check all public code/action mappings and an additive-tolerant milestone reader.
 - **Reason:** CR-06/CR-33 and ADR-0009 qualify compatibility by actual consumer dependencies. The resumed tests first failed on schema and action behavior; Chromium runs outside the sandbox resolve the environment limit already recorded in I-0105. Reused the existing Class alignment comment and verified registered source hashes; reopened Chapter 3 section 3.7 pp7-8 and <Ref>/chapter10/consumer_contract.py L15-57. No new evidence claim or ADR is needed.
+
+## X-0065 · ai-correction · 2026-11-30 04:25
+
+- **Stage:** 4
+- **Ticket:** #36
+- **Produced:** The fresh-key retry browser test changed membership immediately after seeing terminal failure text.
+- **Fault:** Self-review found the automatic follow-up proposal read could observe the removed membership first and clear the retry control, so the test could race the action it intended to verify. The test now waits for that read and the enabled retry button before changing membership.
+- **Fix SHA:** 4cf15a0a93a663833a5174f1f70f5df81bea390b
+- **Found by:** review-agent
+
+## D-0156 · decision · 2026-11-30 04:25
+
+- **Stage:** 4
+- **Title:** Metric metadata and formatting fallback #36
+- **Decision:** CP-01/CP-11/CP-20/CP-32: persist optional metricUnits on each newly computed PortfolioView, promote the matching served response schema, derive comparison and provenance labels independently per metric and side, and tolerate omitted or unknown metadata with legacy labels. The accepted E-prime fallback retains the existing money, decimal and percentage formatters; derived format selection is deferred.
+- **Reason:** D-0129 and CR-06/CR-33 qualify the addition by consumer behavior. Test-first checks failed on missing metadata and labels before implementation. Old-reader equality checks use actual HTTP responses; real Chromium checks known, omitted, unknown and mixed saved metadata and unchanged exact values and rounding. No stored historical result is rewritten.
+
+## I-0106 · issue · 2026-11-30 04:28
+
+- **Stage:** 4
+- **Title:** Review CLI default model unavailable
+- **Body:** The first codex exec review invocation exited before reviewing: its configured gpt-6.2-sol default is not supported for this ChatGPT account (model_not_found). Rerun the authorized read-only review with gpt-6.1-sol, the model used by the ticket runner. No implementation or validation failure occurred.
+- **Ticket:** #36
+
+## I-0107 · issue · 2026-11-30 04:30
+
+- **Stage:** 4
+- **Title:** Spec reviewer cannot fetch issue
+- **Body:** The read-only reviewer found no actionable code defects but could not verify the exact spec: its gh fetch failed and its connected GitHub reader returned 404. The parent run successfully fetched the exact issue #36 body with gh and saved it outside the repository; rerun the Spec axis using that local snapshot. The provisional review is not counted as a pass.
+- **Ticket:** #36
+
+## D-0157 · decision · 2026-11-30 04:33
+
+- **Stage:** 4
+- **Title:** Class alignment #36
+- **Decision:** TAUGHT CR-06: response additions are compatible only for consumers that tolerate additional properties. INTERP CR-33: the recorded milestone reader and actual workspace capture consumer dependencies at the provider boundary. The implementation matches the pre-coding Class alignment comment: absent and independently unknown failure vocabulary is safe, terminal polling follows status, supported new requests use fresh keys, and optional metric metadata derives labels with legacy fallbacks.
+- **Reason:** EXT additions and the ENG reader checks preserve ADR-0009 and D-0129/D-0139/D-0141. The accepted E-prime fallback defers derived format selection only. Registered source hashes were clean; Chapter 3 section 3.7 pp7-8 and <Ref>/chapter10/consumer_contract.py L15-57 were reopened. No new evidence claim or ADR was needed. After review against 6a943f761ae5aee4262d0d294238c18a8a284417, both independent Spec and Standards axes have zero actionable findings; the self-review timing correction is X-0065.
+
+## D-0158 · decision · 2026-11-30 04:33
+
+- **Stage:** 4
+- **Title:** Final validation #36
+- **Decision:** VERIFIED: python3 -m pytest passed 867 tests with zero failed and zero skipped in 246.73 seconds against real PostgreSQL, provider processes, Chromium and isolated Docker demo projects. The final python3 -m pytest tests/test_consumer_compatibility.py tests/test_metric_compatibility.py -q --tb=short passed 17 tests, zero skipped, in 25.36 seconds, including the synchronized retry test. python3 tests/run_conformance.py passed with exercised=29, exempt=13, untested=0. git diff --check and the complete START diff whitespace check passed.
+- **Reason:** Test-first failures demonstrated the missing failure restriction/actions and missing metric metadata/labels. Readability and documentation passes are complete. Independent codex exec review Spec and Standards axes against START 6a943f761ae5aee4262d0d294238c18a8a284417 found no actionable issues after successful source access; the earlier provisional Spec verdict was not counted. X-0065 records the one fixed self-review finding. I-0105/I-0106/I-0107 record resolved environment failures. Two planned Conventional Commits retain a final Closes #36 line. Only the accepted metadata-driven format-selection deferral remains; no standalone container restart was needed for this consumer ticket.

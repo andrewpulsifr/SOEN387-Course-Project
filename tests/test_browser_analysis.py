@@ -109,8 +109,9 @@ def expect_review(page, body):
     expect(page.locator("#scenario-select")).to_have_value(str(body["scenarioId"]))
     cur, pro = body["current"], body["proposed"]
     rows = cells(page, "compare-body")
+    money_units = "CAD at valuation date" if "metricUnits" in cur else "CAD"
     assert [r[0] for r in rows] == [
-        "Cash (CAD)", "Total value (CAD)", "Mean daily return (daily decimal)",
+        f"Cash ({money_units})", f"Total value ({money_units})", "Mean daily return (daily decimal)",
         "Volatility (daily decimal, sample, full window)"]
     for (_, values, texts), key in zip(rows[:2], ("cashCad", "totalValueCad")):
         assert values == texts == [cur[key], pro[key]]  # CAD to the cent, unchanged
@@ -329,6 +330,9 @@ def test_analyze_follows_its_own_202_and_reviews_the_saved_snapshot(
     terms = page.locator("#provenance-list dt").all_inner_texts()
     values = page.locator("#provenance-list dd").all_inner_texts()
     history = newest["history"]
+    metric_units = ("Total value: CAD at valuation date; Cash: CAD at valuation date; "
+                    "Cash weight: fraction at valuation date; Mean daily return: daily decimal; "
+                    "Volatility: daily decimal")
     assert dict(zip(terms, values)) == {
         "Scenario": f"{again['scenarioId']} (read from {again['statusUrl']})",
         "Proposal": str(pid),
@@ -338,6 +342,8 @@ def test_analyze_follows_its_own_202_and_reviews_the_saved_snapshot(
         "Units": "daily decimal historical observations",
         "Price fixture": "prices-demo-v2",
         "Calculation": newest["calculationVersion"],
+        "Current metric units": metric_units,
+        "Proposed metric units": metric_units,
         "History method": "fixed-weight-daily-rebalanced-v1: fixed valuation-date weights, "
                           "daily rebalancing, fractional analytical positions, costs none; "
                           "rolling volatility over 20 daily returns (sample, n − 1); growth "

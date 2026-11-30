@@ -780,6 +780,23 @@
     return row;
   }
 
+  // E-prime fallback: metadata derives labels, while the existing formatters
+  // keep money strings, daily decimals and displayed percentages unchanged.
+  function metricUnit(view, key, fallback) {
+    const meta = view.metricUnits && view.metricUnits[key];
+    if (!meta || !["CAD", "fraction", "decimal"].includes(meta.unit)) return fallback;
+    if (meta.period === "daily") return `daily ${meta.unit}`;
+    if (meta.period === "valuation-date") return `${meta.unit} at valuation date`;
+    return fallback;
+  }
+
+  function metricRow(label, key, current, proposed, fallback, format, qualifier = "") {
+    const a = metricUnit(current, key, fallback);
+    const b = metricUnit(proposed, key, fallback);
+    const units = a === b ? a : `Current: ${a}; Proposed: ${b}`;
+    return compareRow(`${label} (${units}${qualifier})`, current[key], proposed[key], format);
+  }
+
   function positionRows(view) {
     const rows = view.holdings.map((h) => {
       const row = document.createElement("tr");
@@ -813,6 +830,15 @@
       ["Units", body.units],
       ["Price fixture", body.fixtureVersion],
       ["Calculation", body.calculationVersion],
+      ...["current", "proposed"].map((side) => [
+        `${side === "current" ? "Current" : "Proposed"} metric units`,
+        [["totalValueCad", "Total value", "CAD"], ["cashCad", "Cash", "CAD"],
+          ["cashWeight", "Cash weight", "fraction"],
+          ["meanDailyReturn", "Mean daily return", "daily decimal"],
+          ["volatility", "Volatility", "daily decimal"]]
+          .map(([key, label, fallback]) => `${label}: ${metricUnit(body[side], key, fallback)}`)
+          .join("; "),
+      ]),
       ["History method", method],
     ];
   }
@@ -1031,12 +1057,11 @@
     $("scenario-version").textContent = String(body.portfolioVersion);
     $("compare-date").textContent = body.valuationDate;
     $("compare-body").replaceChildren(
-      compareRow("Cash (CAD)", current.cashCad, proposed.cashCad, String),
-      compareRow("Total value (CAD)", current.totalValueCad, proposed.totalValueCad, String),
-      compareRow("Mean daily return (daily decimal)", current.meanDailyReturn,
-        proposed.meanDailyReturn, decimal),
-      compareRow("Volatility (daily decimal, sample, full window)", current.volatility,
-        proposed.volatility, decimal));
+      metricRow("Cash", "cashCad", current, proposed, "CAD", String),
+      metricRow("Total value", "totalValueCad", current, proposed, "CAD", String),
+      metricRow("Mean daily return", "meanDailyReturn", current, proposed, "daily decimal", decimal),
+      metricRow("Volatility", "volatility", current, proposed, "daily decimal", decimal,
+        ", sample, full window"));
     $("current-holdings-body").replaceChildren(...positionRows(current));
     $("proposed-holdings-body").replaceChildren(...positionRows(proposed));
     const history = body.history;
