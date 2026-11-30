@@ -39,9 +39,20 @@ paths:
       description: >
         Members and approvers. Records the side, security, whole-share
         quantity and the current portfolio version. Reserves no cash or
-        shares; feasibility is not checked at draft time.
+        shares; feasibility is not checked at draft time. An optional
+        `Idempotency-Key` binds exact request bytes, method and path to the
+        current member. The same member may replay the original 201 body;
+        changed bytes, target or member return 409 `IDEMPOTENCY_KEY_REUSED`.
+        Invalid input, visibility/authentication failures and infrastructure
+        errors bind no key. Keys share the group's Apply namespace.
       security:
         - bearerAuth: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional token; when present, 1–128 letters, digits, underscores or hyphens.
+          schema: { type: string, pattern: "^[A-Za-z0-9_-]{1,128}$" }
       requestBody:
         required: true
         content:
@@ -56,6 +67,15 @@ paths:
         "400": { $ref: "#/components/responses/InvalidRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The key belongs to another request or member.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Error"
+                  - properties:
+                      code: { const: IDEMPOTENCY_KEY_REUSED }
         "422": { $ref: "#/components/responses/InvalidTrade" }
         "500": { $ref: "#/components/responses/InternalError" }
         "503": { $ref: "#/components/responses/ServiceUnavailable" }
@@ -145,6 +165,7 @@ paths:
         "409":
           description: >
             The proposal is already committed (`PROPOSAL_ALREADY_COMMITTED`),
+            its legacy author is unknown (`PROPOSAL_AUTHOR_UNKNOWN`),
             or the trade cannot execute against the current portfolio
             (`INSUFFICIENT_CASH`, `INSUFFICIENT_SHARES`).
           content:
@@ -154,7 +175,7 @@ paths:
                   - $ref: "#/components/schemas/Error"
                   - properties:
                       code:
-                        enum: [PROPOSAL_ALREADY_COMMITTED, INSUFFICIENT_CASH, INSUFFICIENT_SHARES]
+                        enum: [PROPOSAL_ALREADY_COMMITTED, PROPOSAL_AUTHOR_UNKNOWN, INSUFFICIENT_CASH, INSUFFICIENT_SHARES]
         "500": { $ref: "#/components/responses/InternalError" }
         "503": { $ref: "#/components/responses/ServiceUnavailable" }
 
@@ -202,14 +223,20 @@ paths:
         Applies the trade against a READY scenario of this proposal analyzed
         at the current portfolio version. NOT safe and not naturally
         idempotent, so `Idempotency-Key` is required: the same key with the
-        same method, proposal path and raw body replays the stored status and
+        same member, method, proposal path and raw body replays the stored status and
         body; the same key with a different request is 409
         `IDEMPOTENCY_KEY_REUSED`. Keys are scoped to the group and kept for
         the lifetime of the database. Schema-valid `scenarioId` values above
         PostgreSQL's signed 64-bit range, or `expectedVersion` values above
         its signed 32-bit range, are 422 `INVALID_TRADE`, before claiming the key.
         Only business outcomes (201 and 409)
-        are stored; 400, 401, 403, 404 and 5xx leave the key unbound.
+        are stored; 400, 401, 403, 404, 422 and 5xx leave the key unbound.
+        Preserved milestone proposals have an unknown author. Current members
+        receive generic `IDEMPOTENCY_KEY_REUSED` for any legacy key, including
+        on a committed target; no saved legacy response is disclosed or changed.
+        With a fresh key, a legacy draft returns `PROPOSAL_AUTHOR_UNKNOWN`,
+        and a legacy committed proposal returns `PROPOSAL_ALREADY_COMMITTED`.
+        Authentication and group/target visibility are checked first.
       security:
         - bearerAuth: []
       parameters:
@@ -265,6 +292,7 @@ paths:
                       code:
                         enum:
                           - PROPOSAL_ALREADY_COMMITTED
+                          - PROPOSAL_AUTHOR_UNKNOWN
                           - STALE_PORTFOLIO
                           - SCENARIO_MISMATCH
                           - SCENARIO_NOT_READY
@@ -742,6 +770,7 @@ components:
             - FORBIDDEN
             - NOT_FOUND
             - PROPOSAL_ALREADY_COMMITTED
+            - PROPOSAL_AUTHOR_UNKNOWN
             - STALE_PORTFOLIO
             - SCENARIO_MISMATCH
             - SCENARIO_NOT_READY

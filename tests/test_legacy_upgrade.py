@@ -1,5 +1,8 @@
 """Populated milestone upgrade and live historical reads (issue #33)."""
 
+from hashlib import sha256
+import json
+
 import psycopg
 from psycopg import sql
 from psycopg.types.json import Jsonb
@@ -45,8 +48,10 @@ def milestone_db(empty_database, tmp_path):
         ):
             conn.execute("INSERT INTO idempotency_outcomes (group_id, idempotency_key, method, "
                          "path, request_hash, status_code, response_body) "
-                         "VALUES (1,%s,'POST',%s,'old-hash',%s,%s)",
+                         "VALUES (1,%s,'POST',%s,%s,%s,%s)",
                          (f"old-{proposal}", f"/groups/1/proposals/{proposal}/commit",
+                          sha256(json.dumps({"scenarioId": proposal,
+                                             "expectedVersion": 0}).encode()).hexdigest(),
                           status, Jsonb(body)))
     before = historical_rows(empty_database)
     assert migrate(empty_database) == ["003_owned_records.sql"]
@@ -110,3 +115,49 @@ def test_new_records_require_identity(milestone_db, table, statement):
     with psycopg.connect(url) as conn:
         with pytest.raises(psycopg.errors.CheckViolation):
             conn.execute(statement)
+
+
+@pytest.mark.dod3
+@pytest.mark.dod4
+@pytest.mark.parametrize("proposal", [1, 2])
+@pytest.mark.parametrize("subject", ["g1-member", "g1-approver1"])
+@pytest.mark.parametrize("version", [0, 1])
+def test_legacy_apply_key_never_discloses_or_changes_old_outcome(
+        milestone_db, proposal, subject, version):
+    url, before = milestone_db
+    with live_server(url) as origin:
+        status, body = request_json(origin, f"/groups/1/proposals/{proposal}/commit", subject,
+                                    {"scenarioId": proposal, "expectedVersion": version},
+                                    key=f"old-{proposal}")
+        assert status == 409 and body == {
+            "code": "IDEMPOTENCY_KEY_REUSED",
+            "message": "The idempotency key was used for a different request."}
+        validate_response("post", "/groups/{g}/proposals/{p}/commit", status, body)
+    assert historical_rows(url) == before
+
+
+@pytest.mark.parametrize("subject,proposal,key,status,code", [
+    (None, 1, "old-1", 401, "UNAUTHORIZED"),
+    ("g1-outsider", 1, "old-1", 404, "NOT_FOUND"),
+    ("g2-member", 1, "old-1", 404, "NOT_FOUND"),
+    ("g1-member", 999, "old-1", 404, "NOT_FOUND"),
+    ("g1-member", 1, "fresh", 409, "PROPOSAL_AUTHOR_UNKNOWN"),
+    ("g1-member", 2, "fresh", 409, "PROPOSAL_ALREADY_COMMITTED"),
+    ("g1-member", 1, "old-2", 409, "IDEMPOTENCY_KEY_REUSED"),
+    ("g1-member", 1, "bad key", 400, "INVALID_REQUEST"),
+])
+def test_legacy_apply_checks_identity_visibility_and_fresh_command(
+        milestone_db, subject, proposal, key, status, code):
+    url, _ = milestone_db
+    with live_server(url) as origin:
+        actual, body = request_json(origin, f"/groups/1/proposals/{proposal}/commit", subject,
+                                    {"scenarioId": 1, "expectedVersion": 1}, key=key)
+        assert actual == status and body["code"] == code
+
+
+def test_legacy_draft_cannot_start_new_analysis(milestone_db):
+    url, before = milestone_db
+    with live_server(url) as origin:
+        status, body = request_json(origin, "/groups/1/proposals/1/scenarios", "g1-member", {})
+        assert status == 409 and body["code"] == "PROPOSAL_AUTHOR_UNKNOWN"
+    assert historical_rows(url) == before

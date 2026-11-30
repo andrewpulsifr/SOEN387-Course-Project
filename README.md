@@ -6,7 +6,9 @@ SOEN 387 Phase 2 milestone service. The OpenAPI file `contracts/clearfolio-opena
 
 The [final HTTP contract candidate](docs/final-http-contract.md) specifies the
 planned async and review surface separately. Its examples are validated offline;
-the served contract and live conformance continue to describe the milestone.
+the served contract and live conformance describe deployed behavior as each
+final-phase slice lands. Ownership, draft replay and preservation of milestone
+records are now deployed; async analysis and reviews remain planned.
 
 ## Stack
 
@@ -22,6 +24,8 @@ Code is layered: routes (HTTP only) → services (domain logic) → data layer (
 - Six group operations under `/groups/{g}`: draft a proposal, read the portfolio, read a proposal, request a scenario (202 with a status URL, first poll READY), read a scenario, commit a proposal
 - Signed HS256 bearer tokens; group membership and approver role come from the database
 - Commit protected under concurrency: portfolio row lock, expected-version check, durable `Idempotency-Key` outcomes
+- Owned drafts with optional exact-byte `Idempotency-Key` replay, scoped to the current member and group
+- Populated milestone upgrades preserve proposals, saved scenarios, the ledger and old Apply outcomes; unknown authors remain `null`
 - Historical mean return and sample volatility from versioned fixtures, for current and proposed holdings
 - One JSON error shape `{"code", "message"}` from a locked catalog, never a stack trace
 - `GET /health/live` (process) and `GET /health/ready` (database and migrations)
@@ -56,11 +60,29 @@ The token secret, issuer, audience and database URL come from the environment (`
 
 Stop with `docker compose down`.
 
-On first start, the API applies both migrations and seeds the demo data in
-one transaction before serving. Later starts preserve data; incomplete seed
+On first start, the API applies the three ordered migrations (each in its own
+transaction) and seeds the demo data atomically before serving. Migration 3
+marks existing proposals and Apply outcomes as legacy without inventing identities.
+Later starts preserve data; incomplete seed
 state fails startup with a `Partial initialization` message instead of
 overwriting data. Readiness returns 200 only while the database is reachable
-and both migrations are recorded; otherwise it returns 503 `NOT_READY`.
+and all three migrations are recorded; otherwise it returns 503 `NOT_READY`.
+
+New proposals record the authenticated subject as `author`. Drafting reserves
+nothing. A supplied draft key replays the original 201 status and body for
+identical bytes from the same current member, even after the proposal or
+portfolio changes. Changed bytes, target or member return 409
+`IDEMPOTENCY_KEY_REUSED`; missing optional keys create independent drafts.
+Invalid input, denied access and infrastructure failures bind no key.
+
+Legacy proposals and scenarios stay readable to current group members. New
+analysis or Apply on an unknown-author draft returns 409
+`PROPOSAL_AUTHOR_UNKNOWN`; a fresh Apply on a committed legacy proposal returns
+`PROPOSAL_ALREADY_COMMITTED`. A current member supplying an old Apply key on a
+visible legacy target gets generic `IDEMPOTENCY_KEY_REUSED`, including when the
+proposal is committed. The old response and ledger are never changed or disclosed.
+Owned Apply retains the milestone approver rule until the review workflow lands;
+its saved keys now replay only for the member who sent the command.
 
 Demo token subjects (the `sub` claim) are:
 

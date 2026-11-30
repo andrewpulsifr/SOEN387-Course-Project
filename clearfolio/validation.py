@@ -22,11 +22,12 @@ def request_validator(path):
     return Draft202012Validator({**schema, "components": contract["components"]})
 
 
-def validate_proposal_request(body):
+def validate_proposal_request(body, key=None):
     try:
         request_validator("/groups/{g}/proposals").validate(body)
     except ValidationError:
         raise InvalidRequest() from None
+    validate_idempotency_key(key, required=False)
 
 
 def validate_scenario_request(body):
@@ -41,6 +42,12 @@ def validate_commit_request(body, key):
         request_validator("/groups/{g}/proposals/{p}/commit").validate(body)
     except ValidationError:
         raise InvalidRequest() from None
+    validate_idempotency_key(key)
+
+
+def validate_idempotency_key(key, *, required=True):
     # Full-string matching also rejects the trailing newline accepted by `$`.
+    if key is None and not required:
+        return
     if re.fullmatch(r"[A-Za-z0-9_-]{1,128}", key or "") is None:
         raise InvalidRequest()

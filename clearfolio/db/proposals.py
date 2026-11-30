@@ -78,7 +78,7 @@ class ProposalSession:
             return None
         # READ COMMITTED takes a fresh snapshot after the blocking INSERT.
         return self.conn.execute(
-            "SELECT method, path, request_hash, status_code = 409, response_body "
+            "SELECT method, path, request_hash, status_code = 409, response_body, subject, legacy "
             "FROM idempotency_outcomes "
             "WHERE group_id = %s AND idempotency_key = %s",
             (group_id, key),

@@ -26,6 +26,7 @@ CATALOG = {
     "404": {"NOT_FOUND"},
     "409": {
         "PROPOSAL_ALREADY_COMMITTED",
+        "PROPOSAL_AUTHOR_UNKNOWN",
         "STALE_PORTFOLIO",
         "SCENARIO_MISMATCH",
         "SCENARIO_NOT_READY",
@@ -45,6 +46,7 @@ EXPECTED_ERRORS = {
         "400": {"INVALID_REQUEST"},
         "401": {"UNAUTHORIZED"},
         "404": {"NOT_FOUND"},
+        "409": {"IDEMPOTENCY_KEY_REUSED"},
         "422": {"INVALID_TRADE"},
     },
     ("get", "/groups/{g}/portfolio"): {
@@ -59,7 +61,8 @@ EXPECTED_ERRORS = {
         "400": {"INVALID_REQUEST"},
         "401": {"UNAUTHORIZED"},
         "404": {"NOT_FOUND"},
-        "409": {"PROPOSAL_ALREADY_COMMITTED", "INSUFFICIENT_CASH", "INSUFFICIENT_SHARES"},
+        "409": {"PROPOSAL_ALREADY_COMMITTED", "PROPOSAL_AUTHOR_UNKNOWN",
+                "INSUFFICIENT_CASH", "INSUFFICIENT_SHARES"},
     },
     ("get", "/groups/{g}/scenarios/{s}"): {
         "401": {"UNAUTHORIZED"},
@@ -321,6 +324,7 @@ PROPOSAL = {
     "quantity": 1,
     "state": "DRAFT",
     "draftVersion": 0,
+    "author": "g1-member",
     "scenarios": [],
     "latestScenario": None,
 }

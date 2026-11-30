@@ -117,7 +117,7 @@ def test_non_business_failure_does_not_bind_key(client, portfolio_db, failure):
 
 @pytest.mark.dod3
 @pytest.mark.dod4
-def test_revoked_approver_cannot_replay_but_colleague_can(client, portfolio_db):
+def test_revoked_approver_cannot_replay_and_colleague_cannot_reuse_owned_key(client, portfolio_db):
     proposal, scenario = prepared(client)
     other, other_scenario = prepared(client)
     first = commit(client, proposal, scenario)
@@ -132,8 +132,7 @@ def test_revoked_approver_cannot_replay_but_colleague_can(client, portfolio_db):
                             headers={**auth, "Idempotency-Key": key},
                             json={"scenarioId": s, "expectedVersion": 0}), 403, "FORBIDDEN")
     replay = commit(client, proposal, scenario, subject="g2-approver2")
-    checked(replay, 201)
-    assert replay.data == first.data
+    checked(replay, 409, "IDEMPOTENCY_KEY_REUSED")
 
 
 @pytest.mark.dod3

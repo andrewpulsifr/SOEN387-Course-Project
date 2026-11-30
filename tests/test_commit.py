@@ -66,7 +66,7 @@ def test_buy_commit_persists_portfolio_proposal_and_one_complete_ledger_row(clie
 
 @pytest.mark.dod4
 @pytest.mark.parametrize("subject,status,code", [
-    ("g1-member", 403, "FORBIDDEN"), ("g1-outsider", 404, "NOT_FOUND"),
+    ("g1-member", 404, "NOT_FOUND"), ("g1-outsider", 404, "NOT_FOUND"),
     ("g2-approver1", 404, "NOT_FOUND"), ("unknown-subject", 404, "NOT_FOUND"),
 ])
 def test_authorization_precedes_invalid_request(client, subject, status, code):
@@ -155,7 +155,8 @@ def test_maximum_length_key_with_all_allowed_character_classes(client):
 def test_commit_body_must_match_schema(client, body):
     import json
 
-    checked(client.post("/groups/2/proposals/999/commit", data=json.dumps(body),
+    proposal, _ = prepared(client)
+    checked(client.post(f"/groups/2/proposals/{proposal}/commit", data=json.dumps(body),
                         content_type="application/json",
                         headers={**headers("g2-approver1"), "Idempotency-Key": "key"}),
             400, "INVALID_REQUEST")
@@ -165,7 +166,8 @@ def test_commit_body_must_match_schema(client, body):
 @pytest.mark.parametrize("data,content_type", [("{bad", "application/json"),
                                              ("{}", "text/plain"), ("", "application/json")])
 def test_commit_rejects_unparseable_or_non_json_body(client, data, content_type):
-    checked(client.post("/groups/2/proposals/999/commit", data=data, content_type=content_type,
+    proposal, _ = prepared(client)
+    checked(client.post(f"/groups/2/proposals/{proposal}/commit", data=data, content_type=content_type,
                         headers={**headers("g2-approver1"), "Idempotency-Key": "key"}),
             400, "INVALID_REQUEST")
 

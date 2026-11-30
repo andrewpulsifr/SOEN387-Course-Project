@@ -2180,3 +2180,12 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Ticket 33 Docker build sandbox
 - **Body:** Baseline full suite: 680 passed, 1 failed, 25 errors, 0 skipped. Chromium startup was blocked by macOS bootstrap permissions; the Docker rehearsal also could not write buildx activity outside writable roots. Required checks will run unsandboxed with existing test isolation. A focused unsandboxed browser run passed all 3 tests.
 - **Ticket:** #33
+
+## X-0062 · ai-correction · 2026-11-29 23:16
+
+- **Stage:** 4
+- **Ticket:** #33
+- **Produced:** The resumed ownership migration left readiness checking only milestone migrations 1 and 2.
+- **Fault:** Self-review found that readiness could advertise an API whose required ownership columns were absent; a new missing-migration-3 check reproduced HTTP 200. The fix requires migration 3 and its regression now passes.
+- **Fix SHA:** c50a0f1
+- **Found by:** review-agent

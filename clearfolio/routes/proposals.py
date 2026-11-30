@@ -13,8 +13,12 @@ bp = Blueprint("proposals", __name__)
 @authenticated
 def draft(g_id):
     body = request_json()
-    validate_proposal_request(body)
-    proposal = current_app.extensions["proposal_service"].draft(g_id, g.subject, body)
+    key = request.headers.get("Idempotency-Key")
+    validate_proposal_request(body, key)
+    proposal = current_app.extensions["proposal_service"].draft(
+        g_id, g.subject, body, key=key, method=request.method,
+        path=request.path, raw_body=request.get_data(),
+    )
     return jsonify(proposal), 201
 
 
@@ -28,7 +32,7 @@ def read(g_id, p_id):
 @authenticated
 def commit(g_id, p_id):
     service = current_app.extensions["proposal_service"]
-    service.authorize_commit(g_id, g.subject)
+    service.authorize_commit(g_id, g.subject, p_id)
     body = request_json()
     validate_commit_request(body, request.headers.get("Idempotency-Key"))
     result = service.commit(

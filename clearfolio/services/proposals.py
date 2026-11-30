@@ -1,13 +1,12 @@
 """Protocol-free proposal use cases through an injected repository (Ch. 5)."""
 
-from hashlib import sha256
-
 from clearfolio import risk
 from clearfolio.db.errors import DatabaseUnavailable, TransactionDeadlocked
 from clearfolio.domain import InfeasibleTrade, Trade, apply_trade
 from clearfolio.services.errors import (
     Forbidden, InvalidTrade, NotFound, ServiceUnavailable, TradeConflict,
 )
+from clearfolio.services.keyed_commands import run_command
 
 
 class ProposalService:
@@ -15,7 +14,7 @@ class ProposalService:
         self.repository = repository
         self.fixture = fixture
 
-    def draft(self, group_id, subject, terms):
+    def draft(self, group_id, subject, terms, *, key=None, method="POST", path="", raw_body=b""):
         try:
             with self.repository.session() as session:
                 self._authorize(session, group_id, subject)
@@ -23,11 +22,18 @@ class ProposalService:
                         or terms["quantity"] > 2**63 - 1):
                     # Schema-valid, but not representable as a stored whole-share trade.
                     raise InvalidTrade()
-                row = session.draft(group_id, subject, terms["side"], terms["securityId"],
-                                    int(terms["quantity"]))
-                if row is None:
-                    raise NotFound()
-                return _proposal(row)
+                def create():
+                    row = session.draft(group_id, subject, terms["side"], terms["securityId"],
+                                        int(terms["quantity"]))
+                    if row is None:
+                        raise NotFound()
+                    return _proposal(row)
+
+                result, conflict = run_command(session, group_id, subject, create,
+                                              key=key, method=method, path=path, raw_body=raw_body)
+            if conflict is not None:
+                raise conflict
+            return result
         except DatabaseUnavailable:
             raise ServiceUnavailable() from None
 
@@ -52,6 +58,8 @@ class ProposalService:
                 proposal = _proposal(row)
                 if proposal["state"] == "COMMITTED":
                     raise TradeConflict("PROPOSAL_ALREADY_COMMITTED")
+                if proposal["author"] is None:
+                    raise TradeConflict("PROPOSAL_AUTHOR_UNKNOWN")
                 portfolio = session.portfolio(group_id)
                 if portfolio is None:
                     raise NotFound()
@@ -99,11 +107,11 @@ class ProposalService:
         except DatabaseUnavailable:
             raise ServiceUnavailable() from None
 
-    def authorize_commit(self, group_id, subject):
+    def authorize_commit(self, group_id, subject, proposal_id):
         """Authorize before the HTTP layer parses a possibly malformed request."""
         try:
             with self.repository.session(read_only=True) as session:
-                self._authorize(session, group_id, subject, approver=True)
+                self._authorize_commit(session, group_id, proposal_id, subject)
         except DatabaseUnavailable:
             raise ServiceUnavailable() from None
 
@@ -119,34 +127,19 @@ class ProposalService:
         raise ServiceUnavailable()
 
     def _commit_once(self, group_id, proposal_id, subject, terms, *, key, method, path, raw_body):
-        conflict = None
         try:
             with self.repository.session() as session:
                 # Recheck current role inside the command's unit of work as well.
-                self._authorize(session, group_id, subject, approver=True)
+                self._authorize_commit(session, group_id, proposal_id, subject)
                 # Schema-valid references must fit the stored BIGINT scenario
                 # ID and INTEGER version before a command can bind its key.
                 if terms["scenarioId"] > 2**63 - 1 or terms["expectedVersion"] > 2**31 - 1:
                     raise InvalidTrade()
-                request_hash = sha256(raw_body).hexdigest()
-                stored = session.claim_key(group_id, key, method, path, request_hash, subject)
-                if stored is not None:
-                    stored_method, stored_path, stored_hash, is_conflict, body = stored
-                    if (stored_method, stored_path, stored_hash) != (method, path, request_hash):
-                        raise TradeConflict("IDEMPOTENCY_KEY_REUSED")
-                    if is_conflict:
-                        raise TradeConflict(body["code"], body.get("currentVersion"),
-                                            stored_body=body)
-                    return body
-                try:
-                    result = self._commit_trade(session, group_id, proposal_id, terms)
-                except TradeConflict as exc:
-                    # Business failures bind the key; raise only after the unit
-                    # of work commits their outcome. All other failures roll back.
-                    conflict = exc
-                    session.save_outcome(group_id, key, exc.body, conflict=True)
-                else:
-                    session.save_outcome(group_id, key, result)
+                result, conflict = run_command(
+                    session, group_id, subject,
+                    lambda: self._commit_trade(session, group_id, proposal_id, terms),
+                    key=key, method=method, path=path, raw_body=raw_body,
+                )
             if conflict is not None:
                 raise conflict
             return result
@@ -163,6 +156,8 @@ class ProposalService:
         # Accepted design steps 4-8: all mutable checks occur under the lock.
         if proposal["state"] == "COMMITTED":
             raise TradeConflict("PROPOSAL_ALREADY_COMMITTED")
+        if proposal["author"] is None:
+            raise TradeConflict("PROPOSAL_AUTHOR_UNKNOWN")
         if terms["expectedVersion"] != version:
             raise TradeConflict("STALE_PORTFOLIO", current_version=version)
         scenario = session.scenario_for_commit(group_id, terms["scenarioId"])
@@ -186,6 +181,17 @@ class ProposalService:
                 "portfolioVersion": version + 1, "cashCad": _money(new_cash),
                 "holdings": [{"securityId": security, "quantity": new_holdings[security]}
                              for security in sorted(new_holdings)]}
+
+    def _authorize_commit(self, session, group_id, proposal_id, subject):
+        self._authorize(session, group_id, subject)
+        row = session.load(group_id, proposal_id)
+        if row is None:
+            raise NotFound()
+        # Historical targets have no actor to authorize. Any current member
+        # may receive the generic key refusal or the legacy business conflict;
+        # neither path executes a trade or returns an unowned stored outcome.
+        if _proposal(row)["author"] is not None:
+            self._authorize(session, group_id, subject, approver=True)
 
     @staticmethod
     def _authorize(session, group_id, subject, approver=False):

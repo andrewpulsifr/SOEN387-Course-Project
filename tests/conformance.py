@@ -111,7 +111,13 @@ def exercise(checks):
           body={**trade, "securityId": "UNKNOWN"}, code="INVALID_TRADE")
     check("get", portfolio, "/groups/2/portfolio", 200, subject=member)
 
-    drafted = check("post", create, "/groups/2/proposals", 201, subject=member, body=trade)
+    drafted = check("post", create, "/groups/2/proposals", 201, subject=member, body=trade,
+                    key="draft")
+    replay = check("post", create, "/groups/2/proposals", 201, subject=member, body=trade,
+                   key="draft")
+    assert replay == drafted
+    check("post", create, "/groups/2/proposals", 409, subject=approver, body=trade,
+          key="draft", code="IDEMPOTENCY_KEY_REUSED")
     path = f"/groups/2/proposals/{drafted['proposalId']}"
     check("get", proposal, path, 200, subject=member)
     check("post", scenarios, path + "/scenarios", 400, subject=member,

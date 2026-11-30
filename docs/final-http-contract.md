@@ -8,6 +8,12 @@ The candidate is a standalone document so reviewers and client tooling can load
 it without modifying the running service's contract. Its examples are illustrative
 wire representations, not claims that the final handlers already exist.
 
+Issue #33 promotes ownership and preserved historical reads, optional keyed
+draft creation, and legacy command guards into the served contract and live
+checks. The deployed Apply still requires an approver on authored proposals;
+author-only Apply and reviews land with the review workflow. Analysis remains
+synchronous. The candidate continues to specify those remaining behaviors.
+
 Run `python3 -m pytest tests/test_final_contract.py` to validate both documents as
 OpenAPI and validate every candidate request, response and response-header example
 against its schema. The negative examples check review validation, null views,
