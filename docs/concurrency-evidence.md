@@ -28,6 +28,26 @@ Keep `UNIQUE(proposal_id)` as a database backstop for one ledger transaction per
 
 `tests/test_commit_concurrency.py` also holds one commit at its first trade write and observes the second waiting on PostgreSQL's `FOR UPDATE`, then checks its post-lock decision. Injected SQLSTATE 40P01 aborts after all command writes prove whole-transaction retry, rollback and the three-attempt limit. Exhaustion returns 503 with the key unbound; the same key then succeeds. SQLSTATE 40001, connection errors and constraint errors are not retried. Commit transactions explicitly use READ COMMITTED (ADR-0003). <!-- D-0026, D-0030 -->
 
+## Review and capture intent ordering
+
+`tests/test_apply_locking.py` observes an actual `pg_blocking_pids` edge between
+independent PostgreSQL connections before releasing the winning transaction.
+Apply locks the portfolio, then the proposal `FOR UPDATE`; review locks only
+the proposal. A change request that commits first makes Apply return
+`CHANGES_REQUESTED`. Apply that commits first makes a fresh review return
+`PROPOSAL_ALREADY_COMMITTED`. Neither losing operation changes the ledger or
+the latest verdicts.
+
+The same tests hold the worker's proposal `FOR SHARE` lock until capture intent
+commits. If Apply owns the proposal lock first, the worker waits, rechecks the
+committed proposal and writes no intent; its real provider hold is voided. If
+intent owns the share lock first, Apply waits until that intent commits. Apply
+can then finish using an older approved READY analysis, and the worker captures
+and publishes its saved result after Apply has finished. Both orders leave
+exactly one trade. This extends CR-17's pessimistic resource lock and CR-19's
+concurrent harness to the capture protocol in ADR-0009; it is an engineering
+extension, not a course example of review or capture intent.
+
 ## Unsafe demonstration
 
 Repeat the two-proposal case through the real HTTP service started by a test-only harness with an unsafe persistence adapter and isolated database. Force both requests to finish their reads and checks before either performs shared writes. Use a bounded barrier wait so failure is explicit, and position it before any shared lock or identifier-counter update.
