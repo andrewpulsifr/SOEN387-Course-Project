@@ -29,7 +29,7 @@ from clearfolio.db.migrate import migrate
 from clearfolio.db.seed import seed
 from contract import validate_response
 from dbfixtures import disposable_database
-from live_server import live_server, request_json, wait_scenario
+from live_server import approve_proposal, live_server, request_json, wait_scenario
 from race_harness import demo_snapshot, prepare_case, require
 
 DEMO_FIXTURE = {"PRICE_FIXTURE": "prices-demo-v2"}
@@ -53,8 +53,9 @@ def prepare_history_case(url, conninfo):
     require(status == 202, f"History scenario failed: HTTP {status} {accepted}")
     wait_scenario(url, accepted)
     scenario = read_scenario(url, accepted["statusUrl"])
+    approve_proposal(url, proposal["proposalId"])
     status, committed = request_json(
-        url, path + "/commit", "g1-approver1",
+        url, path + "/commit", "g1-member",
         {"scenarioId": accepted["scenarioId"], "expectedVersion": 0}, key="restart-history")
     require(status == 201 and committed["portfolioVersion"] == 1,
             f"History commit failed: HTTP {status} {committed}")
@@ -75,8 +76,9 @@ def save_legacy_and_commit(url, conninfo):
         conn.execute("UPDATE scenarios SET results = results - 'history' WHERE id = %s",
                      (accepted["scenarioId"],))
     legacy = read_legacy(url, accepted["statusUrl"])
+    approve_proposal(url, proposal["proposalId"])
     status, committed = request_json(
-        url, path + "/commit", "g1-approver1",
+        url, path + "/commit", "g1-member",
         {"scenarioId": accepted["scenarioId"], "expectedVersion": 1}, key="restart-legacy")
     require(status == 201 and committed["portfolioVersion"] == 2,
             f"Legacy commit failed: HTTP {status} {committed}")
@@ -154,7 +156,7 @@ def read_evidence(url, conninfo, case, history_case):
             f"Read committed proposal failed: HTTP {status} {proposal}")
     # No ledger GET is in the six-operation contract. Replay reads the stored
     # response through HTTP; the SQL read additionally verifies the full ledger row.
-    status, transaction = request_json(url, case["path"], "g2-approver1", case["body"],
+    status, transaction = request_json(url, case["path"], case["author"], case["body"],
                                        key="restart-durability")
     require(status == 201, f"Read stored commit failed: HTTP {status} {transaction}")
     with psycopg.connect(conninfo, connect_timeout=3) as conn:
@@ -178,7 +180,7 @@ def run_restart():
                 history_case = prepare_history_case(url, conninfo)
                 case = prepare_case(url, count=1)[0]
                 status, committed = request_json(
-                    url, case["path"], "g2-approver1", case["body"], key="restart-durability",
+                    url, case["path"], case["author"], case["body"], key="restart-durability",
                 )
                 require(status == 201, f"Commit failed: HTTP {status} {committed}")
                 before = read_evidence(url, conninfo, case, history_case)

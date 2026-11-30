@@ -8,7 +8,7 @@ and its Retry/replay control resends exactly that. Ch. 7 §7.1.4 and ADR-0003
 (decide under the portfolio row lock, store the command and its outcome
 atomically): every clicked commit or replay is checked against the ledger,
 balances, version and stored outcomes read back with SQL. Ch. 8 §8.5 and
-ADR-0004 (authorization at the service boundary on every action): a member's
+ADR-0004 (authorization at the service boundary on every action): a non-author's
 attempt is the real 403, and each replay is authorized again.
 
 Chromium clicks the real Commit proposal and Retry/replay last commit controls
@@ -198,8 +198,7 @@ def test_member_refusal_commit_receipt_and_exact_replay(
         "Open a DRAFT proposal and choose a READY analysis to commit it.")
     expect(page.locator("#attempt-note")).to_have_text(
         "No commit attempted in Group 1 from this tab.")
-    reread_profile = "g1-approver1"
-    page.select_option("#profile", reread_profile)
+    page.select_option("#profile", "g1-approver1")
     pid = create(page, fresh_db, side="BUY", security="C", quantity="2").json()["proposalId"]
     expect(page.locator("#commit")).to_be_disabled()
     expect(page.locator("#commit-note")).to_have_text(
@@ -211,7 +210,7 @@ def test_member_refusal_commit_receipt_and_exact_replay(
     reread_as(page, "g1-member")
 
     # CM-01: the commit area names the reviewed proposal, scenario and version,
-    # with the approver guidance; nothing was committed by analyzing.
+    # with the author guidance; nothing was committed by analyzing.
     expect_target(page, pid, sid, 0)
     expect(page.locator("#commit")).to_be_enabled()
     expect(page.locator("#commit")).to_have_text("Commit proposal")
@@ -243,7 +242,7 @@ def test_member_refusal_commit_receipt_and_exact_replay(
     expect(page.locator("#replay-commit")).to_be_enabled()
     assert commit_state(fresh_db) == seeded
 
-    # CM-03: an approver's Commit is a new attempt with a fresh key; in flight
+    # CM-03: the author's Commit is a new attempt with a fresh key; in flight
     # both controls are locked and extra clicks send nothing; then the receipt.
     reread_as(page, "g1-approver1")
     expect_no_outcome(page)
@@ -648,7 +647,7 @@ def test_commit_keyboard_details_and_narrow_layout(
     with page.expect_response(is_read):
         with page.expect_response(is_commit) as info:
             page.keyboard.press("Enter")
-    # The member's unbound key, replayed as an approver, now executes once.
+    # The non-author's unbound key, replayed as the author, now executes once.
     assert info.value.status == 201 and sent[1] == sent[0]
     receipt = info.value.json()
     validate_response("post", COMMIT_PATH, 201, receipt)

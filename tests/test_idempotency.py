@@ -10,7 +10,7 @@ import pytest
 
 from clearfolio.app import create_app
 from clearfolio.db.proposals import ProposalSession
-from live_server import approve_proposal, live_server, request_json
+from live_server import live_server, request_json
 from race_harness import prepare_case, read_state
 from test_commit import BUY_C, checked, commit, prepared, stored_state
 from test_portfolio import portfolio_db  # noqa: F401
@@ -189,7 +189,6 @@ def test_remaining_business_failures_stay_bound_after_repair(client, portfolio_d
 def test_same_key_concurrent_http_requests_write_one_trade(portfolio_db):
     with live_server(portfolio_db) as url:
         case = prepare_case(url)[0]
-        approve_proposal(url, case["proposal"], group=2)
         barrier = Barrier(2, timeout=5)
 
         def send():

@@ -325,7 +325,7 @@ The demo database is read only to compare its rows before and after the run;
 its data is never reset. `CLEARFOLIO_TEST_DATABASE_URL` selects a different
 host/port in the same way as pytest. No `.env` values are loaded by the harness.
 
-Two approvers concurrently commit separate BUY 8 C proposals with READY
+Two authors concurrently Apply independently approved BUY 8 C proposals with READY
 scenarios at version 0, against CAD100 and no shares. A test-only persistence
 adapter waits at a bounded barrier after all reads and checks, before writes,
 then saves stale absolute values without the lock/version protocol. It is
@@ -338,7 +338,7 @@ A missing barrier peer raises an explicit timeout error and fails the run.
 
 The protected cases use the production adapter: two proposals and different
 keys produce 201 plus 409 `STALE_PORTFOLIO`; one proposal and two keys produce
-201 plus 409 `PROPOSAL_ALREADY_COMMITTED`; the same approver's raw body and key produce
+201 plus 409 `PROPOSAL_ALREADY_COMMITTED`; the same author's raw body and key produce
 two identical 201s. Every protected case ends with CAD20, eight C, version 1
 and one ledger trade, with balances reconciling to the ledger. The command
 prints every response and final state, and fails if any expectation fails.

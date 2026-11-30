@@ -218,7 +218,7 @@ class ProposalService:
     def _commit_once(self, group_id, proposal_id, subject, terms, *, key, method, path, raw_body):
         try:
             with self.repository.session() as session:
-                # Recheck current role inside the command's unit of work as well.
+                # Recheck current membership and ownership in the command transaction.
                 self._authorize_commit(session, group_id, proposal_id, subject)
                 # Schema-valid references must fit the stored BIGINT scenario
                 # ID and INTEGER version before a command can bind its key.

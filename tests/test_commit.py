@@ -322,4 +322,4 @@ def stored_state(conninfo):
     with psycopg.connect(conninfo) as conn:
         return {table: conn.execute(f"SELECT * FROM {table} ORDER BY 1, 2").fetchall()
                 for table in ("portfolios", "holdings", "proposals", "scenarios",
-                              "ledger_transactions", "idempotency_outcomes")}
+                              "ledger_transactions", "idempotency_outcomes", "proposal_reviews")}

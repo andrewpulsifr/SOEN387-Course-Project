@@ -73,7 +73,7 @@ def test_bad_bodies_on_every_group_post(client, portfolio_db, path, data, conten
     before = database_state(portfolio_db)
     response = client.post(
         path.format(g=1, p=proposal), data=data, content_type=content_type,
-        headers={**headers("g1-approver1"), "Idempotency-Key": "hostile"},
+        headers={**headers("g1-member"), "Idempotency-Key": "hostile"},
     )
     checked(response, "post", path, 400)
     assert database_state(portfolio_db) == before
@@ -102,7 +102,7 @@ def test_hostile_commit_fields_leave_key_and_database_unchanged(client, portfoli
     response = client.post(
         f"/groups/1/proposals/{proposal}/commit",
         json={"scenarioId": scenario, "expectedVersion": 0, field: value},
-        headers={**headers("g1-approver1"), "Idempotency-Key": "hostile"},
+        headers={**headers("g1-member"), "Idempotency-Key": "hostile"},
     )
     checked(response, "post", "/groups/{g}/proposals/{p}/commit", 400)
     assert database_state(portfolio_db) == before

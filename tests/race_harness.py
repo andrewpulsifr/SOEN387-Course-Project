@@ -12,7 +12,7 @@ from clearfolio.db.migrate import migrate
 from clearfolio.db.seed import DATA_TABLES, seed
 from contract import validate_response
 from dbfixtures import database_url, disposable_database
-from live_server import live_server, request_json, wait_scenario
+from live_server import approve_proposal, live_server, request_json, wait_scenario
 
 
 def require(condition, message):
@@ -23,24 +23,26 @@ def require(condition, message):
 def prepare_case(url, count=2):
     """Independent READY-at-v0 proposals, created through real routes."""
     cases = []
-    for _ in range(count):
-        status, proposal = request_json(url, "/groups/2/proposals", "g2-member",
+    for index in range(count):
+        author = "g2-member" if index == 0 else "g2-approver2"
+        status, proposal = request_json(url, "/groups/2/proposals", author,
                                        {"side": "BUY", "securityId": "C", "quantity": 8})
         require(status == 201, f"Draft failed: HTTP {status} {proposal}")
         path = f"/groups/2/proposals/{proposal['proposalId']}"
-        status, accepted = request_json(url, path + "/scenarios", "g2-member", {})
+        status, accepted = request_json(url, path + "/scenarios", author, {})
         require(status == 202, f"Scenario failed: HTTP {status} {accepted}")
-        status, scenario = wait_scenario(url, accepted, "g2-member")
+        status, scenario = wait_scenario(url, accepted, author)
         require(status == 200 and scenario["status"] == "READY"
                 and scenario["portfolioVersion"] == 0,
                 f"Expected READY at v0: HTTP {status} {scenario}")
-        cases.append({"path": path + "/commit", "proposal": proposal["proposalId"],
+        approve_proposal(url, proposal["proposalId"], group=2)
+        cases.append({"author": author, "path": path + "/commit", "proposal": proposal["proposalId"],
                       "scenario": accepted["scenarioId"],
                       "body": {"scenarioId": accepted["scenarioId"], "expectedVersion": 0}})
     return cases
 
 
-def read_state(conninfo):
+def read_state(conninfo, opening=None):
     with psycopg.connect(conninfo) as conn:
         conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
         cash, version = conn.execute(
@@ -61,8 +63,9 @@ def read_state(conninfo):
             "SELECT idempotency_key, status_code, response_body FROM idempotency_outcomes "
             "WHERE group_id = 2 ORDER BY idempotency_key",
         ).fetchall()
-    implied = 10000 + sum(row[7] if row[3] == "SELL" else -row[7] for row in ledger)
-    implied_holdings = Counter()
+    opening = opening or {"cashCents": 10000, "holdings": []}
+    implied = opening["cashCents"] + sum(row[7] if row[3] == "SELL" else -row[7] for row in ledger)
+    implied_holdings = Counter(dict(opening["holdings"]))
     for row in ledger:
         implied_holdings[row[4]] += row[5] if row[3] == "BUY" else -row[5]
     return {"cashCents": cash, "version": version, "holdings": holdings,
@@ -94,10 +97,7 @@ def run_protected_case(number):
                 def send(index):
                     case = requests[index]
                     barrier.wait()
-                    # Same-key replay is now member-bound. Cases 1/2 still
-                    # contend across approvers; case 3 retries one approver's
-                    # identical command concurrently under the same key.
-                    subject = "g2-approver1" if number == 3 else f"g2-approver{index + 1}"
+                    subject = case["author"]
                     return request_json(url, case["path"], subject,
                                         bodies[case["proposal"]], keys[index])
 
@@ -106,8 +106,8 @@ def run_protected_case(number):
                     responses = [future.result(timeout=15) for future in futures]
                 for index, (status, body) in enumerate(responses, 1):
                     actor = 1 if number == 3 else index
-                    print(f"Approver {actor}: HTTP {status} {body} (attempt {index})", flush=True)
-                state = read_state(conninfo)
+                    print(f"Author {actor}: HTTP {status} {body} (attempt {index})", flush=True)
+                state = read_state(conninfo, initial)
                 print(f"Final state: {state}", flush=True)
                 require(sorted(status for status, _ in responses)
                         == ([201, 201] if number == 3 else [201, 409]),
@@ -184,12 +184,12 @@ def run_unsafe_control():
                         f"Unexpected initial state: {initial}")
                 with ThreadPoolExecutor(max_workers=2) as pool:
                     futures = [pool.submit(request_json, url, case["path"],
-                                           f"g2-approver{index}", case["body"], f"race-{index}")
+                                           case["author"], case["body"], f"race-{index}")
                                for index, case in enumerate(cases, 1)]
                     responses = [future.result(timeout=15) for future in futures]
                 for index, (status, body) in enumerate(responses, 1):
-                    print(f"Approver {index}: HTTP {status} {body}", flush=True)
-                state = read_state(conninfo)
+                    print(f"Author {index}: HTTP {status} {body}", flush=True)
+                state = read_state(conninfo, initial)
                 print(f"Final state: {state}", flush=True)
                 spent = sum(row[7] for row in state["ledger"])
                 print(f"Ledger spending: CAD{spent / 100:.2f}; displayed cash: "

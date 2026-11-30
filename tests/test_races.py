@@ -66,7 +66,7 @@ def test_missing_barrier_peer_fails_explicitly_without_writes(fresh_db, capfd):
     with live_server(fresh_db, unsafe=True, barrier_timeout=0.2) as url:
         cases = prepare_case(url)
         started = time.monotonic()
-        status, body = request_json(url, cases[0]["path"], "g2-approver1",
+        status, body = request_json(url, cases[0]["path"], cases[0]["author"],
                                     cases[0]["body"], key="lonely")
         assert status == 500
         assert body["code"] == "INTERNAL_ERROR"
@@ -86,7 +86,7 @@ def test_live_launcher_also_uses_production_adapter(fresh_db):
     seed(fresh_db)
     with live_server(fresh_db) as url:
         case = prepare_case(url)[0]
-        status, body = request_json(url, case["path"], "g2-approver1", case["body"], key="safe")
+        status, body = request_json(url, case["path"], case["author"], case["body"], key="safe")
         assert status == 201
         assert body["cashCad"] == "20.00"
 
@@ -117,11 +117,11 @@ def test_protected_race_over_http(number, capsys):
     assert len(state["keyOutcomes"]) == (1 if number == 3 else 2)
     output = capsys.readouterr().out
     assert f"Protected case {number} passed" in output
-    assert "Approver 1: HTTP" in output
+    assert "Author 1: HTTP" in output
     if number == 3:
-        assert output.count("Approver 1: HTTP") == 2
+        assert output.count("Author 1: HTTP") == 2
     else:
-        assert "Approver 2: HTTP" in output
+        assert "Author 2: HTTP" in output
     assert "Final state:" in output and "Demo seed rows unchanged" in output
 
 

@@ -420,11 +420,18 @@ def test_offline_rehearsal_runs_the_whole_workflow_on_prepared_images(
         expect_literals(tab_a, reviewed, "BUY 1 B")
         narrow_and_back(tab_a, shots, "02-review-charts")
 
-        # Expected error demo: a member's commit is refused by the service.
+        # Independent approval uses this launch's credentials.
+        approved = tab_a.request.post(
+            origin + f"/groups/1/proposals/{pid_a}/reviews",
+            headers={"Authorization": "Bearer " + tokens["g1-approver2"]},
+            data={"verdict": "APPROVE"})
+        assert approved.status == 200
+        # Expected error demo: an approver cannot Apply another author's trade.
+        reread_as(tab_a, "g1-approver1")
         refused = commit_refused(tab_a)
         assert refused.status == 403
         expect(tab_a.locator("#commit-error-heading")).to_have_text(
-            "403 FORBIDDEN: approver required")
+            "403 FORBIDDEN: author required")
         narrow_and_back(tab_a, shots, "03-error-403")
 
         # Tab B commits a separate SELL 1 A as an approver: receipt equals SQL.
@@ -433,15 +440,20 @@ def test_offline_rehearsal_runs_the_whole_workflow_on_prepared_images(
         open_page(tab_b, origin)
         with tab_b.expect_response(origin + "/groups/1/portfolio"):
             tab_b.select_option("#profile", "g1-approver2")
-        create(tab_b, demo_db, side="SELL", security="A", quantity="1")
+        pid_b = create(tab_b, demo_db, side="SELL", security="A", quantity="1").json()["proposalId"]
         analyze(tab_b)
+        approved = tab_b.request.post(
+            origin + f"/groups/1/proposals/{pid_b}/reviews",
+            headers={"Authorization": "Bearer " + tokens["g1-approver1"]},
+            data={"verdict": "APPROVE"})
+        assert approved.status == 200
         receipt_b = commit_ok(tab_b, origin).json()
         expect_receipt(tab_b, receipt_b)
         assert (receipt_b["cashCad"], receipt_b["portfolioVersion"]) == ("200.00", 1)
         narrow_and_back(tab_b, shots, "04-receipt")
 
-        # Tab A's approver sends what was reviewed at version 0: the real stale 409.
-        reread_as(tab_a, "g1-approver1")
+        # Tab A's author sends the analysis reviewed at version 0: real stale 409.
+        reread_as(tab_a, "g1-member")
         refused = commit_refused(tab_a)
         assert refused.status == 409 and refused.json()["code"] == "STALE_PORTFOLIO"
         expect(tab_a.locator("#scenario-stale-heading")).to_have_text(STALE_LABEL)
