@@ -2736,3 +2736,40 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Worker capture restart proof #41
 - **Decision:** CP-07/CP-26/CP-30/CP-33: standalone capture proof uses an isolated cf-recovery Compose project, authenticated provider inspection before SIGKILL, exact saved-intent HTTP readback, one charge/result/completed outbox, unchanged assets and stable provider process/container identity. Capture live run passed (pre-kill 12.255s, verified recovery 14.396s including build/startup). Existing PostgreSQL durability run also passed.
 - **Reason:** ENG verification of ADR-0009 recovery boundary; CR-50/CR-15 support durable intent and restart survival. Uses .env.example with ephemeral ports and external raw logs; down preserves every volume. Pytest checks rejection of misleading evidence without restarting containers.
+
+## I-0127 · issue · 2026-11-30 14:27
+
+- **Stage:** 4
+- **Title:** Sandbox blocks process inventory
+- **Body:** The resumed run could not execute ps under the restricted sandbox. Repeated the process inventory with local process permissions: only the launcher for this authorized Codex resume matched; no concurrent Claude ticket driver was active. No application or Compose state changed.
+- **Ticket:** #41
+
+## D-0174 · decision · 2026-11-30 14:34
+
+- **Stage:** 4
+- **Title:** Worker compensation restart proof #41
+- **Decision:** VERIFIED CP-08/CP-26/CP-28/CP-29: the standalone compensation run commits INVALID_PROVIDER_DATA with processing count 1 and void count 1 before SIGKILL. The replacement sends only keyed void 503 then 200, ends FAILED with PRICE_DATA_INVALID and counts 1/3, preserves two unused processing attempts and changes no assets or ledger. Provider charge count stays zero. Capture and compensation proofs both passed in separate disposable projects; measured provider uptimes rise from 10.622 to 12.617 seconds and 11.156 to 13.653 seconds respectively. PostgreSQL restart durability also passed; the full real-database pytest run passes 983 tests with zero skips.
+- **Reason:** ENG verification of ADR-0009, extending the durable-intent and restart principles in CR-50/CR-15 to both recovery branches. Authenticated controls and inspection plus read-only SQL establish the crash points without a test-only worker or business-state SQL writes. Fresh projects use .env.example and ephemeral ports; external raw logs and preserved volumes keep the main project and credentials untouched.
+
+## I-0128 · issue · 2026-11-30 14:34
+
+- **Stage:** 4
+- **Title:** Configured review model unavailable
+- **Body:** The Standards and Spec codex exec review commands stopped before examining code: the configured gpt-6.2-sol review model is unavailable to this ChatGPT account (model_not_found). Local MCP transport warnings also appeared. Rerun the same read-only reviews with explicit gpt-6.1-sol model and review_model overrides, matching this authorized resume launcher, without editing account configuration or credentials. Raw failure logs remain in the external run folder.
+- **Ticket:** #41
+
+## X-0077 · ai-correction · 2026-11-30 14:36
+
+- **Stage:** 4
+- **Ticket:** #41
+- **Produced:** The shared setup paragraph in the draft worker recovery guide described both commands as observing a captured hold and one charge.
+- **Fault:** Self-review during the documentation pass found that capture-specific wording had become misleading when the compensation command was added. The final guide describes the shared committed checkpoint first and scopes the captured-hold requirement to capture only; compensation documents zero charges and its own committed phase. The fix is in the implementation snapshot before the journal-only HEAD amendment.
+- **Fix SHA:** 49d88ef
+- **Found by:** review-agent
+
+## D-0175 · decision · 2026-11-30 14:36
+
+- **Stage:** 4
+- **Title:** Class alignment #41
+- **Decision:** TAUGHT CR-50 (Chapter 9, 9.2, pp3-4) and CR-15 (Chapter 6, 6.6, pp13-14) support committed local intent and state surviving restart. Both original note passages were reopened through course_source.py in this resume. ENG the standalone Compose proofs observe PostgreSQL committed state and authenticated provider effects at two separate checkpoints, then verify completion by a replacement worker. Both Standards and Spec reviews of the complete diff against 97d260f0a4ec31870c7b6d71be2aadec322999e0 found zero actionable findings; the earlier documentation self-review correction is separately recorded.
+- **Reason:** EXT ADR-0009 deliberately extends the taught pending-intent example to post-capture replay and committed compensation routing, with separate preserved processing and void budgets. Disposable Compose projects, provider identity and uptime checks, exact saved-result readback and same-key void fault controls prove the worker-only boundary without claiming provider-process durability or a bound under repeated local crashes. The existing Class alignment comment already matches this implementation, so it was not duplicated. Full real-database pytest passed 983 tests with zero skips; both live proofs and the separate PostgreSQL durability run passed.

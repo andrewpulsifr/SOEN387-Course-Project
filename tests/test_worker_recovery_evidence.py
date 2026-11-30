@@ -4,7 +4,7 @@ from copy import deepcopy
 
 import pytest
 
-from scripts.run_worker_recovery import verify_capture
+from scripts.run_worker_recovery import verify_capture, verify_compensation
 
 
 def capture_evidence():
@@ -45,3 +45,44 @@ def test_capture_proof_rejects_false_success(corrupt):
             verify_capture(before, after, pre_provider, post_provider)
     else:
         verify_capture(before, after, pre_provider, post_provider)
+
+
+@pytest.mark.parametrize("corrupt", [None, "processing_reset", "void_reset", "reason_changed",
+                                     "snapshot", "capture", "no_calls", "charged", "provider_restarted",
+                                     "public_reason", "result_published", "wrong_key"])
+def test_compensation_proof_retains_unused_processing_budget_and_void_only(corrupt):
+    before = {"status": "RUNNING", "results": None, "capture_intent": None,
+              "job_status": "pending", "phase": "compensating", "attempts": 1,
+              "void_attempts": 1, "original_reason": "INVALID_PROVIDER_DATA"}
+    after = {**before, "status": "FAILED", "job_status": "done", "void_attempts": 3,
+             "failure": {"code": "PRICE_DATA_INVALID", "message": "Prices could not be validated.",
+                         "recommendedAction": "NONE"}}
+    pre_provider = {"providerInstance": "same", "status": "VOIDED", "chargeCount": 0,
+                    "captureOutcome": None}
+    post_provider = deepcopy(pre_provider)
+    calls = [{"operation": "voids", "status": 503}, {"operation": "voids", "status": 200}]
+    if corrupt == "processing_reset":
+        after["attempts"] = 0
+    elif corrupt == "void_reset":
+        after["void_attempts"] = 1
+    elif corrupt == "reason_changed":
+        after["original_reason"] = "PROVIDER_UNAVAILABLE"
+    elif corrupt in {"snapshot", "capture"}:
+        calls.insert(0, {"operation": corrupt + "s", "status": 200})
+    elif corrupt == "no_calls":
+        calls.clear()
+    elif corrupt == "charged":
+        post_provider["chargeCount"] = 1
+    elif corrupt == "provider_restarted":
+        post_provider["providerInstance"] = "replacement"
+    elif corrupt == "public_reason":
+        after["failure"]["code"] = "PROVIDER_UNAVAILABLE"
+    elif corrupt == "result_published":
+        after["results"] = {"current": {}}
+    elif corrupt == "wrong_key":
+        calls[0]["status"] = 200  # The key-scoped 503 was not consumed.
+    if corrupt:
+        with pytest.raises(AssertionError):
+            verify_compensation(before, after, pre_provider, post_provider, calls)
+    else:
+        verify_compensation(before, after, pre_provider, post_provider, calls)

@@ -6,6 +6,7 @@ which must be outside this checkout. No existing project is stopped or removed.
 
 import argparse
 from contextlib import contextmanager
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
@@ -47,6 +48,31 @@ def verify_capture(before, after, pre_provider, post_provider):
             and post_provider["chargeCount"] == 1
             and post_provider["captureOutcome"]["status"] == "CAPTURED",
             "Provider lost capture evidence or charged more than once")
+
+
+def verify_compensation(before, after, pre_provider, post_provider, calls):
+    """The committed phase routes reclaim to void even with processing budget left."""
+    require(before["status"] == "RUNNING" and before["job_status"] == "pending"
+            and before["phase"] == "compensating"
+            and before["attempts"] == before["void_attempts"] == 1
+            and before["original_reason"] == "INVALID_PROVIDER_DATA",
+            "Missing committed compensation reason and first unconfirmed void")
+    require(after["status"] == "FAILED" and after["job_status"] == "done"
+            and after["phase"] == before["phase"]
+            and after["original_reason"] == before["original_reason"]
+            and after["attempts"] == 1 and after["void_attempts"] == 3,
+            "Recovery reset a budget, resumed processing or changed the original reason")
+    require(before["capture_intent"] is after["capture_intent"] is None
+            and before["results"] is after["results"] is None,
+            "Malformed snapshot unexpectedly published a result or capture intent")
+    require(after["failure"] == {"code": "PRICE_DATA_INVALID",
+            "message": "Prices could not be validated.", "recommendedAction": "NONE"},
+            "Public failure lost the original processing reason")
+    require(pre_provider == post_provider and post_provider["status"] == "VOIDED"
+            and post_provider["chargeCount"] == 0 and post_provider["captureOutcome"] is None,
+            "Provider changed process or captured instead of voiding")
+    require([(c["operation"], c["status"]) for c in calls] == [("voids", 503), ("voids", 200)],
+            "Replacement did not make only the same-key void (keyed 503 then confirmation)")
 
 
 def wait_for(read, predicate, description, timeout=40):
@@ -208,6 +234,9 @@ with response:
 
     def record(self, name, **fields):
         value = {"checkpoint": name, "elapsedSeconds": round(time.monotonic() - self.started, 3), **fields}
+        if "process" in fields:
+            started = datetime.fromisoformat(fields["process"]["startedAt"].replace("Z", "+00:00"))
+            value["providerUptimeSeconds"] = round((datetime.now(timezone.utc) - started).total_seconds(), 3)
         with (self.run_dir / "evidence.jsonl").open("a") as log:
             log.write(json.dumps(value, sort_keys=True) + "\n")
         print(f"{name}: {value['elapsedSeconds']}s (evidence.jsonl)", flush=True)
@@ -241,15 +270,60 @@ def run_capture(proof):
                  workerBefore=old_worker, workerAfter=replacement, assetsUnchanged=True)
 
 
+def run_compensation(proof):
+    assets = proof.assets()
+    proof.admit()
+    provider_process = proof.identity("price-provider")
+    proof.arm("snapshot", "malformed")
+    proof.arm("void", "503")  # First void is unconfirmed and its count commits.
+    # Keep the next reply in flight while the observer reads the committed count.
+    # The provider commits VOIDED first; SIGKILL rolls back only this local attempt.
+    proof.arm("void", "delay", delay=25)
+    proof.compose("up", "-d", "--no-deps", "worker")
+    wait_for(proof.state, lambda s: s["phase"] == "compensating" and s["void_attempts"] == 1,
+             "committed compensation and unconfirmed void")
+    voided = wait_for(proof.hold, lambda h: h["status"] == "VOIDED", "delayed second void")
+    before = proof.state()
+    require(before["status"] == "RUNNING" and before["void_attempts"] == 1,
+            "Delayed void finished before the crash")
+    original_calls = proof.calls_since(proof.identity("worker")["startedAt"])
+    require([(e["operation"], e["status"]) for e in original_calls]
+            == [("snapshots", 200), ("voids", 503)],
+            "Expected malformed snapshot and first unconfirmed void before crash")
+    proof.record("compensation-before-kill", state=before, provider=voided,
+                 process=provider_process, calls=original_calls)
+    old_worker = proof.crash()
+    require(proof.state() == before, "Crash lost compensation phase, reason or counts")
+    # The exact 503 then 200 sequence proves this key was consumed after restart,
+    # without relying on timing or logging request headers. Both voids count.
+    proof.arm("void", "503")
+    replacement = proof.restart(old_worker)
+    after = wait_for(proof.state, lambda s: s["status"] in {"READY", "FAILED"}, "confirmed void failure")
+    recovered = proof.hold()
+    calls = proof.calls_since(replacement["startedAt"])
+    verify_compensation(before, after, voided, recovered, calls)
+    public = proof.api(proof.status_url)
+    require(public["status"] == "FAILED" and public["failure"] == after["failure"]
+            and public["current"] is public["proposed"] is None and "history" not in public,
+            "HTTP failed scenario lost the original reason or gained results")
+    require(proof.assets() == assets, "Compensation changed assets or ledger")
+    require(proof.identity("price-provider") == provider_process, "Provider container restarted")
+    proof.record("compensation-PASS", state=after, provider=recovered, calls=calls,
+                 process=proof.identity("price-provider"), workerBefore=old_worker,
+                 workerAfter=replacement, voidKey=f"void-{proof.scenario}",
+                 processingRemaining=3 - after["attempts"], voidRemaining=3 - after["void_attempts"],
+                 assetsUnchanged=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("case", choices=["capture"])
+    parser.add_argument("case", choices=["capture", "compensation"])
     parser.add_argument("--run-dir", type=Path, required=True, help="New directory outside the checkout")
     args = parser.parse_args()
     try:
         proof = ComposeProof(args.run_dir)
         with proof.stack():
-            run_capture(proof)
+            {"capture": run_capture, "compensation": run_compensation}[args.case](proof)
     except Exception as error:
         print(f"Worker recovery FAILED: {error}", file=sys.stderr, flush=True)
         return 1
