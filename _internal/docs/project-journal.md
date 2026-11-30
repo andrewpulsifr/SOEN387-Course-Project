@@ -2276,3 +2276,10 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Async admission #35
 - **Decision:** Implement ADR-0009 admission under the portfolio lock, storing exact dates, valuation prices, subject and request ID with one unique analyze outbox entry. Group-member-bound keyed 202 replay preserves response correlation and Location.
 - **Reason:** CP-01/04/06/09/12/25/31; ENG extension of CR-50 and ADR-0010. Admission tests failed against synchronous behavior, then 28 admission, key and migration tests passed against PostgreSQL.
+
+## D-0150 · decision · 2026-11-29 23:52
+
+- **Stage:** 4
+- **Title:** Worker attempts and validation #35
+- **Decision:** Add one READ COMMITTED outbox claim per attempt, independent RUNNING display commit, pure saved-window and valuation validation, and bounded HTTP adapter with committed jitter scheduling.
+- **Reason:** ADR-0009 and CP-17/26/27/28/34; EXT CR-51/54/70 and TAUGHT CR-63 test seams. Twelve new admission/validation/worker checks pass; 32 focused risk, layering and worker checks pass on PostgreSQL and the real provider process.

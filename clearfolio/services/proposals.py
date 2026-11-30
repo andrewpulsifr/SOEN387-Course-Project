@@ -1,6 +1,5 @@
 """Protocol-free proposal use cases through an injected repository (Ch. 5)."""
 
-from clearfolio import risk
 from clearfolio.db.errors import DatabaseUnavailable, TransactionDeadlocked
 from clearfolio.domain import InfeasibleTrade, Trade, apply_trade
 from clearfolio.services.errors import (
@@ -227,38 +226,6 @@ def _status_url(group_id, scenario_id):
 
 def _money(cents):
     return f"{cents // 100}.{cents % 100:02d}"
-
-
-def _history(fixture, current, proposed):
-    """Paired growth and rolling volatility per price date (contract ScenarioHistory)."""
-    series = {view: (risk.growth_index(metrics.daily_returns),
-                     risk.rolling_volatility(metrics.daily_returns))
-              for view, metrics in (("current", current), ("proposed", proposed))}
-    return {
-        "methodVersion": "fixed-weight-daily-rebalanced-v1",
-        "weighting": "fixed valuation-date weights", "rebalancing": "daily",
-        "positions": "fractional analytical", "costs": "none",
-        "growthBase": risk.GROWTH_BASE, "growthUnits": "growth index",
-        "volatilityUnits": "daily decimal", "rollingWindow": risk.ROLLING_WINDOW,
-        "degreesOfFreedomAdjustment": 1,
-        "points": [{"date": day.isoformat(),
-                    **{view: {"growthIndex": growth[i], "rollingVolatility": rolling[i]}
-                       for view, (growth, rolling) in series.items()}}
-                   for i, day in enumerate(fixture.dates)],
-    }
-
-
-def _portfolio_view(cash, holdings, metrics, fixture):
-    values = {security: quantity * fixture.valuation_price_cents(security)
-              for security, quantity in holdings.items()}
-    return {
-        "totalValueCad": _money(cash + sum(values.values())), "cashCad": _money(cash),
-        "cashWeight": metrics.cash_weight,
-        "holdings": [{"securityId": security, "quantity": holdings[security],
-                      "valueCad": _money(values[security]), "weight": metrics.weights[security]}
-                     for security in sorted(holdings)],
-        "meanDailyReturn": metrics.mean_daily_return, "volatility": metrics.volatility,
-    }
 
 
 class AcceptedScenario(dict):
