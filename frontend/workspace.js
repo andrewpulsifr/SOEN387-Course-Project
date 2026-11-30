@@ -281,6 +281,7 @@
     inflight = null;
     $("portfolio").setAttribute("aria-busy", "false");
     button.disabled = false;
+    if (response && response.ok && accessAtSend !== accessGeneration) return;
     recordDetails("GET", path, ctx, response, body);
     if (response === null) {
       $("portfolio-status").textContent = "";
@@ -289,7 +290,6 @@
       return;
     }
     if (response.status === 200 && isPortfolio(body, ctx.group)) {
-      if (accessAtSend !== accessGeneration) return;
       renderPortfolio(body);
       livePortfolio = { version: body.version, at: new Date() };
       renderFreshness();
@@ -306,7 +306,7 @@
     const [heading, text] = explain(response.status, body, ctx, `Group ${ctx.group}'s portfolio`,
       "Refresh portfolio");
     if (response.status === 401 || response.status === 404) {
-      clearProtectedProposals();
+      clearProtectedProposals(true);
       $("lists-status").textContent = `${response.status} ${body && body.code}: access lost.`;
     }
     showError(heading, text);
@@ -499,7 +499,7 @@
     $("awaiting-proposals").replaceChildren();
   }
 
-  function clearProtectedProposals() {
+  function clearProtectedProposals(preserveRefusalDetails = false) {
     accessGeneration += 1;
     proposalLoading = false;
     $("proposal").setAttribute("aria-busy", "false");
@@ -509,6 +509,7 @@
     resetScenario();
     clearCommitOutcome();
     clearLists();
+    if (!preserveRefusalDetails) clearDetails();
   }
 
   function proposalList(items) {
@@ -567,6 +568,7 @@
     if (submittingReview || reviewed === null || proposalLoading) return;
     const ctx = context();
     const generation = contextGeneration;
+    const accessAtSend = accessGeneration;
     const selection = proposalGeneration;
     const proposalId = reviewed.proposalId;
     const path = `/groups/${ctx.group}/proposals/${proposalId}/reviews`;
@@ -581,6 +583,7 @@
     submittingReview = false;
     $("submit-review").disabled = false;
     if (generation !== contextGeneration || selection !== proposalGeneration) return;
+    if (response && response.ok && accessAtSend !== accessGeneration) return;
     recordDetails("POST", path, ctx, response, body, json, key);
     if (response && response.status === 200) {
       await loadProposal(proposalId, "Reading saved reviews…");
@@ -588,7 +591,7 @@
       return;
     }
     if (response && (response.status === 401 || response.status === 404)) {
-      clearProtectedProposals();
+      clearProtectedProposals(true);
       $("lists-status").textContent = `${response.status} ${body && body.code}: access lost.`;
       return;
     }
@@ -633,6 +636,7 @@
     if (mine !== proposalGeneration) return false;
     proposalInflight = null;
     endProposal();
+    if (response && response.ok && accessAtSend !== accessGeneration) return false;
     recordDetails("GET", path, ctx, response, body);
     $("proposal-status").textContent = "";
     // A refusal (401/404/other 4xx) or an unreadable proposal clears its protected
@@ -652,7 +656,6 @@
       return false;
     }
     if (response.status === 200 && isProposal(body, ctx.group, id)) {
-      if (accessAtSend !== accessGeneration) return false;
       renderProposal(body);
       reviewScenarios(body);
       $("proposal-status").textContent = `Saved proposal ${id} read as ${ctx.subject} at `
@@ -731,6 +734,7 @@
     }
     if (mine !== proposalGeneration || ctxAtSend !== contextGeneration) return;
     endProposal();
+    if (response && response.ok && accessAtSend !== accessGeneration) return;
     recordDetails("POST", path, ctx, response, body, json);
     $("proposal-status").textContent = "";
     if (response === null) {
@@ -742,7 +746,6 @@
       return;
     }
     if (created) {
-      if (accessAtSend !== accessGeneration) return;
       setActive(ctx.group, body.proposalId);
       renderRemembered();
       renderProposal(body);
@@ -1288,7 +1291,7 @@
     const [heading, text] = explain(response.status, body, ctx,
       `scenario ${id} in Group ${ctx.group}`, "Refresh analyses");
     // A real 401/404 also clears the protected list of saved analyses.
-    if (response.status === 401 || response.status === 404) clearProtectedProposals();
+    if (response.status === 401 || response.status === 404) clearProtectedProposals(true);
     showScenarioError(heading, text);
     showCredentials();
     return false;
@@ -1379,7 +1382,7 @@
     }
     const [heading, text] = explain(response.status, body, ctx,
       `proposal ${proposal.proposalId} in Group ${ctx.group}`, "Analyze proposal");
-    if (response.status === 401 || response.status === 404) clearProtectedProposals();
+    if (response.status === 401 || response.status === 404) clearProtectedProposals(true);
     showScenarioError(heading, text);
     showCredentials();
   }

@@ -1,6 +1,8 @@
 """Chromium reviews an older READY comparison through filtered lists (#37)."""
 
 import pytest
+import psycopg
+import time
 from playwright.sync_api import expect
 
 from live_server import live_server, request_json
@@ -80,3 +82,37 @@ def test_lists_older_ready_latest_failure_and_reviews_across_tabs(page, portfoli
 
 EXECUTED_ROWS = {row: test_lists_older_ready_latest_failure_and_reviews_across_tabs
                  for row in ("RV-01", "RV-02", "RV-03", "RV-04")}
+
+
+@pytest.mark.browser
+def test_list_denial_clears_details_and_invalidates_earlier_success(page, portfolio_db):
+    with live_server(portfolio_db, config={"DEMO_MODE": True}, analysis=False) as origin:
+        status, proposal = request_json(origin, "/groups/1/proposals", "g1-member",
+                                       {"side": "BUY", "securityId": "B", "quantity": 1})
+        assert status == 201
+        path = f"/groups/1/proposals/{proposal['proposalId']}"
+        page.goto(origin)
+        page.locator("#my-proposals").get_by_role("button").click()
+        expect(page.locator("#proposal-view")).to_be_visible()
+        expect(page.locator("#detail-body")).to_contain_text('"author": "g1-member"')
+        held = []
+        def hold_read(route):
+            held.append((route, route.fetch()))
+        page.route(origin + path, hold_read)
+        page.click("#refresh-proposal")
+        expect(page.locator("#proposal-status")).to_contain_text("Refreshing")
+        deadline = time.monotonic() + 3
+        while not held and time.monotonic() < deadline:
+            page.wait_for_timeout(10)
+        assert held and held[0][1].status == 200
+        with psycopg.connect(portfolio_db) as conn:
+            conn.execute("DELETE FROM memberships WHERE user_id="
+                         "(SELECT id FROM users WHERE subject='g1-member')")
+        page.click("#refresh-lists")
+        expect(page.locator("#lists-status")).to_contain_text("404")
+        expect(page.locator("#proposal-view")).to_be_hidden()
+        expect(page.locator("#detail-body")).to_have_text("")
+        with page.expect_response(origin + path):
+            held[0][0].fulfill(response=held[0][1])
+        expect(page.locator("#proposal-view")).to_be_hidden()
+        expect(page.locator("#detail-body")).to_have_text("")
