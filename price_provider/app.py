@@ -8,6 +8,7 @@ from flask import Flask, jsonify, request
 from werkzeug.exceptions import HTTPException
 
 from price_provider.service import MeteredPrices
+from service_logging import register_request_log
 
 
 def create_app(config=None):
@@ -21,8 +22,11 @@ def create_app(config=None):
         HOLD_SECONDS=os.environ.get("PRICE_PROVIDER_HOLD_SECONDS", "300"),
         FIXTURE=os.environ.get("PRICE_PROVIDER_FIXTURE", "prices-v1"),
         MAX_CONTENT_LENGTH=4096,
+        DEBUG=False,
+        PROPAGATE_EXCEPTIONS=False,
     )
     app.config.update(config or {})
+    register_request_log(app, logger_name="price_provider.request")
     enabled = app.config["CONTROL_ENABLED"]
     if type(enabled) is not bool:
         if enabled not in ("0", "1"):
@@ -101,5 +105,10 @@ def create_app(config=None):
     @app.errorhandler(HTTPException)
     def http_error(error):
         return jsonify(error="INVALID_REQUEST" if error.code in {400, 413, 415} else "NOT_FOUND"), error.code
+
+    @app.errorhandler(Exception)
+    def unexpected_error(error):
+        # The request log reports a 500 without exception text or traceback.
+        return jsonify(error="INTERNAL_ERROR"), 500
 
     return app

@@ -8,7 +8,7 @@ retries return the saved 202, correlation ID and Location even after the proposa
 commits; a changed request or another member's key returns 409. No provider call
 or risk calculation runs on the request path.
 
-Run `docker compose up -d --build` with the provider credentials from
+Run `docker compose up -d --build --wait` with the provider credentials from
 `.env.example`. Compose starts the API, PostgreSQL, provider and separate
 `python3 -m clearfolio.worker` process. Existing READY history is preserved.
 Poll the returned URL until READY or FAILED; the workspace polls automatically.
@@ -31,6 +31,7 @@ waiting for a persisted `next_attempt_at`.
 | `CLEARFOLIO_RETRY_BASE` | 0.5 seconds | First full-jitter ceiling |
 | `CLEARFOLIO_RETRY_FACTOR` | 2 | Exponential multiplier |
 | `CLEARFOLIO_RETRY_CAP` | 4 seconds | Maximum jitter ceiling |
+| `CLEARFOLIO_WORKER_HEARTBEAT` | `/tmp/clearfolio-worker-heartbeat` | Container-local loop progress file; stale at 15 seconds; health also probes the database |
 
 Timeouts, refused connections and 500/502/503/504 are transient. Other provider
 rejections and invalid data end processing. Wire validation parses decimal CAD
@@ -56,7 +57,7 @@ Captured publishes the saved intent as READY. Voided, expired or absent publishe
 FAILED with the original reason. Terminal scenario and outbox changes commit
 together, and terminal states never change. Exhausted void writes a durable
 `outbox.dead_letter` with both counts, original reason, scenario/request IDs and
-an ERROR `job.failed` event: `CAPTURE_UNRESOLVED` with intent or `VOID_UNRESOLVED`
+ERROR `job.dead_letter` and `job.failed` events: `CAPTURE_UNRESOLVED` with intent or `VOID_UNRESOLVED`
 without. Member responses omit provider and billing internals. Unresolved capture
 shows `ANALYSIS_REQUIRES_SUPPORT` with no retry action; an operator uses the
 [provider inspection procedure](price-provider.md) and records the finding on

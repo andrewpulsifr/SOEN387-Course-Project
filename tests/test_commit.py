@@ -296,6 +296,7 @@ def test_failure_after_all_commit_writes_rolls_back_every_change(client, portfol
     proposal, scenario = prepared(client)
     with psycopg.connect(portfolio_db) as conn:
         conn.execute("""
+            CREATE SEQUENCE commit_failure_checkpoint;
             CREATE FUNCTION fail_commit() RETURNS trigger LANGUAGE plpgsql AS $$
             BEGIN
                 IF NEW.state = 'COMMITTED' THEN
@@ -305,6 +306,7 @@ def test_failure_after_all_commit_writes_rolls_back_every_change(client, portfol
                     IF NOT EXISTS (SELECT 1 FROM ledger_transactions WHERE proposal_id = NEW.id) THEN
                         RAISE EXCEPTION 'missing ledger write';
                     END IF;
+                    PERFORM nextval('commit_failure_checkpoint');
                     RAISE EXCEPTION 'injected failure after ledger and portfolio writes';
                 END IF;
                 RETURN NEW;
@@ -314,7 +316,11 @@ def test_failure_after_all_commit_writes_rolls_back_every_change(client, portfol
         """)
     before = stored_state(portfolio_db)
     checked(commit(client, proposal, scenario), 500, "INTERNAL_ERROR")
-    assert "injected failure after ledger and portfolio writes" in caplog.text
+    assert "injected failure after ledger and portfolio writes" not in caplog.text
+    # Sequence increments survive rollback: prove the trigger reached the
+    # failure after its isolation/ledger checks without exposing SQL in logs.
+    with psycopg.connect(portfolio_db) as conn:
+        assert conn.execute("SELECT last_value, is_called FROM commit_failure_checkpoint").fetchone() == (1, True)
     assert stored_state(portfolio_db) == before
 
 

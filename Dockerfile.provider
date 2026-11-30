@@ -6,6 +6,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY price_provider ./price_provider
+COPY service_logging.py .
 EXPOSE 8001
 # In-memory holds require one process; threads allow void during a delayed reply.
 CMD ["gunicorn", "--bind", "0.0.0.0:8001", "--workers", "1", "--threads", "8", "price_provider.app:create_app()"]

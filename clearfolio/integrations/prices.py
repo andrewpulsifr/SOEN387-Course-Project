@@ -3,11 +3,14 @@
 from datetime import date, datetime, timezone
 from http.client import HTTPException
 import json
+import logging
+import time
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from clearfolio.analysis import AnalysisInvalid
 from clearfolio.fixture import price_to_cents
+from service_logging import current_request_id, emit
 
 
 class ProviderFailure(Exception):
@@ -51,14 +54,21 @@ class PriceProvider:
             "Content-Type": "application/json", "X-Api-Key": self.api_key,
             "Idempotency-Key": f"{prefix}-{scenario_id}",
         })
+        correlation = current_request_id()
+        if correlation:
+            request.add_header("X-Request-ID", correlation)
+        started = time.perf_counter()
+        status = "unavailable"
         try:
             with urlopen(request, timeout=self.timeout) as response:
+                status = response.status
                 # One small immutable fixture; reject unbounded or malformed responses.
                 payload = response.read(256 * 1024 + 1)
                 if len(payload) > 256 * 1024:
                     raise AnalysisInvalid("INVALID_PROVIDER_DATA")
                 return json.loads(payload)
         except HTTPError as exc:
+            status = exc.code
             reason = "PROVIDER_DECLINED" if exc.code == 402 else "PROVIDER_REJECTED"
             if exc.code in {500, 502, 503, 504}:
                 reason = "PROVIDER_UNAVAILABLE"
@@ -74,6 +84,9 @@ class PriceProvider:
             raise ProviderFailure("PROVIDER_UNAVAILABLE", retryable=True) from None
         except (ValueError, UnicodeError, RecursionError):
             raise AnalysisInvalid("INVALID_PROVIDER_DATA") from None
+        finally:
+            emit(logging.getLogger("clearfolio.worker"), "provider.call", operation=operation,
+                 status=status, durationMs=round((time.perf_counter() - started) * 1000, 3))
 
     def snapshot(self, scenario_id):
         body = parse_snapshot(self._post("snapshots", "scenario", scenario_id), scenario_id)

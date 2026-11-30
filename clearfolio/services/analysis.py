@@ -1,12 +1,14 @@
 """Outbox analysis use case; HTTP never invokes this service."""
 
 from dataclasses import dataclass
-import json
 import logging
 import random
 
 from clearfolio.analysis import AnalysisInvalid, calculate, failure_details, validate_aligned
 from clearfolio.integrations.prices import ProviderFailure
+from service_logging import emit, job_context
+
+logger = logging.getLogger("clearfolio.worker")
 
 
 @dataclass(frozen=True)
@@ -31,20 +33,29 @@ class AnalysisWorker:
             if attempt is None:
                 return False
             scenario = attempt.scenario()
-            if scenario["status"] in {"READY", "FAILED"}:
-                attempt.close()
-            else:
-                self.repository.mark_running(attempt.job.scenario_id)
-                attempt.alive()
-                if attempt.job.phase == "compensating":
-                    event = self._compensate(attempt, scenario)
-                elif attempt.job.attempts >= 3:
-                    attempt.compensate("PROVIDER_UNAVAILABLE")
+            job = attempt.job
+            with job_context(request_id=scenario["inputs"]["requestId"], job_id=job.id,
+                             scenario_id=job.scenario_id, phase=job.phase,
+                             attempt=job.attempts + job.void_attempts + 1) as context:
+                emit(logger, "job.claimed")
+                if scenario["status"] in {"READY", "FAILED"}:
+                    attempt.close()
                 else:
-                    self._process(attempt, scenario)
+                    self.repository.mark_running(job.scenario_id)
+                    attempt.alive()
+                    if job.phase == "compensating":
+                        event = self._compensate(attempt, scenario)
+                    elif job.attempts >= 3:
+                        attempt.compensate("PROVIDER_UNAVAILABLE")
+                    else:
+                        event = self._process(attempt, scenario)
         # Emit only after the durable terminal transaction committed.
         if event:
-            logging.getLogger("clearfolio.worker").error(json.dumps({"event": "job.failed", **event}))
+            name = event.pop("event")
+            level = logging.INFO if name == "job.ready" else logging.ERROR
+            emit(logger, name, level=level, **context, **event)
+            if name == "job.dead_letter":
+                emit(logger, "job.failed", level=level, **context, code=event["code"])
         return True
 
     def _process(self, attempt, scenario):
@@ -62,7 +73,8 @@ class AnalysisWorker:
             status = self.provider.capture(attempt.job.scenario_id)
             attempt.alive()
             if status == "CAPTURED":
-                attempt.ready(intent)
+                if attempt.ready(intent):
+                    return {"event": "job.ready"}
             else:
                 raise ProviderFailure("HOLD_EXPIRED" if status == "EXPIRED" else "PROVIDER_REJECTED")
         except (ProviderFailure, AnalysisInvalid) as error:
@@ -83,10 +95,12 @@ class AnalysisWorker:
                 status = self.provider.void(job.scenario_id)
                 attempt.alive()
                 if status == "CAPTURED" and intent is not None:
-                    attempt.ready(intent)
+                    if attempt.ready(intent):
+                        return {"event": "job.ready"}
                     return None
                 if status in {"VOIDED", "EXPIRED", "ABSENT"}:
-                    attempt.fail(failure_details(job.original_reason))
+                    if attempt.fail(failure_details(job.original_reason)):
+                        return {"event": "job.failed", "code": job.original_reason}
                     return None
             except (ProviderFailure, AnalysisInvalid):
                 attempt.alive()
@@ -100,7 +114,8 @@ class AnalysisWorker:
                   "processingAttempts": job.attempts, "voidAttempts": job.void_attempts,
                   "operatorFinding": None}
         if attempt.fail(failure_details(job.original_reason, unresolved_capture=bool(intent)), dead_letter=letter):
-            return letter
+            return {"event": "job.dead_letter", "code": code, "originalReason": job.original_reason,
+                    "processingAttempts": job.attempts, "voidAttempts": job.void_attempts}
         return None
 
     def _retry(self, attempt, count):

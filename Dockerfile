@@ -9,6 +9,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY clearfolio ./clearfolio
+COPY service_logging.py .
 COPY contracts ./contracts
 # The workspace client: static files Flask serves at / and /frontend/.
 COPY frontend ./frontend

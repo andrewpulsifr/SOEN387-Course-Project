@@ -13,6 +13,7 @@ from clearfolio.db.migrate import migrate
 from clearfolio.integrations.prices import PriceProvider
 from clearfolio.services.analysis import AnalysisWorker, RetryPolicy
 from clearfolio.worker_health import heartbeat_path
+from service_logging import configure_logger, emit
 
 
 def setting(name, default):
@@ -49,7 +50,7 @@ def run(worker, stopped, *, poll_interval=0.1, heartbeat=None):
         except (psycopg.OperationalError, psycopg.InterfaceError,
                 psycopg.errors.IdleInTransactionSessionTimeout):
             # Dead attempt: no second-connection write or provider call follows.
-            logging.getLogger("clearfolio.worker").warning("attempt.session_lost")
+            emit(logging.getLogger("clearfolio.worker"), "worker.database_unavailable", level=logging.WARNING)
             if heartbeat is not None:
                 heartbeat.unlink(missing_ok=True)
             found = False
@@ -58,7 +59,7 @@ def run(worker, stopped, *, poll_interval=0.1, heartbeat=None):
 
 
 def main():
-    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    configure_logger("clearfolio.worker")
     heartbeat = heartbeat_path()
     heartbeat.unlink(missing_ok=True)
     worker = build_worker()

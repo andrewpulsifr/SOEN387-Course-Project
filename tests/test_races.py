@@ -71,7 +71,9 @@ def test_missing_barrier_peer_fails_explicitly_without_writes(fresh_db, capfd):
         assert status == 500
         assert body["code"] == "INTERNAL_ERROR"
         assert time.monotonic() - started < 5
-    assert "Unsafe commit barrier timed out" in capfd.readouterr().err
+    captured = capfd.readouterr()
+    assert '"status": 500' in captured.out
+    assert "Unsafe commit barrier timed out" not in captured.err
     state = read_state(fresh_db)
     assert state["cashCents"] == 10000
     assert state["holdings"] == []

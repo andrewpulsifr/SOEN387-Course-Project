@@ -86,6 +86,6 @@ def register(app):
 
     @app.errorhandler(Exception)
     def handle_unexpected(error):
-        # The detail goes to the server log only, never to the client.
-        app.logger.error("Unhandled exception", exc_info=error)
+        # The request log records the 500 and request ID. Exception text can
+        # contain credentials or personal data, so never serialize it.
         return error_response("INTERNAL_ERROR")

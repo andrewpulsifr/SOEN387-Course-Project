@@ -33,7 +33,7 @@ Code is layered: routes (HTTP only) → services (domain logic) → data layer (
 - Historical mean return and sample volatility from versioned fixtures, for current and proposed holdings
 - One JSON error shape `{"code", "message"}` from a locked catalog, never a stack trace
 - `GET /health/live` (process) and `GET /health/ready` (database and migrations)
-- One JSON log line per request with a request id, echoed in the `X-Request-ID` header; tokens are never logged
+- Correlated JSON request, worker and provider events; `X-Request-ID` survives retries
 - Swagger UI as the test front end
 - The ClearFolio workspace: a plain HTML/CSS/JavaScript client in `frontend/`, served at `/` by the same service, with an isolated demo launcher
 
@@ -59,6 +59,22 @@ refreshed after each successful poll loop (`CLEARFOLIO_WORKER_HEARTBEAT`, defaul
 or database loss fails the probe; Compose probes every 2 seconds. Provider failure
 after startup does not affect API or worker health: calls use bounded retries.
 Debug mode is off; the API and provider use gunicorn.
+
+Follow an analysis with `docker compose logs --no-log-prefix api worker price-provider`.
+Send a short opaque `X-Request-ID` (1–64 ASCII letters, digits or hyphens), or use
+the generated ID in the admission response. The saved admission ID is restored
+on every processing or compensation attempt and sent to the provider in
+`X-Request-ID`. Filter JSON lines by `requestId` to join `http.request`,
+`job.claimed`, `provider.call`, `job.ready`, `job.failed` and `job.dead_letter`.
+Job events include `jobId`, `scenarioId`, `phase` and `attempt` (the next combined
+processing/void count; rolled-back attempts can repeat a number). Provider calls
+record the operation, HTTP status or `unavailable`, and duration in milliseconds.
+Terminal events follow the database commit; a crash immediately after commit
+can lose that log line, so persisted scenario/outbox state remains authoritative.
+HTTP paths use route templates; unknown paths, queries, bodies, headers,
+identities and exception details are omitted. Use opaque IDs without personal
+information. Database failure before a claim produces `worker.database_unavailable`
+without a job identity.
 
 The token secret, issuer, audience and database URL come from the environment (`.env`). Compose refuses to start if any of them is missing. The values in `.env.example` are for local development only.
 

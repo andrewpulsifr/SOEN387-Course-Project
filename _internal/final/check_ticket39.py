@@ -58,18 +58,43 @@ def main():
 
     origin = "http://127.0.0.1:" + env["API_PORT"]
 
-    def http(path):
+    def http(path, body=None, headers=None):
+        data = None if body is None else json.dumps(body).encode()
         try:
-            response = urlopen(Request(origin + path), timeout=8)
+            response = urlopen(Request(origin + path, data=data, headers={
+                "Content-Type": "application/json", **(headers or {}),
+            }), timeout=8)
         except HTTPError as error:
             response = error
         with response:
-            return response.status
+            return response.status, json.load(response)
+
+    def terminal(path):
+        status, body = http(path, headers=auth)
+        return status == 200 and body["status"] in {"READY", "FAILED"}
+
+    def admit(correlation):
+        status, body = http("/groups/1/proposals", {"side": "BUY", "securityId": "B", "quantity": 1}, auth)
+        assert status == 201
+        status, accepted = http(f"/groups/1/proposals/{body['proposalId']}/scenarios", {},
+                                {**auth, "X-Request-ID": correlation})
+        assert status == 202
+        return accepted
+
+    def control(mode):
+        # Call internally; provider is never published to the host.
+        code = ("import json,os,urllib.request; "
+                "request=urllib.request.Request('http://price-provider:8001/_control', "
+                "data=json.dumps({'mode': '" + mode + "', 'times': 1}).encode(), "
+                "headers={'Content-Type':'application/json','X-Control-Key':os.environ['PRICE_PROVIDER_CONTROL_KEY']}); "
+                "assert urllib.request.urlopen(request).status == 200")
+        # The provider's own environment holds its control credential.
+        compose("exec", "-T", "price-provider", "python3", "-c", code)
 
     try:
         compose("up", "-d", "--build", "--wait", "--wait-timeout", "90")
         assert all(health(name) == "healthy" for name in ("db", "api", "worker", "price-provider"))
-        assert http("/health/live") == http("/health/ready") == 200
+        assert http("/health/live")[0] == http("/health/ready")[0] == 200
         provider = json.loads(compose("ps", "--format", "json", "price-provider").stdout)
         assert all(port["PublishedPort"] == 0 for port in provider.get("Publishers", []))
         compose("kill", "-s", "SIGSTOP", "worker")
@@ -80,13 +105,62 @@ def main():
         wait_for(lambda: health("worker") == "healthy")
         compose("stop", "db")
         try:
-            assert http("/health/live") == 200
-            assert http("/health/ready") == 503
+            assert http("/health/live")[0] == 200
+            assert http("/health/ready")[0] == 503
             wait_for(lambda: health("worker") == "unhealthy")
         finally:
             compose("start", "db")
         wait_for(lambda: health("worker") == "healthy" and health("api") == "healthy")
-        print("PASS: clean startup, four healthy services, internal provider, stale loop, database loss/recovery")
+        token = compose("exec", "-T", "api", "python3", "-m", "clearfolio.auth", "g1-member").stdout.strip()
+        auth = {"Authorization": "Bearer " + token}
+        ready = admit("ticket39-ready")
+        wait_for(lambda: terminal(ready["statusUrl"]))
+        assert http(ready["statusUrl"], headers=auth)[1]["status"] == "READY"
+        control("malformed")
+        failed = admit("ticket39-failed")
+        wait_for(lambda: terminal(failed["statusUrl"]))
+        assert http(failed["statusUrl"], headers=auth)[1]["status"] == "FAILED"
+        compose("stop", "price-provider")
+        try:
+            dead = admit("ticket39-outage")
+            wait_for(lambda: terminal(dead["statusUrl"]))
+            assert health("api") == health("worker") == "healthy"
+            assert http("/health/live")[0] == http("/health/ready")[0] == 200
+            counts = compose("exec", "-T", "db", "psql", "-U", "clearfolio", "-Atc",
+                             "SELECT attempts, void_attempts, status FROM outbox WHERE scenario_id = "
+                             + str(dead["scenarioId"])).stdout.strip()
+            assert counts == "3|3|dead"
+        finally:
+            compose("start", "price-provider")
+        sensitive = "private-personal-header-body-value"
+        for path in ("/unknown/" + sensitive, "/groups/1/proposals"):
+            status, body = http(path + "?access_token=" + sensitive, {"secret": sensitive},
+                                {**auth, "X-Subject": sensitive, "X-Api-Key": env["PRICE_PROVIDER_API_KEY"]})
+            assert status in {400, 404} and sensitive not in json.dumps(body)
+        logs = compose("logs", "--no-log-prefix", "api", "worker", "price-provider").stdout
+        for value in (token, sensitive, "g1-member", env["PRICE_PROVIDER_API_KEY"],
+                      env["PRICE_PROVIDER_INSPECTION_KEY"], env["PRICE_PROVIDER_CONTROL_KEY"]):
+            assert value not in logs
+        assert "Traceback" not in logs and "Authorization" not in logs
+        trace = []
+        for line in logs.splitlines():
+            if line.startswith("{"):
+                event = json.loads(line)
+                if event.get("requestId", "").startswith("ticket39-"):
+                    trace.append(event)
+        for correlation, outcome in (("ticket39-ready", "job.ready"), ("ticket39-failed", "job.failed"),
+                                     ("ticket39-outage", "job.dead_letter")):
+            events = [event for event in trace if event["requestId"] == correlation]
+            assert {"http.request", "job.claimed", "provider.call", outcome} <= {event["event"] for event in events}
+            if correlation == "ticket39-ready":
+                assert any(event.get("path") == "/snapshots" for event in events)
+                assert any(event.get("path") == "/captures" for event in events)
+        report = {"checks": ["clean four-service startup", "internal provider", "stale heartbeat",
+                              "database loss/recovery", "correlated ready/failed/dead-letter",
+                              "provider outage: 3 processing + 3 void attempts; API/worker healthy",
+                              "sensitive values absent from live logs/errors"], "trace": trace}
+        (ROOT / "_internal/final/ticket-39-live.json").write_text(json.dumps(report, indent=2) + "\n")
+        print("PASS: " + "; ".join(report["checks"]))
     finally:
         compose("kill", "-s", "SIGCONT", "worker", check=False)
         compose("down", "-v", "--remove-orphans")

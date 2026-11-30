@@ -2624,3 +2624,38 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Ticket #39 service health
 - **Decision:** CP-13/14/15/17/30: Compose and the demo stack expose API database readiness, internal provider health and a loop heartbeat plus database worker probe; worker startup waits for healthy database/provider, runtime health excludes the provider. Heartbeat is container-local and stale at 15 seconds.
 - **Reason:** CR-64/CR-66 configuration and core-dependency readiness; heartbeat is ENG (CR-74 gap), no worker HTTP server. Targeted health/configuration/recovery checks: 35 passed, zero skipped. Isolated clean Compose proved all four healthy, internal provider, SIGSTOP heartbeat staleness, live API during database loss, failing readiness/worker health and recovery. Sandbox restrictions were worked around with unsandboxed execution.
+
+## D-0165 · decision · 2026-11-30 10:10
+
+- **Stage:** 4
+- **Title:** Ticket #39 correlated service logs
+- **Decision:** CP-16/31: restore the admission request ID from saved scenario inputs on every claim, isolate it with ContextVar, send X-Request-ID on provider calls, and emit allowlisted JSON claim/call/ready/failed/dead-letter events. API/provider request logs share the safe ID parser and route templates; unexpected errors omit exception details.
+- **Reason:** EXT of CR-60/61 across the PostgreSQL and HTTP boundaries rather than the reference same-process demonstration. Targeted correlation, health, configuration and layering checks: 69 passed, zero skipped; correlation/compensation/API/provider/recovery checks: 58 passed. Live isolated Compose proved 30 correlated events, both terminal outcomes, dead-letter after 3+3 outage attempts, independent health and sensitive-value absence. The unsafe-control test now asserts a controlled 500 and a request event rather than requiring exception text in logs. Trace: _internal/final/ticket-39-live.json; rerun: python3 _internal/final/check_ticket39.py.
+
+## D-0166 · decision · 2026-11-30 10:11
+
+- **Stage:** 4
+- **Title:** Ticket #39 safe rollback evidence
+- **Decision:** Keep rollback evidence independent of exception logging: the injected commit trigger advances a nontransactional sequence only after checking READ COMMITTED and the ledger write, then raises. The test checks the sequence, controlled 500, unchanged stored state and absence of exception detail.
+- **Reason:** CP-31 forbids leaking sensitive exception values. The existing log-message assertion conflicted with the safe logging behavior. A database checkpoint preserves the original fault-location proof while HTTP logs retain only operational fields.
+
+## I-0120 · issue · 2026-11-30 10:12
+
+- **Stage:** 4
+- **Title:** Ticket #39 review launcher configuration
+- **Body:** Both read-only codex exec review runs were interrupted before reviewing: the configured review model gpt-6.2-sol is unavailable to this ChatGPT account. Optional local MCP transport startup also reported errors. Retry with invocation-only review_model/model overrides to gpt-6.1-sol (the model selected by the owner for this ticket); do not change account settings or credentials.
+- **Ticket:** #39
+
+## D-0167 · decision · 2026-11-30 10:14
+
+- **Stage:** 4
+- **Title:** Class alignment #39
+- **Decision:** The completed diff matches the pre-code Class alignment comment: TAUGHT CR-64/66 environment settings and process-versus-database readiness; INTERP CR-60/61 correlation, extended across saved inputs, worker attempts and provider HTTP. ENG heartbeat health excludes provider availability. Two independent read-only codex exec review axes against START 0eb6edda75bba423210c09ffa307f6785d28123d and implementation 1d81c1e reported zero actionable Spec findings and zero Standards findings. The implementer full-diff/readability/documentation pass also found no remaining actionable findings.
+- **Reason:** Original Chapter 11 pages 2-5 and 10 and Chapter 10 observability.py lines 14-77 were opened before coding; the reference provenance and same-process limit were acknowledged. Worker heartbeat is the CR-74 engineering gap, following ADR-0009 and D-0127/128/131/132. No new course evidence or stronger claim is introduced. Correlation and service-health live checks passed; the full suite remains the closing gate. No review findings required fixes or rejection.
+
+## D-0168 · decision · 2026-11-30 10:16
+
+- **Stage:** 4
+- **Title:** Ticket #39 final verification
+- **Decision:** Full python3 -m pytest passed: 929 passed, zero skipped, real PostgreSQL plus Chromium and Docker. Live standalone acceptance passed all seven groups with a 30-event correlated trace. Both independent read-only review axes against START 0eb6edda75bba423210c09ffa307f6785d28123d passed with zero findings; readability/documentation and boundary checks passed.
+- **Reason:** Finalize the two planned commits by amending only the unpushed HEAD to include the post-review journal, validation record and final Closes #39 line. Runtime code and tests are unchanged from reviewed candidate 1d81c1e. Validation and full changed-path list: _internal/final/ticket-39-validation.md. Provider holds remain in memory; durable state is authoritative if a crash loses a post-commit log line.
