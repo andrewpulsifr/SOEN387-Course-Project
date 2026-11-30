@@ -2028,3 +2028,31 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Owner's pre-spec review: non-blocking and deferred findings carried to the spec, tickets, rehearsal and report
 - **Decision:** Recorded as the owner wrote them (2026-11-29). Non-blocking: (1) qualify compatibility: document the change from the milestone's approver-only commit and replay policy and the new codes in closed enums; demonstrate backward compatibility narrowly with an old consumer reading a response containing optional failure or metricUnits and a new consumer handling their absence; the relaxed polling test alone does not demonstrate it. (2) Bound the provider-restart guarantee: the spec states which provider records survive a restart (holds and keyed results versus in-memory controls) and what the worker-only crash demo proves; for CAPTURE_UNRESOLVED it names who checks the provider record, by which key (scenario-{id}), and how the resolution is recorded; a fresh scenario can incur a second charge while the first is unresolved. (3) Reproducible validation inputs: the job stores the immutable fixture version or the exact expected dates and the API's valuation price; tests include right count and end date with a wrong interior date, and matching dates with a different valuation price. (4) Protect provider controls: /_control is enabled only by an environment flag and then requires its own credential; the data-plan key confers no control permission. Deferred: spec and tickets write the contract before handlers and pin, per keyed POST, key scope, changed-body reuse, simultaneous duplicates and authorization before a stored response, including a delayed replay of an earlier approval after a change request that returns the original outcome without reinstating approval; implementation carries forward milestone evidence and, for concurrency, shows distinct valid commands with distinct keys competing for the same cash, the final balance and ledger, the reproduced race and why the lock prevents it; rehearsal uses fresh drafts for failure and crash steps, rehearses the corrected crash point and one small live code change with a focused verification command, and protects defense time; the report reserves space for three to five real AI examples (candidates: the D-0129 conformance claim, the D-0130 review replay) and the freeze checklist verifies report sections, README, OpenAPI, .gitignore, incremental history, grader access, Moodle URL and the exact final tag.
 - **Reason:** Owner's pre-spec review, sections 2 and 3; outline sections 5 to 8 (pp3-6). These refine accepted decisions without reopening them.
+
+## D-0140 · decision · 2026-11-29 18:57
+
+- **Stage:** 2
+- **Title:** Final-phase spec published as issue #31
+- **Decision:** Published and verified the ClearFolio final-phase spec at https://github.com/andrewpulsifr/SOEN387-Course-Project/issues/31. The issue includes 55 user stories and traces all 44 final CP requirements to accepted D/ADR decisions and verified CR evidence. The parent spec is outside the ready-for-agent queue.
+- **Reason:** The owner confirmed live HTTP conformance and PostgreSQL as the primary seam, with the real provider process, pure date and valuation validation, provider hold unit tests, two-connection worker tests, populated upgrade, distinct-key shared-cash concurrency, consumer compatibility checks, and standalone worker crash and restart runs. The spec incorporates D-0136 to D-0139 and carries ADR-0007 to ADR-0010 into ticket planning.
+
+## I-0087 · issue · 2026-11-29 19:07
+
+- **Stage:** 2
+- **Title:** Final spec #31 needs an explicit legacy Apply replay rule
+- **Body:** D-0112 requires current author ownership before returning a commit replay. D-0138 preserves legacy proposals and outcomes with unknown ownership and specifies a generic key-reuse conflict for a legacy replay. Issue #31 review identified the missing precedence when a current group member presents a legacy key on the original legacy Apply target. Owner confirmation requested before changing the spec.
+
+## D-0141 · decision · 2026-11-29 19:10
+
+- **Stage:** 2
+- **Title:** Final spec #31 review resolutions
+- **Decision:** The worker commits the compensation phase and original failure reason before its first void and resumes void only after reclaim. The owner confirmed the narrow legacy Apply key exception from I-0087: a current group member with the key on its original visible legacy target gets a generic 409 IDEMPOTENCY_KEY_REUSED without a saved response, key change or effect; fresh legacy draft commands return 409 PROPOSAL_AUTHOR_UNKNOWN. The owner also confirmed a credentialed read-only lookup of the live hold and capture outcome, an operator finding on the PostgreSQL dead letter, and a durable unknown finding if the provider evidence disappeared. Preserve FAILED and show no retry action for unresolved capture, while a separate scenario can incur another charge.
+- **Reason:** CP-04, CP-07, CP-08, CP-09, CP-26, CP-28 and CP-29. INTERP CR-26 and EXT CR-04 preserve current authority and group privacy for ordinary keyed replay. INTERP CR-53, CR-55 and CR-56 support checking a foreign effect and recording a human recovery step. D-0125 and D-0136 through D-0139 govern budgets, locking, preservation and compatibility.
+- **ADR:** 0007, 0008, 0009
+
+## D-0142 · decision · 2026-11-29 19:29
+
+- **Stage:** 3
+- **Title:** Publish the approved final-phase ClearFolio tickets
+- **Decision:** Published GitHub issues #32–#44 as the 13 native sub-issues of spec #31. Verified 17 native blocking links, ready-for-agent on #32–#43, and ready-for-human on the owner’s freeze issue #44. The startable tickets are #32 (OpenAPI contract) and #34 (metered mock price provider). Each body includes scoped commit guidance and the approved sizing plan of 27 small commits across the phase before any review fixes.
+- **Reason:** The owner approved the dependency order, scope and per-ticket commit sizing. The tickets carry the CP requirements, accepted ADR and D decisions, and verified CR evidence. D-0141 drives the compensation, replay and operator-recovery checks. CP-21 and the repository commit rules govern the meaningful small-commit history.

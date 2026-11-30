@@ -372,6 +372,12 @@ Recorded as the owner wrote them, for the spec, tickets, rehearsal and report:
 
 ADR-0009 and ADR-0007 updated for B1 to B3.
 
+## Spec review resolutions (D-0141)
+
+- Persist the move into compensation and the first failure reason before the first void. A reclaim at that point resumes void only with the saved budget. An exhausted void without intent keeps the original member-facing action. Unresolved capture shows a support message without a retry action.
+- The owner confirmed that a current member presenting the original legacy Apply key on its visible legacy target gets a generic key-reuse refusal without revealing its stored response. Fresh commands on a legacy draft return the unknown-author conflict. For owned proposals, current authority comes before saved response replay. Replay comes before mutable business checks. A blocking review takes precedence over stale analysis on fresh Apply.
+- The owner confirmed a credentialed, read-only lookup of the live hold and keyed capture result. Use it for crash proof and record manual findings on the PostgreSQL dead letter. If the provider lost its evidence, record unknown, keep follow-up open and preserve FAILED. A separate scenario can incur a second charge.
+
 ## Open questions
 
-None. The owner's pre-spec review amendments (B1 to B3) are decided and its other findings recorded. Next stage: `/to-spec`, started only when the owner asks. Pushing `grill/final` waits for the owner's go-ahead.
+None in the final spec. Use issue #31 and the updated ADRs for ticket planning.
