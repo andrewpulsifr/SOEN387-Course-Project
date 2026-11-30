@@ -62,11 +62,11 @@ def ledger_rows(url):
 
 
 def outcomes(url):
-    """Stored idempotency outcomes: (group, key, method, path, status, body)."""
+    """Stored Apply outcomes: draft keys have their own assertions in #33."""
     with psycopg.connect(url) as conn:
         return conn.execute(
             "SELECT group_id, idempotency_key, method, path, status_code, response_body "
-            "FROM idempotency_outcomes ORDER BY id").fetchall()
+            "FROM idempotency_outcomes WHERE path LIKE '%/commit' ORDER BY id").fetchall()
 
 
 def commit_state(url):

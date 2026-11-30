@@ -2189,3 +2189,33 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Fault:** Self-review found that readiness could advertise an API whose required ownership columns were absent; a new missing-migration-3 check reproduced HTTP 200. The fix requires migration 3 and its regression now passes.
 - **Fix SHA:** c50a0f1
 - **Found by:** review-agent
+
+## X-0063 · ai-correction · 2026-11-29 23:17
+
+- **Stage:** 4
+- **Ticket:** #33
+- **Produced:** The populated-upgrade replay fixture used a placeholder old-hash for historical Apply keys.
+- **Fault:** Self-review found that the legacy guard check could pass through ordinary hash mismatch without proving refusal of an exact old request. The fixture now hashes the real valid command bytes and exercises both identical and changed bodies on draft and committed targets.
+- **Fix SHA:** 3c1e5f1
+- **Found by:** review-agent
+
+## I-0096 · issue · 2026-11-29 23:17
+
+- **Stage:** 4
+- **Title:** Correct X-0063 fix pointer
+- **Body:** X-0063 correctly records the legacy replay fixture correction, but its Fix SHA was entered incorrectly. The actual fix commit is d6a10f0. Use d6a10f0 as X-0063's fix pointer; 3c1e5f1 is invalid for this run. This append-only correction preserves the journal history.
+- **Ticket:** #33
+
+## I-0097 · issue · 2026-11-29 23:21
+
+- **Stage:** 4
+- **Title:** Ticket 33 review model startup
+- **Body:** Both read-only codex exec review axes could not start because the local default gpt-6.2-sol is unavailable to this ChatGPT account (HTTP 400 model_not_found). MCP sidecar transports were also unavailable to the nested processes; the review needs only local shell and the fetched issue body. Rerun the same axes with gpt-6.1-sol, matching the authorized launcher model, without changing persisted configuration.
+- **Ticket:** #33
+
+## D-0145 · decision · 2026-11-29 23:23
+
+- **Stage:** 4
+- **Title:** Class alignment #33
+- **Decision:** TAUGHT CR-13 and CR-21: ordered migration 003 preserves populated milestone rows; the shared draft/Apply command helper claims keys and saves authorized outcomes in the same PostgreSQL service transaction. INTERP CR-04: method, concrete path and exact request bytes identify replay. EXT ADR-0007/ADR-0010: new authors and key owners are authenticated subjects, legacy rows are explicit, old Apply outcomes are never disclosed, and workspace Copy creates a separate owned draft. Independent Standards and Spec reviews against START 2c799fef29ab2f26aae4d8a0c594a2f3e7fdbef1 and issue #33 both reported zero actionable findings; self-review fixes are X-0062 and X-0063 (pointer corrected in I-0096).
+- **Reason:** The pre-coding Class alignment comment remains applicable. Source checksum verification was clean; this run stays within existing CR-04/CR-13/CR-21, with reference-code provenance unverified and pinned prior work used only as a pattern source. No new course claim or ADR is needed. Readability and documentation passes retain the staged boundary: authored Apply still uses milestone approver permission, and async/review remain later slices. Live conformance covers 29 status/operation pairs with zero untested; full-suite and final clean-tree review remain push gates.

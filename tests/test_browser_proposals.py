@@ -4,8 +4,8 @@ Course: Ch. 5 §§5.3, 5.4.3-5.4.5 (the client only collects input and shows
 the service's saved result; drafting reserves nothing), Ch. 8 §§8.4-8.5
 (identity and group membership checked by the service on every read; the
 tab's remembered IDs are lookup candidates, never permission) and Ch. 3 §3.6
-(contract errors differ from an uncertain network outcome; the draft POST is
-not idempotent and is never retried automatically).
+(contract errors differ from an uncertain network outcome; keyed draft POSTs
+are never retried automatically by this page).
 
 Chromium fills the real form and clicks the real buttons and selectors of the
 `frontend/` client; every request reaches the production app factory in a
@@ -635,7 +635,62 @@ def test_details_keyboard_and_narrow_layout_for_proposals(
     assert_clean_evidence(evidence, demo_origin)
 
 
+@pytest.mark.browser
+def test_copy_legacy_draft_uses_saved_terms_and_current_identity(
+        page, demo_origin, fresh_db, evidence):
+    # Explicitly legacy rows model the preserved migration output. The populated
+    # migration and historical scenario bodies are exercised through live HTTP
+    # in test_legacy_upgrade; this check drives the actual copy control.
+    with psycopg.connect(fresh_db) as conn:
+        legacy_id = conn.execute(
+            "INSERT INTO proposals (group_id, side, security_id, quantity, draft_version, legacy) "
+            "VALUES (1,'SELL','A',2,0,TRUE) RETURNING id").fetchone()[0]
+    before = both_portfolios(fresh_db)
+    with page.expect_response(demo_origin + "/groups/1/portfolio"):
+        page.goto(demo_origin + "/")
+    page.fill("#open-id", str(legacy_id))
+    with page.expect_response(is_read):
+        page.click("#open-proposal")
+    expect(page.locator("#proposal-author")).to_have_text("Unknown (legacy)")
+    expect(page.locator("#copy-proposal")).to_be_visible()
+    # Form edits are independent of the immutable terms being copied.
+    page.select_option("#side", "BUY")
+    page.select_option("#security", "C")
+    page.fill("#quantity", "19")
+    with page.expect_response(is_read):
+        page.select_option("#profile", "g1-approver2")
+    with page.expect_response(is_create) as info:
+        page.get_by_role("button", name="Copy to my draft").click()
+    response = info.value
+    assert response.status == 201
+    copied = response.json()
+    validate_response("post", "/groups/{g}/proposals", 201, copied)
+    assert json.loads(response.request.post_data) == {
+        "side": "SELL", "securityId": "A", "quantity": 2}
+    assert response.request.header_value("idempotency-key")
+    assert copied["proposalId"] != legacy_id and copied["author"] == "g1-approver2"
+    assert copied["state"] == "DRAFT" and copied["scenarios"] == []
+    expect_saved(page, fresh_db, copied["proposalId"])
+    expect(page.locator("#proposal-author")).to_have_text("g1-approver2")
+    expect(page.locator("#copy-proposal")).to_be_hidden()
+    assert both_portfolios(fresh_db) == before
+    with psycopg.connect(fresh_db) as conn:
+        assert conn.execute("SELECT legacy, author_subject, state, quantity FROM proposals "
+                            "WHERE id=%s", (legacy_id,)).fetchone() == (True, None, "DRAFT", 2)
+    # The original draft remains readable, but an outsider cannot see or copy it.
+    page.fill("#open-id", str(legacy_id))
+    with page.expect_response(is_read):
+        page.click("#open-proposal")
+    with page.expect_response(is_read) as denied:
+        page.select_option("#profile", "g1-outsider")
+    assert denied.value.status == 404
+    expect(page.locator("#copy-proposal")).to_be_hidden()
+    assert len(proposal_rows(fresh_db)) == 2
+    assert_clean_evidence(evidence, demo_origin)
+
+
 EXECUTED_ROWS = {
+    "PR-17": test_copy_legacy_draft_uses_saved_terms_and_current_identity,
     **{row: test_create_open_select_and_refresh_saved_proposals
        for row in ("PR-01", "PR-02", "PR-03", "PR-04", "PR-05", "PR-06", "PR-07", "PR-08")},
     **{row: test_create_in_flight_interrupted_and_late_responses

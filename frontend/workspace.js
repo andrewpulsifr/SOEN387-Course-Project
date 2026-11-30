@@ -404,8 +404,10 @@
   function clearProposal() {
     $("proposal-view").hidden = true;
     $("proposal-error").hidden = true;
+    $("legacy-copy").hidden = true;
+    $("copy-proposal").hidden = true;
     for (const id of ["proposal-title", "proposal-id", "proposal-side", "proposal-security",
-      "proposal-quantity", "proposal-state", "proposal-draft-version", "proposal-analysis"]) {
+      "proposal-quantity", "proposal-state", "proposal-author", "proposal-draft-version", "proposal-analysis"]) {
       $(id).textContent = "";
     }
   }
@@ -432,6 +434,7 @@
       && SIDES.includes(body.side) && typeof body.securityId === "string"
       && Number.isSafeInteger(body.quantity) && body.quantity >= 1
       && (body.state === "DRAFT" || body.state === "COMMITTED")
+      && (body.author === null || (typeof body.author === "string" && body.author.length > 0))
       && Number.isInteger(body.draftVersion) && body.draftVersion >= 0
       && Array.isArray(body.scenarios) && body.scenarios.every((s) => isSummary(s, group))
       && (latest === null || isSummary(latest, group));
@@ -445,6 +448,11 @@
     $("proposal-security").textContent = body.securityId;
     $("proposal-quantity").textContent = String(body.quantity);
     $("proposal-state").textContent = body.state;
+    $("proposal-author").textContent = body.author === null ? "Unknown (legacy)" : body.author;
+    const copyable = body.author === null && body.state === "DRAFT";
+    $("legacy-copy").hidden = !copyable;
+    $("copy-proposal").hidden = !copyable;
+    $("copy-proposal").disabled = creating;
     $("proposal-draft-version").textContent = String(body.draftVersion);
     const latest = body.latestScenario;
     const analysis = latest === null ? "Latest analysis: none requested yet."
@@ -540,7 +548,7 @@
   // locked, so its outcome (including a lost response) is the one the view shows.
   function setCreating(on) {
     creating = on;
-    for (const id of ["create-proposal", "open-proposal", "remembered"]) $(id).disabled = on;
+    for (const id of ["create-proposal", "copy-proposal", "open-proposal", "remembered"]) $(id).disabled = on;
     $("refresh-proposal").disabled = on || $("remembered").value === "";
   }
 
@@ -552,15 +560,28 @@
       $(checked.first).focus();
       return;
     }
+    await createDraft(checked.terms);
+  }
+
+  async function copyProposal() {
+    if (creating || proposalLoading || reviewed === null
+      || reviewed.author !== null || reviewed.state !== "DRAFT") return;
+    // Copy only the saved immutable terms, never the independent draft form,
+    // author, scenarios or receipt. The service assigns the current identity.
+    const { side, securityId, quantity } = reviewed;
+    await createDraft({ side, securityId, quantity });
+  }
+
+  async function createDraft(terms) {
     setCreating(true);
     const ctx = context();
     const ctxAtSend = contextGeneration;
-    const mine = beginProposal(`Creating ${checked.terms.side} ${checked.terms.quantity} `
-      + `${checked.terms.securityId} in Group ${ctx.group} as ${who(ctx)}…`);
+    const mine = beginProposal(`Creating ${terms.side} ${terms.quantity} `
+      + `${terms.securityId} in Group ${ctx.group} as ${who(ctx)}…`);
     const path = `/groups/${ctx.group}/proposals`;
-    const json = JSON.stringify(checked.terms);
+    const json = JSON.stringify(terms);
     // No AbortController: aborting cannot undo a draft the service may already hold.
-    const { response, body } = await call("POST", path, ctx, { json });
+    const { response, body } = await call("POST", path, ctx, { json, key: newKey("draft") });
     setCreating(false);
     const created = response !== null && response.status === 201
       && isProposal(body, ctx.group);
@@ -1203,10 +1224,10 @@
   // authorization and replays the outcome stored for the key. A lost or
   // unconfirmed response is Outcome unknown, never a confirmed failure.
 
-  function newKey() {
+  function newKey(operation = "commit") {
     const bytes = new Uint8Array(16);
     window.crypto.getRandomValues(bytes);
-    return `commit-${Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("")}`;
+    return `${operation}-${Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("")}`;
   }
 
   // The reviewed values a new commit would send, or null when there are none.
@@ -1532,6 +1553,7 @@
     $("refresh-portfolio").addEventListener("click", refreshPortfolio);
     $("context").addEventListener("submit", (event) => event.preventDefault());
     $("draft-form").addEventListener("submit", createProposal);
+    $("copy-proposal").addEventListener("click", copyProposal);
     for (const field of ["side", "security", "quantity"]) {
       $(field).addEventListener("input", () => {
         if ($(field).getAttribute("aria-invalid") === "true") checkDraft();

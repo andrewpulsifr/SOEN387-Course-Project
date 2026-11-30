@@ -94,14 +94,19 @@ def run_protected_case(number):
                 def send(index):
                     case = requests[index]
                     barrier.wait()
-                    return request_json(url, case["path"], f"g2-approver{index + 1}",
+                    # Same-key replay is now member-bound. Cases 1/2 still
+                    # contend across approvers; case 3 retries one approver's
+                    # identical command concurrently under the same key.
+                    subject = "g2-approver1" if number == 3 else f"g2-approver{index + 1}"
+                    return request_json(url, case["path"], subject,
                                         bodies[case["proposal"]], keys[index])
 
                 with ThreadPoolExecutor(max_workers=2) as pool:
                     futures = [pool.submit(send, index) for index in range(2)]
                     responses = [future.result(timeout=15) for future in futures]
                 for index, (status, body) in enumerate(responses, 1):
-                    print(f"Approver {index}: HTTP {status} {body}", flush=True)
+                    actor = 1 if number == 3 else index
+                    print(f"Approver {actor}: HTTP {status} {body} (attempt {index})", flush=True)
                 state = read_state(conninfo)
                 print(f"Final state: {state}", flush=True)
                 require(sorted(status for status, _ in responses)

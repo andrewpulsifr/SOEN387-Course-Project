@@ -117,7 +117,11 @@ def test_protected_race_over_http(number, capsys):
     assert len(state["keyOutcomes"]) == (1 if number == 3 else 2)
     output = capsys.readouterr().out
     assert f"Protected case {number} passed" in output
-    assert "Approver 1: HTTP" in output and "Approver 2: HTTP" in output
+    assert "Approver 1: HTTP" in output
+    if number == 3:
+        assert output.count("Approver 1: HTTP") == 2
+    else:
+        assert "Approver 2: HTTP" in output
     assert "Final state:" in output and "Demo seed rows unchanged" in output
 
 

@@ -84,6 +84,12 @@ proposal is committed. The old response and ledger are never changed or disclose
 Owned Apply retains the milestone approver rule until the review workflow lands;
 its saved keys now replay only for the member who sent the command.
 
+In the workspace, open a legacy draft by ID and select **Copy to my draft**.
+The page copies its saved side, security and quantity under the selected profile,
+opens the new owned draft and leaves the old record and saved analyses intact.
+Create and Copy each send a fresh draft key; the page never retries them
+automatically. Direct API clients can replay a draft using the same key and bytes.
+
 Demo token subjects (the `sub` claim) are:
 
 | Group | Member | Approvers | Outsider (no membership) |
@@ -306,7 +312,7 @@ A missing barrier peer raises an explicit timeout error and fails the run.
 
 The protected cases use the production adapter: two proposals and different
 keys produce 201 plus 409 `STALE_PORTFOLIO`; one proposal and two keys produce
-201 plus 409 `PROPOSAL_ALREADY_COMMITTED`; the same raw body and key produce
+201 plus 409 `PROPOSAL_ALREADY_COMMITTED`; the same approver's raw body and key produce
 two identical 201s. Every protected case ends with CAD20, eight C, version 1
 and one ledger trade, with balances reconciling to the ledger. The command
 prints every response and final state, and fails if any expectation fails.
