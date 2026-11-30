@@ -100,6 +100,9 @@ def test_review_conflicts_and_committed_precedence(client, portfolio_db):
         conn.execute("UPDATE proposals SET legacy=TRUE, author_subject=NULL, state='DRAFT' "
                      "WHERE id=%s", (p,))
     checked(review(client, p, subject="g1-member"), 409, "PROPOSAL_AUTHOR_UNKNOWN")
+    with psycopg.connect(portfolio_db) as conn:
+        conn.execute("UPDATE proposals SET state='COMMITTED' WHERE id=%s", (p,))
+    checked(review(client, p), 409, "PROPOSAL_ALREADY_COMMITTED")
 
 
 def test_key_owner_exact_bytes_path_and_concurrency(client, portfolio_db):

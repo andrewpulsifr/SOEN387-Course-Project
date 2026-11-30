@@ -178,10 +178,10 @@ class ProposalService:
         if row is None:
             raise NotFound()
         proposal = _proposal(row)
-        if proposal["author"] is None:
-            raise TradeConflict("PROPOSAL_AUTHOR_UNKNOWN")
         if proposal["state"] == "COMMITTED":
             raise TradeConflict("PROPOSAL_ALREADY_COMMITTED")
+        if proposal["author"] is None:
+            raise TradeConflict("PROPOSAL_AUTHOR_UNKNOWN")
         if not any(status == "READY" for _, status, _ in
                    session.scenario_summaries(group_id, proposal_id)):
             raise TradeConflict("SCENARIO_NOT_READY")
