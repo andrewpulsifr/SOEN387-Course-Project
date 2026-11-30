@@ -2773,3 +2773,44 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Class alignment #41
 - **Decision:** TAUGHT CR-50 (Chapter 9, 9.2, pp3-4) and CR-15 (Chapter 6, 6.6, pp13-14) support committed local intent and state surviving restart. Both original note passages were reopened through course_source.py in this resume. ENG the standalone Compose proofs observe PostgreSQL committed state and authenticated provider effects at two separate checkpoints, then verify completion by a replacement worker. Both Standards and Spec reviews of the complete diff against 97d260f0a4ec31870c7b6d71be2aadec322999e0 found zero actionable findings; the earlier documentation self-review correction is separately recorded.
 - **Reason:** EXT ADR-0009 deliberately extends the taught pending-intent example to post-capture replay and committed compensation routing, with separate preserved processing and void budgets. Disposable Compose projects, provider identity and uptime checks, exact saved-result readback and same-key void fault controls prove the worker-only boundary without claiming provider-process durability or a bound under repeated local crashes. The existing Class alignment comment already matches this implementation, so it was not duplicated. Full real-database pytest passed 983 tests with zero skips; both live proofs and the separate PostgreSQL durability run passed.
+
+## I-0129 · issue · 2026-11-30 14:49
+
+- **Stage:** 4
+- **Title:** Restricted local verification #42
+- **Body:** The activation ps command was denied by the execution sandbox. Baseline python3 -m pytest reached real PostgreSQL but Chromium launch failed with bootstrap_check_in Permission denied and disposable Docker access failed. Rerun the full suite with approved execution access and zero skips; do not alter .env or credentials.
+- **Ticket:** #42
+
+## X-0078 · ai-correction · 2026-11-30 14:59
+
+- **Stage:** 4
+- **Ticket:** #42
+- **Produced:** The first report draft said migration 001 creates a securities table.
+- **Fault:** The documentation pass checked the SQL and found securities are packaged fixture data; migration 001 creates holdings and proposals with security identifiers, not a securities table. The report now lists only actual tables and states the fixture boundary. Fix SHA identifies the fixed report snapshot before the journal-only amendment.
+- **Fix SHA:** f4946c7
+- **Found by:** review-agent
+
+## X-0079 · ai-correction · 2026-11-30 14:59
+
+- **Stage:** 4
+- **Ticket:** #42
+- **Produced:** The first report draft attributed a trailing-newline regression test to the historical X-0002 correction and cited test_idempotency.py.
+- **Fault:** The evidence pass inspected 1b7f80a and current tests: that commit documents full-string matching but adds no newline regression. The report now separates that documentation correction, current re.fullmatch implementation and the actual two-check report-time validation, without inventing historical test evidence. Fix SHA is the fixed report snapshot before the journal-only amendment.
+- **Fix SHA:** f4946c7
+- **Found by:** review-agent
+
+## X-0080 · ai-correction · 2026-11-30 14:59
+
+- **Stage:** 4
+- **Ticket:** #42
+- **Produced:** The first report draft described the verified non-author Apply refusal with group-1 identities.
+- **Fault:** The source audit read test_apply.py and found its concrete refusal uses g2-member and g2-approver1/2, including malformed input and an existing receipt key. The report now names those actual identities and distinguishes the cross-group 404, preserving evidence rather than presenting an illustrative identity as observed. Fix SHA is the fixed report snapshot before the journal-only amendment.
+- **Fix SHA:** f4946c7
+- **Found by:** review-agent
+
+## D-0176 · decision · 2026-11-30 14:59
+
+- **Stage:** 4
+- **Title:** Class alignment #42
+- **Decision:** REQ CR-34-CR-42: reopened original outline section 6.2 pp4-5 through course_source.py and produced all nine parts in seven pages. Course claims reuse unchanged read rows within scope; Chapter 8 sections 8.1 and 8.5 were additionally reopened. ENG source and verification tooling stay under _internal, with the rendered PDF delivered separately in ignored dist. Both independent read-only codex exec review axes against a597eed055c0b47131e46adb43e853f6ada13b4e found zero actionable findings; the implementer evidence corrections are X-0078 through X-0080.
+- **Reason:** The pre-coding comment matches the result; no accepted design or runtime behavior changes. Report-time pytest passed 983 tests with zero skips in 299.90 seconds; conformance exercised 39 with 17 named exemptions and zero untested; three protected races and the unsafe control passed. Seven rendered pages were visually read and checked for text bounds and glyphs; archive checks pass. Historical crash/operator measurements are explicitly identified. Amend only the unpushed report commit with journal and review records; owner submission remains separate.
