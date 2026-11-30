@@ -36,7 +36,7 @@ import pytest
 from playwright.sync_api import expect
 
 from contract import validate_response
-from live_server import request_json, wait_scenario
+from live_server import approve_proposal, request_json, wait_scenario
 from test_browser_proposals import create, is_read, watch_posts
 from test_browser_scenario import EXPECTED
 from test_browser_workspace import (  # noqa: F401 (fixtures used by name)
@@ -261,15 +261,16 @@ def test_analyze_follows_its_own_202_and_reviews_the_saved_snapshot(
         "The analyzed version 0 equals the live portfolio version last loaded at")
     expect(page.locator("#scenario-freshness")).to_contain_text("the service may have changed")
     expect(page.locator("#scenario-approval")).to_have_text(
-        f"Scenario status READY is not approval: proposal {pid} stays DRAFT until an approver "
-        "commits it.")
+        f"Scenario status READY is not approval: proposal {pid} stays DRAFT until its author "
+        "applies it after approval.")
     status, sell = request_json(demo_origin, "/groups/1/proposals", "g1-member",
                                 {"side": "SELL", "securityId": "A", "quantity": 1})
     status, sell_scenario = request_json(
         demo_origin, f"/groups/1/proposals/{sell['proposalId']}/scenarios", "g1-member", {})
     assert wait_scenario(demo_origin, sell_scenario, "g1-member")[1]["status"] == "READY"
+    approve_proposal(demo_origin, sell["proposalId"])
     status, _ = request_json(
-        demo_origin, f"/groups/1/proposals/{sell['proposalId']}/commit", "g1-approver1",
+        demo_origin, f"/groups/1/proposals/{sell['proposalId']}/commit", "g1-member",
         {"scenarioId": sell_scenario["scenarioId"], "expectedVersion": 0}, key="sc-03")
     assert status == 201 and portfolio_rows(fresh_db, 1)["version"] == 1
     sent = len(scenario_gets)
@@ -405,7 +406,8 @@ def test_infeasible_committed_legacy_and_invalid_results(
     pid = create(page, fresh_db, side="BUY", security="B", quantity="1").json()["proposalId"]
     response, _ = analyze(page)
     first = response.json()
-    status, _ = request_json(demo_origin, f"/groups/1/proposals/{pid}/commit", "g1-approver1",
+    approve_proposal(demo_origin, pid)
+    status, _ = request_json(demo_origin, f"/groups/1/proposals/{pid}/commit", "g1-member",
                              {"scenarioId": first["scenarioId"], "expectedVersion": 0},
                              key="sc-08")
     assert status == 201
@@ -526,7 +528,8 @@ def test_infeasible_committed_legacy_and_invalid_results(
 
     # SC-09 (continued): the legacy result is still committable; no new restriction.
     version = portfolio_rows(fresh_db, 1)["version"]
-    status, _ = request_json(demo_origin, f"/groups/1/proposals/{pid}/commit", "g1-approver2",
+    approve_proposal(demo_origin, pid)
+    status, _ = request_json(demo_origin, f"/groups/1/proposals/{pid}/commit", "g1-member",
                              {"scenarioId": legacy_id, "expectedVersion": version}, key="sc-09")
     assert status == 201 and proposal_state(fresh_db, pid) == "COMMITTED"
 

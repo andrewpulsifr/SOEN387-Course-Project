@@ -1,6 +1,6 @@
 # Shared Paper Portfolio
 
-**Company:** ClearFolio. **Product:** Shared Paper Portfolio, a decision workspace where a group manages a shared paper portfolio of fictional securities. Members draft long-only BUY or SELL proposals and compare current and proposed holdings through a risk scenario; approvers commit a proposal against the portfolio version they reviewed.
+**Company:** ClearFolio. **Product:** Shared Paper Portfolio, a decision workspace where a group manages a shared paper portfolio of fictional securities. Members draft long-only BUY or SELL proposals and compare current and proposed holdings through a risk scenario; independent approvers review immutable trade terms, then the author applies an approved proposal against the analyzed portfolio version.
 
 SOEN 387 Phase 2 milestone service. The OpenAPI file `contracts/clearfolio-openapi.yaml` is the source of truth for every operation, schema and error code.
 
@@ -85,8 +85,15 @@ analysis or Apply on an unknown-author draft returns 409
 `PROPOSAL_ALREADY_COMMITTED`. A current member supplying an old Apply key on a
 visible legacy target gets generic `IDEMPOTENCY_KEY_REUSED`, including when the
 proposal is committed. The old response and ledger are never changed or disclosed.
-Owned Apply retains the milestone approver rule until the separate author-Apply slice lands;
-its saved keys now replay only for the member who sent the command.
+Only the recorded author, still a current group member, may Apply or replay an owned
+proposal. Non-authors receive 403 before input parsing or replay, including approvers.
+Apply locks the portfolio then proposal and checks commitment, outstanding change
+requests, approval, expected version, scenario ownership, READY status, analyzed
+version and fixture-price feasibility, in that order. Approval survives fresh analysis;
+changing trade terms requires a new proposal. Cash, holdings, version, proposal state,
+one ledger transaction and the keyed receipt commit together. Exact authorized replay
+returns the saved success or conflict without another trade. A delayed authorized
+review replay also returns its saved verdict without changing current reviews.
 
 In the workspace, open a legacy draft by ID and select **Copy to my draft**.
 The page copies its saved side, security and quantity under the selected profile,

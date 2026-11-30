@@ -237,7 +237,7 @@ class ProposalService:
 
     def _commit_trade(self, session, group_id, proposal_id, terms):
         portfolio = session.lock_portfolio(group_id)
-        row = session.load(group_id, proposal_id)
+        row = session.lock_proposal(group_id, proposal_id)
         if row is None:
             raise NotFound()
         proposal = _proposal(row)
@@ -247,6 +247,11 @@ class ProposalService:
             raise TradeConflict("PROPOSAL_ALREADY_COMMITTED")
         if proposal["author"] is None:
             raise TradeConflict("PROPOSAL_AUTHOR_UNKNOWN")
+        reviews = session.reviews(proposal_id)
+        if any(row[2] == "REQUEST_CHANGES" for row in reviews):
+            raise TradeConflict("CHANGES_REQUESTED")
+        if not any(row[2] == "APPROVE" for row in reviews):
+            raise TradeConflict("APPROVAL_REQUIRED")
         if terms["expectedVersion"] != version:
             raise TradeConflict("STALE_PORTFOLIO", current_version=version)
         scenario = session.scenario_for_commit(group_id, terms["scenarioId"])
@@ -279,8 +284,9 @@ class ProposalService:
         # Historical targets have no actor to authorize. Any current member
         # may receive the generic key refusal or the legacy business conflict;
         # neither path executes a trade or returns an unowned stored outcome.
-        if _proposal(row)["author"] is not None:
-            self._authorize(session, group_id, subject, approver=True)
+        author = _proposal(row)["author"]
+        if author is not None and author != subject:
+            raise Forbidden()
 
     @staticmethod
     def _authorize(session, group_id, subject, approver=False):

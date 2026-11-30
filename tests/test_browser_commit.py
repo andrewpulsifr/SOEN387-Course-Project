@@ -33,7 +33,7 @@ import pytest
 from playwright.sync_api import expect
 
 from contract import validate_response
-from live_server import request_json, wait_scenario
+from live_server import approve_proposal, request_json, wait_scenario
 from test_browser_analysis import (
     analyze, expect_review, is_analyze, is_scenario_read, open_page, proposal_state, saved, wait,
 )
@@ -156,6 +156,7 @@ def api_commit(origin, url, side, security, quantity, key):
                                     "g1-approver2", {})
     assert wait_scenario(origin, scenario, "g1-approver2")[1]["status"] == "READY"
     assert status == 202
+    approve_proposal(origin, pid)
     version = portfolio_rows(url, 1)["version"]
     status, body = request_json(origin, f"/groups/1/proposals/{pid}/commit", "g1-approver2",
                                 {"scenarioId": scenario["scenarioId"],
@@ -197,20 +198,25 @@ def test_member_refusal_commit_receipt_and_exact_replay(
         "Open a DRAFT proposal and choose a READY analysis to commit it.")
     expect(page.locator("#attempt-note")).to_have_text(
         "No commit attempted in Group 1 from this tab.")
+    reread_profile = "g1-approver1"
+    page.select_option("#profile", reread_profile)
     pid = create(page, fresh_db, side="BUY", security="C", quantity="2").json()["proposalId"]
     expect(page.locator("#commit")).to_be_disabled()
     expect(page.locator("#commit-note")).to_have_text(
         f"Choose a READY analysis of proposal {pid} to commit it.")
     response, read = analyze(page)
     sid = response.json()["scenarioId"]
+    approve_proposal(demo_origin, pid)
+
+    reread_as(page, "g1-member")
 
     # CM-01: the commit area names the reviewed proposal, scenario and version,
     # with the approver guidance; nothing was committed by analyzing.
     expect_target(page, pid, sid, 0)
     expect(page.locator("#commit")).to_be_enabled()
     expect(page.locator("#commit")).to_have_text("Commit proposal")
-    expect(page.locator("#commit-guidance")).to_contain_text("Approver required.")
-    expect(page.locator("#commit-guidance")).to_contain_text("403 FORBIDDEN to a member")
+    expect(page.locator("#commit-guidance")).to_contain_text("Author required.")
+    expect(page.locator("#commit-guidance")).to_contain_text("403 FORBIDDEN to a non-author")
     expect(page.locator("#commit-note")).to_have_text(
         f"Commit sends scenario {sid} and expectedVersion 0, exactly as reviewed. Refreshing the "
         "portfolio does not change them: if the portfolio has moved, the service refuses with "
@@ -228,9 +234,9 @@ def test_member_refusal_commit_receipt_and_exact_replay(
     assert authorized and re.fullmatch(r"commit-[0-9a-f]{32}", member_key)
     assert member_body == expect_attempt(page, pid, sid, 0, member_key)
     expect(page.locator("#commit-error-heading")).to_have_text(
-        "403 FORBIDDEN: approver required")
+        "403 FORBIDDEN: author required")
     expect(page.locator("#commit-error-text")).to_contain_text(
-        "g1-member is not an approver of Group 1")
+        "g1-member is not the author of proposal")
     expect(page.locator("#commit-error-text")).to_contain_text("the key was not used")
     expect(page.locator("#receipt")).to_be_hidden()
     expect(page.locator("#commit")).to_be_enabled()
@@ -319,7 +325,7 @@ def test_member_refusal_commit_receipt_and_exact_replay(
     refused = commit_refused(page, "#replay-commit")
     assert refused.status == 403 and sent[3][:2] == (first_body, first_key)
     expect(page.locator("#commit-error-heading")).to_have_text(
-        "403 FORBIDDEN: approver required")
+        "403 FORBIDDEN: author required")
     with page.expect_response(is_read) as info:
         page.select_option("#profile", "g1-outsider")
     assert info.value.status == 404
@@ -371,6 +377,7 @@ def test_outcome_unknown_after_a_real_commit_and_exact_replay(
     pid = create(page, fresh_db, side="BUY", security="C", quantity="1").json()["proposalId"]
     response, _ = analyze(page)
     sid = response.json()["scenarioId"]
+    approve_proposal(demo_origin, pid)
     before = commit_state(fresh_db)
 
     # CM-08: the service really commits; its response is lost before the page
@@ -446,6 +453,7 @@ def test_stale_conflict_stored_failure_legacy_commit_and_late_response(
     pid = create(page, fresh_db, side="BUY", security="C", quantity="1").json()["proposalId"]
     response, _ = analyze(page)
     old_sid = response.json()["scenarioId"]
+    approve_proposal(demo_origin, pid)
 
     # CM-10 (expected error demo): the portfolio moves after the review. A
     # refresh shows the new live version but never rewrites the reviewed one;
@@ -528,6 +536,7 @@ def test_stale_conflict_stored_failure_legacy_commit_and_late_response(
     expect(page.locator("#commit-status")).to_have_text("")
     response, _ = analyze(page)
     legacy_id = response.json()["scenarioId"]
+    approve_proposal(demo_origin, pid)
     with psycopg.connect(fresh_db) as conn:
         conn.execute("UPDATE scenarios SET results = results - 'history' WHERE id = %s",
                      (legacy_id,))
@@ -550,6 +559,7 @@ def test_stale_conflict_stored_failure_legacy_commit_and_late_response(
     pid = create(page, fresh_db, side="BUY", security="C", quantity="1").json()["proposalId"]
     response, _ = analyze(page)
     late_sid = response.json()["scenarioId"]
+    approve_proposal(demo_origin, pid)
     held = []
     page.route(f"**/groups/1/proposals/{pid}/commit", lambda route: held.append(route))
     page.click("#commit")
@@ -597,9 +607,13 @@ def test_commit_keyboard_details_and_narrow_layout(
     tokens = demo_tokens(page, demo_origin)
     sent = watch_commits(page)
     open_page(page, demo_origin)
+    page.select_option("#profile", "g1-approver1")
     pid = create(page, fresh_db, side="BUY", security="C", quantity="3").json()["proposalId"]
     response, _ = analyze(page)
     sid = response.json()["scenarioId"]
+    approve_proposal(demo_origin, pid)
+
+    reread_as(page, "g1-member")
 
     # CM-15: keyboard only. Tab from the provenance disclosure to Commit
     # proposal and press Enter (the member's real 403); the details show the
@@ -668,3 +682,23 @@ EXECUTED_ROWS = {
        for row in ("CM-10", "CM-11", "CM-12", "CM-13", "CM-14")},
     "CM-15": test_commit_keyboard_details_and_narrow_layout,
 }
+
+
+@pytest.mark.browser
+def test_author_sees_blocked_apply_and_receipt_after_independent_review(page, demo_origin, fresh_db):
+    open_page(page, demo_origin)
+    pid = create(page, fresh_db, side="BUY", security="C", quantity="1").json()["proposalId"]
+    analyze(page)
+    refused = commit_refused(page)
+    assert refused.status == 409 and refused.json()["code"] == "APPROVAL_REQUIRED"
+    expect(page.locator("#commit-error-heading")).to_contain_text("approval required")
+    path = f"/groups/1/proposals/{pid}/reviews"
+    assert request_json(demo_origin, path, "g1-approver1",
+                        {"verdict": "REQUEST_CHANGES", "reason": "Check exposure"})[0] == 200
+    refused = commit_refused(page)
+    assert refused.status == 409 and refused.json()["code"] == "CHANGES_REQUESTED"
+    expect(page.locator("#commit-error-heading")).to_contain_text("changes requested")
+    approve_proposal(demo_origin, pid)
+    receipt = commit_ok(page, demo_origin).json()
+    expect_receipt(page, receipt)
+    assert len(ledger_rows(fresh_db)) == 1

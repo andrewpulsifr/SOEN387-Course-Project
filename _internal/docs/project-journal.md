@@ -2539,3 +2539,10 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Final validation #37
 - **Decision:** VERIFIED: the resumed full python3 -m pytest passed all 911 tests with zero failures and zero skips in 255.80 seconds against real PostgreSQL, live HTTP, Chromium and the isolated Docker demo rehearsal. git diff --check and the complete START diff whitespace check passed. The saved final codex exec review reports cover the unchanged implementation through a68fc2cc8652638745c02c3703b761b175879807 against START 2ecc55807a87965c687aa867eefbce3ccc4e3c31: Spec zero actionable findings; Standards zero actionable findings. All six fixed findings are recorded in X-0066 and X-0068 through X-0072; I-0111 and X-0068 correct the preserved erroneous X-0067 pointer. D-0161 records Class alignment #37.
 - **Reason:** Resume preserved all eight unpushed commits and the pending append-only journal. No duplicate Class alignment comment or journal entry was added. The primary process verified the existing five-line issue comment, completing the reviewer connectivity cross-check. Readability and documentation passes cover the review service boundary, exact-byte replay, filtered wrappers, older READY navigation, served contract and browser controls. I-0113 and I-0114 record the resumed sandbox restrictions; host validation resolved them without code changes. Author-only Apply and its approval gate remain a separate ticket.
+
+## I-0115 · issue · 2026-11-30 09:36
+
+- **Stage:** 4
+- **Title:** Sandbox prevents process and browser checks
+- **Body:** Baseline ps was denied; Chromium bootstrap_check_in failed with Permission denied (1100), causing browser fixture errors before ticket changes. Required checks are rerun with sandbox escalation; no browser coverage is skipped.
+- **Ticket:** #38

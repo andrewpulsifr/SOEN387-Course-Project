@@ -30,7 +30,7 @@ import pytest
 from playwright.sync_api import expect
 
 from contract import validate_response
-from live_server import request_json, wait_scenario
+from live_server import approve_proposal, request_json, wait_scenario
 from test_browser_workspace import (  # noqa: F401 (fixtures used by name)
     assert_clean_evidence, assert_no_token_leak, captures_off, demo_origin, demo_tokens,
     evidence, portfolio_rows,
@@ -137,8 +137,8 @@ def test_create_open_select_and_refresh_saved_proposals(
         f"Proposal {first['proposalId']}: BUY 1 B")
     expect(page.locator("#proposal-status")).to_contain_text("No cash or shares were reserved")
     expect(page.locator("#proposal-analysis")).to_have_text(
-        "Latest analysis: none requested yet. The proposal stays DRAFT until an approver "
-        "commits it.")
+        "Latest analysis: none requested yet. The proposal stays DRAFT until its author "
+        "applies it after approval.")
     assert remembered(page) == [str(first["proposalId"])]
     expect(page.locator("#remembered")).to_have_value(str(first["proposalId"]))
     expect(page.locator("#refresh-proposal")).to_be_enabled()
@@ -241,14 +241,15 @@ def test_create_open_select_and_refresh_saved_proposals(
     expect(page.locator("#proposal-state")).to_have_text("DRAFT")
     expect(page.locator("#proposal-analysis")).to_have_text(
         f"Latest analysis: READY (scenario {accepted['scenarioId']}, at portfolio version 0). "
-        "The proposal stays DRAFT until an approver commits it.")
+        "The proposal stays DRAFT until its author applies it after approval.")
     # Review status is now shown separately; analysis still never changes proposal state.
     page_text = page.locator("#proposal-state").inner_text()
     for word in ("APPROVED", "REVIEWED", "Mark ready"):
         assert word not in page_text
     assert page.get_by_role("button", name=re.compile("approve|ready", re.I)).count() == 0
+    approve_proposal(demo_origin, second["proposalId"])
     status, _ = request_json(
-        demo_origin, f"/groups/1/proposals/{second['proposalId']}/commit", "g1-approver1",
+        demo_origin, f"/groups/1/proposals/{second['proposalId']}/commit", "g1-member",
         {"scenarioId": accepted["scenarioId"], "expectedVersion": 0}, key="pr-05")
     assert status == 201
     with page.expect_response(is_read):

@@ -33,7 +33,7 @@ import pytest
 from playwright.sync_api import expect
 
 from contract import validate_response
-from live_server import request_json
+from live_server import approve_proposal, request_json
 from test_browser_analysis import (
     analyze, expect_cleared, expect_review, is_analyze, is_scenario_read, open_page, options,
     proposal_state, saved, scenario_rows, wait,
@@ -101,11 +101,13 @@ def test_two_tabs_stale_approval_conflict_and_deliberate_recovery(
     pid_a = create(page, fresh_db, side="BUY", security="B", quantity="1").json()["proposalId"]
     response, _ = analyze(page)
     old_sid = response.json()["scenarioId"]
+    approve_proposal(demo_origin, pid_a)
     expect_target(page, pid_a, old_sid, 0)
     pid_b = create(tab_b, fresh_db, side="SELL", security="A",
                    quantity="1").json()["proposalId"]
     response, _ = analyze(tab_b)
     sid_b = response.json()["scenarioId"]
+    approve_proposal(demo_origin, pid_b)
     receipt_b = commit_ok(tab_b, demo_origin).json()
     validate_response("post", COMMIT_PATH, 201, receipt_b)
     assert receipt_b["portfolioVersion"] == 1 and receipt_b["cashCad"] == "200.00"
@@ -291,6 +293,7 @@ def test_late_responses_and_access_refusals_across_context_changes(
     pid_1 = create(tab, fresh_db, side="BUY", security="C", quantity="1").json()["proposalId"]
     response, _ = analyze(tab)
     sid_1 = response.json()["scenarioId"]
+    approve_proposal(demo_origin, pid_1)
     pid_2 = create(tab, fresh_db, side="BUY", security="C", quantity="2").json()["proposalId"]
     first, _ = analyze(tab)
     second, _ = analyze(tab)
@@ -382,13 +385,15 @@ def test_late_responses_and_access_refusals_across_context_changes(
     pid_3 = create(tab, fresh_db, side="BUY", security="C", quantity="3").json()["proposalId"]
     response, _ = analyze(tab)
     sid_3 = response.json()["scenarioId"]
+    tab.select_option("#profile", "g1-approver2")
+    expect(tab.locator("#scenario-state")).to_have_text("READY")
     unchanged = commit_state(fresh_db)
     refused = commit_refused(tab)
     assert refused.status == 403 and refused.json()["code"] == "FORBIDDEN"
     validate_response("post", COMMIT_PATH, 403, refused.json())
     member_body = sent[2][0]
     assert json.loads(member_body) == {"scenarioId": sid_3, "expectedVersion": 1}
-    expect(tab.locator("#commit-error-heading")).to_have_text("403 FORBIDDEN: approver required")
+    expect(tab.locator("#commit-error-heading")).to_have_text("403 FORBIDDEN: author required")
     with tab.expect_response(is_read) as info:
         tab.select_option("#profile", "g1-outsider")
     assert info.value.status == 404

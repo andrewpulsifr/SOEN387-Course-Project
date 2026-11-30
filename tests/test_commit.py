@@ -18,11 +18,14 @@ BUY_C = {"side": "BUY", "securityId": "C", "quantity": 8}
 def prepared(client, trade=BUY_C, group=2):
     proposal = draft(client, trade, f"g{group}-member", group).get_json()
     accepted, _ = ready(client, proposal["proposalId"], group, f"g{group}-member")
+    assert client.post(f"/groups/{group}/proposals/{proposal['proposalId']}/reviews",
+                       headers=headers(f"g{group}-approver1"),
+                       json={"verdict": "APPROVE"}).status_code == 200
     return proposal["proposalId"], accepted["scenarioId"]
 
 
 def commit(client, proposal, scenario, version=0, group=2, subject=None, key="commit-1"):
-    auth = headers(subject or f"g{group}-approver1")
+    auth = headers(subject or f"g{group}-member")
     if key is not None:
         auth["Idempotency-Key"] = key
     return client.post(f"/groups/{group}/proposals/{proposal}/commit", headers=auth,
@@ -85,17 +88,17 @@ def test_commit_authentication_precedes_database_access(case):
 
 
 @pytest.mark.dod4
-def test_current_role_controls_commit_and_service_also_rejects_members(client, portfolio_db):
+def test_non_author_cannot_apply_even_with_approver_role(client, portfolio_db):
     from clearfolio.services.errors import Forbidden
 
     proposal, scenario = prepared(client, group=1)
     with psycopg.connect(portfolio_db) as conn:
         conn.execute("UPDATE memberships SET role = 'member' WHERE user_id = "
                      "(SELECT id FROM users WHERE subject = 'g1-approver1')")
-    checked(commit(client, proposal, scenario, group=1), 403, "FORBIDDEN")
+    checked(commit(client, proposal, scenario, group=1, subject="g1-approver1"), 403, "FORBIDDEN")
     with pytest.raises(Forbidden):
         client.application.extensions["proposal_service"].commit(
-            1, proposal, "g1-member", {"scenarioId": scenario, "expectedVersion": 0},
+            1, proposal, "g1-approver2", {"scenarioId": scenario, "expectedVersion": 0},
             key="direct", method="POST", path=f"/groups/1/proposals/{proposal}/commit",
             raw_body=b"{}",
         )
@@ -116,7 +119,7 @@ def test_unrepresentable_commit_integers_are_422_without_binding_key(
     proposal, scenario = prepared(client)
     terms = {"scenarioId": scenario, "expectedVersion": 0, field: value}
     checked(client.post(f"/groups/2/proposals/{proposal}/commit", json=terms,
-                        headers={**headers("g2-approver1"), "Idempotency-Key": "range"}),
+                        headers={**headers("g2-member"), "Idempotency-Key": "range"}),
             422, "INVALID_TRADE")
     with psycopg.connect(portfolio_db) as conn:
         assert conn.execute("SELECT count(*) FROM idempotency_outcomes").fetchone()[0] == 0
@@ -132,7 +135,7 @@ def test_representable_commit_boundaries_reach_business_checks(client, field, va
     proposal, scenario = prepared(client)
     terms = {"scenarioId": scenario, "expectedVersion": 0, field: value}
     checked(client.post(f"/groups/2/proposals/{proposal}/commit", json=terms,
-                        headers={**headers("g2-approver1"), "Idempotency-Key": "boundary"}),
+                        headers={**headers("g2-member"), "Idempotency-Key": "boundary"}),
             409, code)
 
 
@@ -158,7 +161,7 @@ def test_commit_body_must_match_schema(client, body):
     proposal, _ = prepared(client)
     checked(client.post(f"/groups/2/proposals/{proposal}/commit", data=json.dumps(body),
                         content_type="application/json",
-                        headers={**headers("g2-approver1"), "Idempotency-Key": "key"}),
+                        headers={**headers("g2-member"), "Idempotency-Key": "key"}),
             400, "INVALID_REQUEST")
 
 
@@ -168,7 +171,7 @@ def test_commit_body_must_match_schema(client, body):
 def test_commit_rejects_unparseable_or_non_json_body(client, data, content_type):
     proposal, _ = prepared(client)
     checked(client.post(f"/groups/2/proposals/{proposal}/commit", data=data, content_type=content_type,
-                        headers={**headers("g2-approver1"), "Idempotency-Key": "key"}),
+                        headers={**headers("g2-member"), "Idempotency-Key": "key"}),
             400, "INVALID_REQUEST")
 
 

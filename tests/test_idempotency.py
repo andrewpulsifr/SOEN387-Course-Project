@@ -10,7 +10,7 @@ import pytest
 
 from clearfolio.app import create_app
 from clearfolio.db.proposals import ProposalSession
-from live_server import live_server, request_json
+from live_server import approve_proposal, live_server, request_json
 from race_harness import prepare_case, read_state
 from test_commit import BUY_C, checked, commit, prepared, stored_state
 from test_portfolio import portfolio_db  # noqa: F401
@@ -55,7 +55,7 @@ def test_existing_key_rejects_any_changed_request_identity(client, portfolio_db,
     other, _ = prepared(client)
     body = {"scenarioId": scenario, "expectedVersion": 0}
     raw = json.dumps(body)
-    auth = {**headers("g2-approver1"), "Idempotency-Key": "commit-1"}
+    auth = {**headers("g2-member"), "Idempotency-Key": "commit-1"}
     first = client.post(f"/groups/2/proposals/{proposal}/commit", data=raw,
                         content_type="application/json", headers=auth)
     checked(first, 201)
@@ -98,7 +98,7 @@ def test_non_business_failure_does_not_bind_key(client, portfolio_db, failure):
                 FOR EACH ROW EXECUTE FUNCTION fail_outcome();
             """)
     before = stored_state(portfolio_db)
-    auth = headers("g2-member" if failure == 403 else "g2-approver1")
+    auth = headers("g2-approver1" if failure == 403 else "g2-member")
     auth["Idempotency-Key"] = "commit-1"
     if failure == 401:
         auth.pop("Authorization")
@@ -117,22 +117,19 @@ def test_non_business_failure_does_not_bind_key(client, portfolio_db, failure):
 
 @pytest.mark.dod3
 @pytest.mark.dod4
-def test_revoked_approver_cannot_replay_and_colleague_cannot_reuse_owned_key(client, portfolio_db):
+def test_revoked_author_cannot_replay_and_authorized_colleague_cannot_reuse_key(client, portfolio_db):
     proposal, scenario = prepared(client)
-    other, other_scenario = prepared(client)
-    first = commit(client, proposal, scenario)
-    checked(first, 201)
-    # Mint the original token before revocation and keep using those exact bytes.
-    auth = {**headers("g2-approver1"), "Idempotency-Key": "commit-1"}
+    other = client.post("/groups/2/proposals", headers=headers("g2-approver2"),
+                        json=BUY_C).get_json()["proposalId"]
+    checked(commit(client, proposal, scenario), 201)
+    # A different authorized author reaches key identity checking on their own target.
+    checked(commit(client, other, scenario, subject="g2-approver2"), 409,
+            "IDEMPOTENCY_KEY_REUSED")
+    checked(commit(client, proposal, scenario, subject="g2-approver2"), 403, "FORBIDDEN")
     with psycopg.connect(portfolio_db) as conn:
-        conn.execute("UPDATE memberships SET role = 'member' WHERE user_id = "
-                     "(SELECT id FROM users WHERE subject = 'g2-approver1')")
-    for p, s, key in ((proposal, scenario, "commit-1"), (other, other_scenario, "new")):
-        checked(client.post(f"/groups/2/proposals/{p}/commit",
-                            headers={**auth, "Idempotency-Key": key},
-                            json={"scenarioId": s, "expectedVersion": 0}), 403, "FORBIDDEN")
-    replay = commit(client, proposal, scenario, subject="g2-approver2")
-    checked(replay, 409, "IDEMPOTENCY_KEY_REUSED")
+        conn.execute("DELETE FROM memberships WHERE user_id = "
+                     "(SELECT id FROM users WHERE subject = 'g2-member')")
+    checked(commit(client, proposal, scenario), 404, "NOT_FOUND")
 
 
 @pytest.mark.dod3
@@ -192,11 +189,12 @@ def test_remaining_business_failures_stay_bound_after_repair(client, portfolio_d
 def test_same_key_concurrent_http_requests_write_one_trade(portfolio_db):
     with live_server(portfolio_db) as url:
         case = prepare_case(url)[0]
+        approve_proposal(url, case["proposal"], group=2)
         barrier = Barrier(2, timeout=5)
 
         def send():
             barrier.wait()
-            return request_json(url, case["path"], "g2-approver1", case["body"], key="shared")
+            return request_json(url, case["path"], "g2-member", case["body"], key="shared")
 
         with ThreadPoolExecutor(max_workers=2) as pool:
             responses = list(pool.map(lambda _: send(), range(2)))

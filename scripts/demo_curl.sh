@@ -68,21 +68,24 @@ done
 
 BODY="{\"scenarioId\":$SCENARIO,\"expectedVersion\":0}"
 
-step "403: g1-member cannot commit"
-call POST "/groups/1/proposals/$PROPOSAL/commit" "$MEMBER" "$BODY" demo-commit-1
-
-step "Commit as g1-approver1: 201, version 1"
+step "403: non-author g1-approver1 cannot Apply"
 call POST "/groups/1/proposals/$PROPOSAL/commit" "$APPROVER" "$BODY" demo-commit-1
 
-step "Replay the same key and body as g1-approver2: same stored 201"
-call POST "/groups/1/proposals/$PROPOSAL/commit" "$APPROVER2" "$BODY" demo-commit-1
+step "Independent approval"
+call POST "/groups/1/proposals/$PROPOSAL/reviews" "$APPROVER" '{"verdict":"APPROVE"}' demo-review-1
+
+step "Author Apply as g1-member: 201, version 1"
+call POST "/groups/1/proposals/$PROPOSAL/commit" "$MEMBER" "$BODY" demo-commit-1
+
+step "Replay the same key and body as the author: same stored 201"
+call POST "/groups/1/proposals/$PROPOSAL/commit" "$MEMBER" "$BODY" demo-commit-1
 
 step "Same key, different body: 409 IDEMPOTENCY_KEY_REUSED"
-call POST "/groups/1/proposals/$PROPOSAL/commit" "$APPROVER" \
+call POST "/groups/1/proposals/$PROPOSAL/commit" "$MEMBER" \
      "{\"scenarioId\":$SCENARIO,\"expectedVersion\":1}" demo-commit-1
 
 step "New key on the committed proposal: 409 PROPOSAL_ALREADY_COMMITTED"
-call POST "/groups/1/proposals/$PROPOSAL/commit" "$APPROVER" "$BODY" demo-commit-2
+call POST "/groups/1/proposals/$PROPOSAL/commit" "$MEMBER" "$BODY" demo-commit-2
 
 step "404: g2-member reading group 1"
 call GET /groups/1/portfolio "$G2_MEMBER"

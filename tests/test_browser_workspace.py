@@ -35,7 +35,7 @@ except ImportError as exc:  # pragma: no cover - exercised only on a broken setu
 
 from clearfolio.db.seed import seed
 from contract import validate_response
-from live_server import live_server, request_json, wait_scenario
+from live_server import approve_proposal, live_server, request_json, wait_scenario
 from test_browser_swagger import CAPTURE_OPTIONS, click_and_capture
 
 SEEDED_PROFILES = [
@@ -175,8 +175,9 @@ def test_selectors_refresh_and_details_show_real_verdicts(
         {})
     assert wait_scenario(demo_origin, accepted, "g1-member")[1]["status"] == "READY"
     assert status == 202
+    approve_proposal(demo_origin, proposal["proposalId"])
     status, _ = request_json(
-        demo_origin, f"/groups/1/proposals/{proposal['proposalId']}/commit", "g1-approver1",
+        demo_origin, f"/groups/1/proposals/{proposal['proposalId']}/commit", "g1-member",
         {"scenarioId": accepted["scenarioId"], "expectedVersion": 0}, key="ws-02")
     assert status == 201
     held = []

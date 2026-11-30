@@ -479,7 +479,7 @@
       : `Latest analysis: ${latest.status} (scenario ${latest.scenarioId}, at portfolio version `
         + `${latest.portfolioVersion}).`;
     $("proposal-analysis").textContent = body.state === "DRAFT"
-      ? `${analysis} The proposal stays DRAFT until an approver commits it.`
+      ? `${analysis} The proposal stays DRAFT until its author applies it after approval.`
       : `${analysis} The proposal was committed.`;
     $("proposal-view").hidden = false;
     $("proposal-review").hidden = false;
@@ -1199,7 +1199,7 @@
     $("scenario-draft-version").textContent = String(reviewed.draftVersion);
     $("scenario-approval").textContent = reviewed.state === "DRAFT"
       ? `Scenario status ${shownScenario.status} is not approval: proposal `
-        + `${reviewed.proposalId} stays DRAFT until an approver commits it.`
+        + `${reviewed.proposalId} stays DRAFT until its author applies it after approval.`
       : `Proposal ${reviewed.proposalId} is COMMITTED. This analysis stays readable as `
         + "history; it is not a fresh analysis.";
     renderFreshness();
@@ -1577,6 +1577,10 @@
   function conflictText(code, body, request) {
     const sent = `scenario ${request.scenarioId} at expectedVersion ${request.expectedVersion}`;
     switch (code) {
+      case "CHANGES_REQUESTED":
+        return ["changes requested", "Resolve every outstanding change request with the reviewers."];
+      case "APPROVAL_REQUIRED":
+        return ["approval required", "Ask an independent approver to review this proposal."];
       case "STALE_PORTFOLIO":
         return ["the portfolio changed after this review", `The service's portfolio is at `
           + `version ${body.currentVersion}; this attempt sent the reviewed ${sent}. The reviewed `
@@ -1691,10 +1695,10 @@
       return;
     }
     if (status === 403) {
-      showCommitError(`403 ${code}: approver required`, `${who(ctx)} is not an approver of `
-        + `Group ${request.group}, so the service refused the commit before reading the request. `
-        + "Nothing was traded and the key was not used. Choose an approver profile, then select "
-        + "Retry/replay last commit to send this same attempt, or Commit proposal for a new one.");
+      showCommitError(`403 ${code}: author required`, `${who(ctx)} is not the author of proposal `
+        + `${request.proposalId} in Group ${request.group}, so the service refused Apply before `
+        + "reading the request. Nothing was traded and the key was not used. Choose the author "
+        + "profile, then select Retry/replay last commit or Commit proposal.");
       return;
     }
     const [heading, text] = explain(status, body, ctx,

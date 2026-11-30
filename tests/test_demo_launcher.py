@@ -136,7 +136,8 @@ def commit_sell_one_a(page, origin, tokens):
             break
         time.sleep(0.02)
     assert response.json()["status"] == "READY"
-    status, _ = post(path + "/commit", "g1-approver1",
+    assert post(path + "/reviews", "g1-approver1", {"verdict": "APPROVE"})[0] == 200
+    status, _ = post(path + "/commit", "g1-member",
                      {"scenarioId": accepted["scenarioId"], "expectedVersion": 0}, key="la-01")
     assert status == 201
 

@@ -25,6 +25,8 @@ CONFLICT_MESSAGES = {
     "IDEMPOTENCY_KEY_REUSED": "The idempotency key was used for a different request.",
     "PROPOSAL_ALREADY_COMMITTED": "The proposal is already committed.",
     "PROPOSAL_AUTHOR_UNKNOWN": "The proposal author is unknown. Copy its terms to a new draft.",
+    "CHANGES_REQUESTED": "Resolve all outstanding change requests before applying.",
+    "APPROVAL_REQUIRED": "An independent approver must approve before applying.",
     "STALE_PORTFOLIO": "The portfolio version has changed.",
     "SCENARIO_MISMATCH": "The scenario does not belong to this proposal.",
     "SCENARIO_NOT_READY": "The scenario is not ready.",

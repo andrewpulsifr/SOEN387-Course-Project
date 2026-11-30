@@ -103,7 +103,7 @@
           </div>
         </div>
         <p class="note">Drafting records the terms and the current portfolio version. It reserves
-          no cash or shares; the portfolio changes only when an approver commits.</p>
+          no cash or shares; the portfolio changes only when its author applies an approved proposal.</p>
       </form>
 
       <div class="lookup">
@@ -332,10 +332,11 @@
 
     <section class="commit" id="commit-section" aria-labelledby="commit-heading" aria-busy="false">
       <h2 id="commit-heading" class="section-title">Commit</h2>
-      <p class="note" id="commit-guidance"><strong>Approver required.</strong> Committing applies
+      <p class="note" id="commit-guidance"><strong>Author required.</strong> Committing applies
         the trade to the shared portfolio. Any profile may select Commit proposal: the service
-        checks the group's current membership and role on every attempt and replay, and answers
-        403 FORBIDDEN to a member.</p>
+        checks current group membership and proposal ownership on every attempt and replay, and answers
+        403 FORBIDDEN to a non-author. Independent approval is required; outstanding change
+        requests block Apply.</p>
       <div class="commit-target" id="commit-target" hidden>
         <h3>This commit will send</h3>
         <dl class="figures terms">

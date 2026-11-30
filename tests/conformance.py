@@ -150,14 +150,14 @@ def exercise(checks):
     terms = {"scenarioId": accepted["scenarioId"], "expectedVersion": ready["portfolioVersion"]}
     check("post", review, path + "/reviews", 200, subject=approver,
           body={"verdict": "APPROVE"}, key="review")
-    check("post", commit, path + "/commit", 400, subject=approver,
+    check("post", commit, path + "/commit", 400, subject=member,
           body=terms, code="INVALID_REQUEST")  # required key omitted
-    check("post", commit, path + "/commit", 403, subject=member,
+    check("post", commit, path + "/commit", 403, subject=approver,
           body=terms, key="member", code="FORBIDDEN")
-    check("post", commit, path + "/commit", 422, subject=approver,
+    check("post", commit, path + "/commit", 422, subject=member,
           body={**terms, "scenarioId": 2**63}, key="out-of-range", code="INVALID_TRADE")
-    check("post", commit, path + "/commit", 201, subject=approver, body=terms, key="first")
-    check("post", commit, path + "/commit", 409, subject=approver,
+    check("post", commit, path + "/commit", 201, subject=member, body=terms, key="first")
+    check("post", commit, path + "/commit", 409, subject=member,
           body=terms, key="second", code="PROPOSAL_ALREADY_COMMITTED")
     check("post", scenarios, path + "/scenarios", 409, subject=member,
           body={}, code="PROPOSAL_ALREADY_COMMITTED")

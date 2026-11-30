@@ -116,3 +116,11 @@ def live_server(conninfo, *, unsafe=False, barrier_timeout=5, config=None, analy
         if process.is_alive():
             process.kill()
             process.join(timeout=5)
+def approve_proposal(origin, proposal, group=1):
+    """Prepare an independent approval through HTTP for Apply regressions."""
+    path = f"/groups/{group}/proposals/{proposal}"
+    status, detail = request_json(origin, path, f"g{group}-member")
+    assert status == 200, detail
+    reviewer = f"g{group}-approver2" if detail["author"] == f"g{group}-approver1" else f"g{group}-approver1"
+    status, body = request_json(origin, path + "/reviews", reviewer, {"verdict": "APPROVE"})
+    assert status == 200, body

@@ -364,6 +364,9 @@ def test_saved_result_without_history_is_returned_unchanged_and_still_committabl
                      (accepted["scenarioId"],))
     old = checked(client.get(accepted["statusUrl"], headers=headers("g2-member")), "get", 200)
     assert "history" not in old and old["status"] == "READY"
+    assert client.post(f"/groups/2/proposals/{proposal_id}/reviews",
+                       headers=headers("g2-approver1"),
+                       json={"verdict": "APPROVE"}).status_code == 200
     response = commit(client, proposal_id, accepted["scenarioId"])
     assert response.status_code == 201, response.get_data(as_text=True)
     validate_response("post", "/groups/{g}/proposals/{p}/commit", 201, response.get_json())

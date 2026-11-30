@@ -5,7 +5,7 @@ info:
   description: >
     A group manages a shared paper portfolio of fictional securities.
     Members draft BUY or SELL proposals and request risk scenarios;
-    approvers commit a proposal against a READY scenario and the portfolio
+    authors apply an approved proposal against a READY scenario and the portfolio
     version they reviewed. This file is the source of truth for every
     operation, schema and error code (contract first, Ch. 2).
 
@@ -311,7 +311,7 @@ paths:
     post:
       operationId: commitProposal
       tags: [proposals]
-      summary: Commit a proposal (approvers only)
+      summary: Apply an approved proposal (author only)
       description: >
         Applies the trade against a READY scenario of this proposal analyzed
         at the current portfolio version. NOT safe and not naturally
@@ -330,6 +330,11 @@ paths:
         With a fresh key, a legacy draft returns `PROPOSAL_AUTHOR_UNKNOWN`,
         and a legacy committed proposal returns `PROPOSAL_ALREADY_COMMITTED`.
         Authentication and group/target visibility are checked first.
+        For an owned target only its current author may Apply, including replay;
+        this check precedes body and key parsing. Lock portfolio then proposal.
+        After commitment, check outstanding change requests, absence of approval,
+        expected portfolio version, scenario match, READY status, analyzed version
+        and local fixture feasibility in that order. Approval survives refresh.
       security:
         - bearerAuth: []
       parameters:
@@ -358,7 +363,7 @@ paths:
         "400": { $ref: "#/components/responses/InvalidRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403":
-          description: The caller is a group member without the approver role.
+          description: The current member is not the proposal author.
           content:
             application/json:
               schema:
@@ -370,7 +375,8 @@ paths:
         "409":
           description: >
             Business conflict, checked in this order after the key claim:
-            `PROPOSAL_ALREADY_COMMITTED`; `STALE_PORTFOLIO` (with
+            `PROPOSAL_ALREADY_COMMITTED`; `PROPOSAL_AUTHOR_UNKNOWN` for legacy;
+            `CHANGES_REQUESTED`; `APPROVAL_REQUIRED`; `STALE_PORTFOLIO` (with
             `currentVersion`: refresh and request a new scenario);
             `SCENARIO_MISMATCH`, `SCENARIO_NOT_READY`, `STALE_SCENARIO`;
             `INSUFFICIENT_CASH`, `INSUFFICIENT_SHARES`. Also
@@ -386,6 +392,8 @@ paths:
                         enum:
                           - PROPOSAL_ALREADY_COMMITTED
                           - PROPOSAL_AUTHOR_UNKNOWN
+                          - CHANGES_REQUESTED
+                          - APPROVAL_REQUIRED
                           - STALE_PORTFOLIO
                           - SCENARIO_MISMATCH
                           - SCENARIO_NOT_READY
@@ -1066,6 +1074,8 @@ components:
             - NOT_FOUND
             - PROPOSAL_ALREADY_COMMITTED
             - PROPOSAL_AUTHOR_UNKNOWN
+            - CHANGES_REQUESTED
+            - APPROVAL_REQUIRED
             - STALE_PORTFOLIO
             - SCENARIO_MISMATCH
             - SCENARIO_NOT_READY

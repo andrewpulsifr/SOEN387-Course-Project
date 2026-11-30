@@ -30,7 +30,7 @@ import pytest
 from playwright.sync_api import expect
 
 from contract import validate_response
-from live_server import request_json
+from live_server import approve_proposal, request_json
 from test_browser_analysis import (
     PLANNED, SCENARIO_PATH, analyze, expect_review, is_scenario_read, open_page, options, saved,
     wait,
@@ -633,7 +633,8 @@ def test_legacy_invalid_inaccessible_and_late_reads_clear_the_plots(
     guarded.close()
 
     # Legacy READY stays commit-eligible: no new restriction.
-    status, _ = request_json(demo_origin, f"/groups/1/proposals/{pid}/commit", "g1-approver1",
+    approve_proposal(demo_origin, pid)
+    status, _ = request_json(demo_origin, f"/groups/1/proposals/{pid}/commit", "g1-member",
                              {"scenarioId": legacy_id, "expectedVersion": 0}, key="hc-06")
     assert status == 201
     assert portfolio_rows(fresh_db, 1)["version"] == 1
