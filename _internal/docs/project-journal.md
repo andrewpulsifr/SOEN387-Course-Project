@@ -2708,3 +2708,31 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Ticket #40 acceptance and review passed
 - **Decision:** Accept the two planned implementation commits after a full 963-passed, zero-skipped pytest run against real PostgreSQL, browser and Compose checks; provider-focused checks pass 79 tests, operator checks 27, and the disposable Compose operator demonstration passes all 8 groups. Standards and Spec reviews against cff5ad291b49e59892c63b609e1ce4ad244169a5 have zero actionable findings.
 - **Reason:** Readability, documentation and complete-diff checks meet issue #40 and AGENTS.md. Sanitized findings and before/after outbox evidence are retained under _internal/final; provider and database restarts were confined to a unique disposable project, removed afterward. Main project volumes and .env were untouched. Finalize only the unpushed HEAD with Closes #40 and publish once after a clean-tree check.
+
+## I-0124 · issue · 2026-11-30 10:45
+
+- **Stage:** 4
+- **Title:** Sandbox blocks baseline browser checks
+- **Body:** The initial python3 -m pytest run reached the real PostgreSQL database but browser setup and demo launcher checks failed under the restricted execution sandbox. Inspecting the exact failure and rerunning with the required local process permissions; no checks will be skipped.
+- **Ticket:** #41
+
+## I-0125 · issue · 2026-11-30 10:48
+
+- **Stage:** 4
+- **Title:** Sandbox blocks disposable Compose build
+- **Body:** First capture proof startup failed because Docker buildx could not write its activity file under the sandbox. Its isolated project was torn down; no main-project containers changed. Rerun the same proof outside the sandbox. Baseline pytest completed with 914 passed, 1 failed and 48 browser setup errors; isolated elevated Chromium check passes (1 passed), confirming the permission workaround.
+- **Ticket:** #41
+
+## I-0126 · issue · 2026-11-30 10:49
+
+- **Stage:** 4
+- **Title:** Restart proof interrupted concurrent pytest run
+- **Body:** The first elevated full-suite run overlapped scripts/run_restart.py, which restarts the main Compose PostgreSQL container. Database-dependent browser tests errored after that restart. The standalone durability proof itself passed and retained demo rows; rerun the full suite after restart proofs finish, with no concurrent main-project restart.
+- **Ticket:** #41
+
+## D-0173 · decision · 2026-11-30 10:49
+
+- **Stage:** 4
+- **Title:** Worker capture restart proof #41
+- **Decision:** CP-07/CP-26/CP-30/CP-33: standalone capture proof uses an isolated cf-recovery Compose project, authenticated provider inspection before SIGKILL, exact saved-intent HTTP readback, one charge/result/completed outbox, unchanged assets and stable provider process/container identity. Capture live run passed (pre-kill 12.255s, verified recovery 14.396s including build/startup). Existing PostgreSQL durability run also passed.
+- **Reason:** ENG verification of ADR-0009 recovery boundary; CR-50/CR-15 support durable intent and restart survival. Uses .env.example with ephemeral ports and external raw logs; down preserves every volume. Pytest checks rejection of misleading evidence without restarting containers.

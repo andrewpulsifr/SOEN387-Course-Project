@@ -391,6 +391,10 @@ not collected by `python3 -m pytest`. To replace a check's command, pass
 
 ## Check restart durability
 
+For worker-only recovery after a provider capture, run the separate
+[Compose worker crash proof](docs/worker-recovery.md). It creates and stops its
+own disposable project and records provider uptime across the worker restart.
+
 With the full Compose stack running and host dependencies installed, run:
 
 ```sh
