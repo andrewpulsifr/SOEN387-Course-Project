@@ -28,12 +28,29 @@ class AnalysisWorker:
             if attempt is None:
                 return False
             scenario = attempt.scenario()
+            if scenario["status"] in {"READY", "FAILED"}:
+                attempt.close()
+                return True
             self.repository.mark_running(attempt.job.scenario_id)
             attempt.alive()
             if attempt.job.phase == "processing" and attempt.job.attempts < 3:
                 attempt.count_processing()
                 try:
-                    self.prepare(attempt, scenario)
+                    intent = scenario["capture_intent"]
+                    if intent is None:
+                        result = self.prepare(attempt, scenario)
+                        attempt.alive()
+                        intent = self.repository.save_intent(
+                            attempt.job.scenario_id, scenario["proposal_id"], result)
+                        if intent is None:
+                            raise ProviderFailure("PROPOSAL_ALREADY_COMMITTED")
+                    attempt.alive()
+                    status = self.provider.capture(attempt.job.scenario_id)
+                    attempt.alive()
+                    if status == "CAPTURED":
+                        attempt.ready(intent)
+                    else:
+                        raise ProviderFailure("HOLD_EXPIRED" if status == "EXPIRED" else "PROVIDER_REJECTED")
                 except (ProviderFailure, AnalysisInvalid) as error:
                     attempt.alive()
                     if isinstance(error, ProviderFailure) and error.retryable and attempt.job.attempts < 3:

@@ -2283,3 +2283,10 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Worker attempts and validation #35
 - **Decision:** Add one READ COMMITTED outbox claim per attempt, independent RUNNING display commit, pure saved-window and valuation validation, and bounded HTTP adapter with committed jitter scheduling.
 - **Reason:** ADR-0009 and CP-17/26/27/28/34; EXT CR-51/54/70 and TAUGHT CR-63 test seams. Twelve new admission/validation/worker checks pass; 32 focused risk, layering and worker checks pass on PostgreSQL and the real provider process.
+
+## D-0151 · decision · 2026-11-29 23:54
+
+- **Stage:** 4
+- **Title:** Immutable capture recovery #35
+- **Decision:** Commit capture intent and result on a second connection under the proposal FOR SHARE draft recheck; capture and reclaim use capture-{id}. Probe attempt liveness before effects and condition READY on RUNNING plus the exact saved intent.
+- **Reason:** ADR-0009, D-0136/D-0137; CP-03/07/26/29. Sixteen PostgreSQL/provider checks pass, including independently visible intent, provider capture followed by rollback, immutable recovery after proposal commitment, failed intent write, stale terminal write and explicit backend termination.

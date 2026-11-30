@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 import psycopg
 from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
 
 
 @dataclass
@@ -44,6 +45,22 @@ class AnalysisRepository:
             conn.execute("UPDATE scenarios SET status = 'RUNNING' WHERE id = %s AND status = 'QUEUED'",
                          (scenario_id,))
 
+    def save_intent(self, scenario_id, proposal_id, result):
+        with self.connect() as conn:
+            proposal = conn.execute("SELECT state FROM proposals WHERE id = %s FOR SHARE",
+                                    (proposal_id,)).fetchone()
+            if proposal["state"] != "DRAFT":
+                return None
+            conn.execute(
+                "UPDATE scenarios SET capture_intent = jsonb_build_object("
+                "'requestedAt', clock_timestamp(), 'result', %s::jsonb) "
+                "WHERE id = %s AND status = 'RUNNING' AND capture_intent IS NULL",
+                (Jsonb(result), scenario_id),
+            )
+            row = conn.execute("SELECT capture_intent FROM scenarios WHERE id = %s AND status = 'RUNNING'",
+                               (scenario_id,)).fetchone()
+            return row["capture_intent"] if row else None
+
 
 class AnalysisAttempt:
     def __init__(self, conn, job):
@@ -74,3 +91,16 @@ class AnalysisAttempt:
     def compensate(self, reason):
         self.conn.execute("UPDATE outbox SET phase = 'compensating', original_reason = %s, "
                           "next_attempt_at = now() WHERE id = %s", (reason, self.job.id))
+
+    def ready(self, intent):
+        changed = self.conn.execute(
+            "UPDATE scenarios SET status = 'READY', results = %s "
+            "WHERE id = %s AND status = 'RUNNING' AND capture_intent = %s RETURNING id",
+            (Jsonb(intent["result"]), self.job.scenario_id, Jsonb(intent)),
+        ).fetchone()
+        if changed:
+            self.close()
+        return changed is not None
+
+    def close(self):
+        self.conn.execute("UPDATE outbox SET status = 'done' WHERE id = %s", (self.job.id,))
