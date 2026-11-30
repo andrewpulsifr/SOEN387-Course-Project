@@ -2427,3 +2427,115 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Filtered proposal workspace #37
 - **Decision:** ENG: expose the group proposal collection with intersecting author=me and awaiting=me predicates, server-side eligibility and latest review status. The workspace opens queued proposals and permits selecting an older saved READY comparison while showing the latest FAILED analysis; each review sends a fresh key and displays saved verdicts and reasons.
 - **Reason:** CR-76 supplies the wrapped filtered collection shape and CR-26 the service ownership boundary. VERIFIED: full python3 -m pytest passed 897 tests with zero skips against real PostgreSQL, live HTTP, Chromium and the Docker demo rehearsal; python3 tests/run_conformance.py exercised 39 operation/status pairs with 17 named infrastructure exemptions and zero untested. Readability and documentation passes updated contract staging, migration counts, review usage and browser controls.
+
+## I-0110 · issue · 2026-11-30 04:58
+
+- **Stage:** 4
+- **Title:** Review CLI configured model unavailable
+- **Body:** Both permitted codex exec review axes failed before reviewing because the local CLI defaults to gpt-6.2-sol, which the account rejects as model_not_in_accessible_catalog. A local MCP transport also reported connection failures. Select an accessible cached model explicitly for the same read-only review commands; do not alter credentials or repository state.
+- **Ticket:** #37
+
+## X-0066 · ai-correction · 2026-11-30 05:01
+
+- **Stage:** 4
+- **Ticket:** #37
+- **Produced:** A fresh review of a committed legacy proposal returned PROPOSAL_AUTHOR_UNKNOWN.
+- **Fault:** The review command checked the null author before commitment, contrary to the pinned conflict precedence. Move commitment first under the proposal lock and cover the preserved committed target.
+- **Fix SHA:** fcd109acf1e0c24d0eec740a1b7145faa9bb43b6
+- **Found by:** review-agent
+
+## X-0067 · ai-correction · 2026-11-30 05:02
+
+- **Stage:** 4
+- **Ticket:** #37
+- **Produced:** A denied list refresh left a prior protected response in Request details, and a late successful read could refill those details.
+- **Fault:** Access invalidation cleared the main views but omitted raw response details; generation guards ran after recording successful responses. Clear details on list denial and reject invalidated success responses before recording them. Chromium now removes membership without switching profiles and delivers an earlier real 200 after the denial.
+- **Fix SHA:** 86acbca
+- **Found by:** review-agent
+
+## I-0111 · issue · 2026-11-30 05:02
+
+- **Stage:** 4
+- **Title:** Correct fix SHA in X-0067
+- **Body:** X-0067 contains an incorrect short fix SHA entered while recording the Request details review finding. The actual fix is 79d3f41464ba93e3a0a85fc2d18573eae61a7dfc; the next ai-correction entry supersedes that pointer. Preserve the append-only journal history.
+- **Ticket:** #37
+
+## X-0068 · ai-correction · 2026-11-30 05:02
+
+- **Stage:** 4
+- **Ticket:** #37
+- **Produced:** A denied list refresh left protected saved JSON in Request details, and a late successful read could refill it.
+- **Fault:** Access invalidation omitted raw response details and recorded successes before checking access generation. Clear details on list denial and discard invalidated successful reads before recording. This entry corrects the fix pointer in X-0067.
+- **Fix SHA:** 79d3f41464ba93e3a0a85fc2d18573eae61a7dfc
+- **Found by:** review-agent
+
+## X-0069 · ai-correction · 2026-11-30 05:03
+
+- **Stage:** 4
+- **Ticket:** #37
+- **Produced:** A 503 or network failure on the author filter masked a 401/404 on the awaiting filter, leaving protected views visible.
+- **Fault:** refreshLists selected the first generic failure instead of checking every result for access loss. Prioritize a denial from either filter and cover a controlled author-filter 503 paired with a real awaiting-filter 404 in Chromium.
+- **Fix SHA:** b0a3eb1d01b9a7d690aac404d4f4597697da7234
+- **Found by:** review-agent
+
+## I-0112 · issue · 2026-11-30 05:05
+
+- **Stage:** 4
+- **Title:** Reviewer GitHub verification unavailable
+- **Body:** The final Standards reviewer could not perform its GitHub comment cross-check because network access failed in that review process. The primary process verified issue #37 and this run’s five-line Class alignment comment through gh issue view; no additional issue mutation was made.
+- **Ticket:** #37
+
+## X-0070 · ai-correction · 2026-11-30 05:09
+
+- **Stage:** 4
+- **Ticket:** #37
+- **Produced:** Invalid proposal filters returned 400 to authenticated outsiders before checking group visibility.
+- **Fault:** The collection route validated query syntax before calling the service. Add the same service authorization preflight used by other protected operations, keep the list service recheck, and test invalid filters for outsiders and cross-group members.
+- **Fix SHA:** 2e71fddd6638f76fed874f5ddfc841a86f5b6f7c
+- **Found by:** review-agent
+
+## X-0071 · ai-correction · 2026-11-30 05:10
+
+- **Stage:** 4
+- **Ticket:** #37
+- **Produced:** A known list access denial waited indefinitely while the sibling filter request remained pending.
+- **Fault:** Promise.all delayed processing of the already received denial. Process each filter response immediately, clear protected state and invalidate outstanding reads before waiting for the sibling; Chromium now holds the author filter while the real awaiting filter returns 404.
+- **Fix SHA:** 60da38266165bd2773b9ef1a3af1a044d14560ef
+- **Found by:** review-agent
+
+## X-0072 · ai-correction · 2026-11-30 05:11
+
+- **Stage:** 4
+- **Ticket:** #37
+- **Produced:** A draft POST refused after membership or authentication loss left protected proposal lists visible.
+- **Fault:** Draft error rendering did not invoke the shared access-invalidation path. Clear protected lists, proposal, analyses and portfolio for draft 401/404 responses while retaining only refusal details; Chromium removes membership after loading the list, then submits the real draft POST.
+- **Fix SHA:** a68fc2cc8652638745c02c3703b761b175879807
+- **Found by:** review-agent
+
+## D-0161 · decision · 2026-11-30 05:14
+
+- **Stage:** 4
+- **Title:** Class alignment #37
+- **Decision:** The implementation matches the Class alignment comment: one wrapped group proposal collection with caller predicates (CR-76), and proposal visibility, independent approver permission and latest-verdict rules in the service (CR-26). Reviews use the shared keyed-command transaction and a proposal-only lock; the workspace renders service responses and opens older READY analyses while retaining the latest failure. Final Spec and Standards reviews against 2ecc55807a87965c687aa867eefbce3ccc4e3c31 report no actionable findings after six corrections.
+- **Reason:** ADR-0007 and ADR-0010 deliberately extend the service ownership principle with term-bound independent reviews and member-bound replay; scenario-bound approvals were considered and rejected so analysis refreshes preserve verdicts. CR-76 supplies the wrapped filtered-collection shape, not the review workflow; reference provenance remains unverified. No new course claim or evidence row is needed. Class comment verification succeeded in the primary process despite the isolated reviewer GitHub failure.
+
+## I-0113 · issue · 2026-11-30 09:22
+
+- **Stage:** 4
+- **Title:** Resume validation sandbox blocked Chromium
+- **Body:** The resumed full python3 -m pytest reached real PostgreSQL but Chromium browser setup failed because macOS bootstrap_check_in for its MachPortRendezvousServer was denied (1100) inside the workspace sandbox. A focused tests/test_browser_reviews.py -x run confirmed the launch failure before browser interaction. Re-run the unchanged full suite with host access required by Chromium and the Docker demo rehearsal; no tests are skipped.
+- **Ticket:** #37
+
+## I-0114 · issue · 2026-11-30 09:24
+
+- **Stage:** 4
+- **Title:** Resume validation sandbox blocked Docker build metadata
+- **Body:** The sandboxed full suite completed with 863 passed, 47 Chromium setup errors and one demo rehearsal failure, zero skips. The demo launcher could not update Docker buildx activity metadata under the host Docker configuration (operation not permitted). I-0113 records the separate Chromium Mach-port denial. The unchanged full suite is being rerun with host access for Chromium and Docker; disposable test databases and demo projects remain isolated.
+- **Ticket:** #37
+
+## D-0162 · decision · 2026-11-30 09:28
+
+- **Stage:** 4
+- **Title:** Final validation #37
+- **Decision:** VERIFIED: the resumed full python3 -m pytest passed all 911 tests with zero failures and zero skips in 255.80 seconds against real PostgreSQL, live HTTP, Chromium and the isolated Docker demo rehearsal. git diff --check and the complete START diff whitespace check passed. The saved final codex exec review reports cover the unchanged implementation through a68fc2cc8652638745c02c3703b761b175879807 against START 2ecc55807a87965c687aa867eefbce3ccc4e3c31: Spec zero actionable findings; Standards zero actionable findings. All six fixed findings are recorded in X-0066 and X-0068 through X-0072; I-0111 and X-0068 correct the preserved erroneous X-0067 pointer. D-0161 records Class alignment #37.
+- **Reason:** Resume preserved all eight unpushed commits and the pending append-only journal. No duplicate Class alignment comment or journal entry was added. The primary process verified the existing five-line issue comment, completing the reviewer connectivity cross-check. Readability and documentation passes cover the review service boundary, exact-byte replay, filtered wrappers, older READY navigation, served contract and browser controls. I-0113 and I-0114 record the resumed sandbox restrictions; host validation resolved them without code changes. Author-only Apply and its approval gate remain a separate ticket.
