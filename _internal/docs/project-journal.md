@@ -2842,3 +2842,28 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Existing browser history cancellation assertion during baseline
 - **Body:** Local-access full suite reached 982 passed, 1 failed, 0 skipped (294.02 s). Existing test_legacy_invalid_inaccessible_and_late_reads_clear_the_plots saw an aborted groups/1/portfolio fetch where its final allowlist permits only a scenario fetch. Service/frontend code is unchanged. Restricted and local baseline runs briefly overlapped; rerun the browser file and full suite without another suite to check for timing sensitivity before any closing commit.
 - **Ticket:** #43
+
+## X-0081 · ai-correction · 2026-11-30 15:56
+
+- **Stage:** 4
+- **Ticket:** #43
+- **Produced:** The initial paced-run summary reported a fixed 180-second defense reserve and checked only total duration.
+- **Fault:** Self-review found that slow live work could consume the reserve while the summary still claimed all 180 seconds. Measure the gap between actual defense/end cues and fail closed below 179.9 seconds; add five timing cases.
+- **Fix SHA:** b76722831af032c8ebd17c13820a04696d57453f
+- **Found by:** review-agent
+
+## X-0082 · ai-correction · 2026-11-30 16:04
+
+- **Stage:** 4
+- **Ticket:** #43
+- **Produced:** The draft verification table used the final cue timestamp (600.003 s) as total rehearsal duration.
+- **Fault:** Self-review against summary.json distinguished the end cue from the completed recording duration. Correct the total to the measured 600.007 s; preserve the independently measured 179.997-second defense reserve.
+- **Fix SHA:** ee169b847593917779dcee7851b4a476d690d458
+- **Found by:** review-agent
+
+## D-0177 · decision · 2026-11-30 16:04
+
+- **Stage:** 4
+- **Title:** Class alignment #43
+- **Decision:** REQ CR-43-CR-48: reopened original outline section 6.3 p5 via course_source.py and prepared exactly three offline slides, the real Compose workflow/failures/security/race/crash demonstrations and an individually explainable focused change. Actual paced terminal rehearsal: 600.007 seconds with a 179.997-second defense cue gap; final timing guard validates those measured cues. Final runner passed seven live groups; external defense copy showed one expected red test then 98 green tests. Live source change remains unapplied. Both independent read-only codex exec review axes against START 897c87f2ab6df8cea59ed5f65bc28033bb6f54a9 found zero actionable findings at candidate ee169b8.
+- **Reason:** The pre-coding comment matches the result. ENG supporting slides/scripts stay under export-ignored _internal; recordings/logs stay in the external owner run folder. ADR-0007/0009 govern author Apply and single-charge worker recovery while provider memory survives. Full real-database/Chromium suite passed 983 tests with no skips; guard tests passed 19. Source hashes were unchanged for reused read CR rows. No new policy, service behavior or submitted material; individual speech and the instructor-directed live change remain for defense. Self-review timing corrections are X-0081 and X-0082; the latter points to the fixed candidate snapshot before this journal-only finalization amendment.
