@@ -2056,3 +2056,113 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Publish the approved final-phase ClearFolio tickets
 - **Decision:** Published GitHub issues #32–#44 as the 13 native sub-issues of spec #31. Verified 17 native blocking links, ready-for-agent on #32–#43, and ready-for-human on the owner’s freeze issue #44. The startable tickets are #32 (OpenAPI contract) and #34 (metered mock price provider). Each body includes scoped commit guidance and the approved sizing plan of 27 small commits across the phase before any review fixes.
 - **Reason:** The owner approved the dependency order, scope and per-ticket commit sizing. The tickets carry the CP requirements, accepted ADR and D decisions, and verified CR evidence. D-0141 drives the compensation, replay and operator-recovery checks. CP-21 and the repository commit rules govern the meaningful small-commit history.
+
+## I-0088 · issue · 2026-11-29 21:15
+
+- **Stage:** 4
+- **Title:** Ticket preflight process inspection required sandbox access
+- **Body:** The initial ps -axo pid,command preflight was refused by the sandbox. A permitted read-only filtered process inspection succeeded; matches were the launcher for this Codex run, with no competing run-tickets or claude -p driver.
+- **Ticket:** #32
+
+## I-0089 · issue · 2026-11-29 21:15
+
+- **Stage:** 4
+- **Title:** Sandbox blocks baseline database and browser tests
+- **Body:** Initial python3 -m pytest in the sandbox finished with 373 passed, 13 failed and 290 errors, zero skips: local PostgreSQL access and Chromium process launch were denied. Re-run the unchanged suite with host access to exercise the real Compose database and browser; do not add skips or weaken assertions.
+- **Ticket:** #32
+
+## I-0090 · issue · 2026-11-29 21:20
+
+- **Stage:** 4
+- **Title:** Compose database has no host port and API is stopped
+- **Body:** Host-access baseline finished with 373 passed, 14 failed and 289 errors, zero skips: PostgreSQL refused 127.0.0.1:5432. docker compose ps showed only a healthy db with 5432/tcp but no published host port; API was not running. Reconcile the existing Compose services with docker compose up -d --wait, preserving the named volume, then rerun the real-database suite.
+- **Ticket:** #32
+
+## D-0143 · decision · 2026-11-29 21:23
+
+- **Stage:** 4
+- **Title:** Final candidate transport details #32
+- **Decision:** ENG: Keep contracts/clearfolio-final-candidate.yaml standalone and unserved until each behavior and live conformance check lands together. Pin POST /groups/{g}/proposals/{p}/reviews, APPROVE and REQUEST_CHANGES, 200 Review, a nonblank 1–500-character supplied reason for change requests, author/reviewer subject strings, reviewStatus, collection summary fields, exact-byte member-bound group keys and the D-0141 legacy exception. Pin optional open-string failure details and scalar metric unit/period metadata without changing existing values.
+- **Reason:** CP-01, CP-04, CP-09, CP-10, CP-11, CP-18, CP-26 and CP-32; ADR-0007 and ADR-0010 and D-0129/D-0139/D-0141. CR-01/CR-03 teach contract-first/live conformance; candidate staging is EXT to preserve deployed drift detection. A standalone reviewed candidate was chosen over prematurely changing the served milestone schema. These reversible transport choices let dependent handlers and consumers use one reviewed shape.
+
+## I-0091 · issue · 2026-11-29 21:25
+
+- **Stage:** 4
+- **Title:** External review model configuration unavailable
+- **Body:** Both codex exec review axes exited before reviewing because the configured gpt-6.2-sol review model is unavailable to this account. Re-run only the permitted review command with the launcher model gpt-6.1-sol as a per-command override; do not change global configuration or credentials.
+- **Ticket:** #32
+
+## I-0092 · issue · 2026-11-29 21:25
+
+- **Stage:** 4
+- **Title:** Default API port probe refused
+- **Body:** A direct /openapi.yaml probe at the default 127.0.0.1:8000 was refused. Read the actual Compose published API port before retrying; the separate live conformance harness already passed with its disposable database and ephemeral HTTP port.
+- **Ticket:** #32
+
+## X-0056 · ai-correction · 2026-11-29 21:25
+
+- **Stage:** 4
+- **Ticket:** #32
+- **Produced:** Candidate READY example reused a schema-test history with dates outside its metadata window, only two points for sixty observations, and premature rolling values.
+- **Fault:** Shape validation alone accepted a semantically inconsistent illustrative fixture. Replaced it with all 61 prices-v1 dates and independently derived oracle history; added history-window/count/warm-up assertions.
+- **Fix SHA:** da8df30
+- **Found by:** review-agent
+
+## X-0057 · ai-correction · 2026-11-29 21:25
+
+- **Stage:** 4
+- **Ticket:** #32
+- **Produced:** The candidate BUY B receipt omitted the acquired B holding.
+- **Fault:** A generic CommitResult test fixture was copied without reconciling it to the example trade. Receipt now matches proposed cash and A/B holdings, with an executable consistency assertion.
+- **Fix SHA:** da8df30
+- **Found by:** review-agent
+
+## X-0058 · ai-correction · 2026-11-29 21:25
+
+- **Stage:** 4
+- **Ticket:** #32
+- **Produced:** The four keyed-command examples reused one group-scoped key across different concrete requests.
+- **Fault:** Individually shaped examples could imply a workflow that would conflict under the shared namespace. Give each intended command its own key while retaining identical bytes/outcomes within each retry pair.
+- **Fix SHA:** da8df30
+- **Found by:** review-agent
+
+## X-0059 · ai-correction · 2026-11-29 21:25
+
+- **Stage:** 4
+- **Ticket:** #32
+- **Produced:** Candidate review examples used g1-approver, which is not a seeded demo subject.
+- **Fault:** The example identity was invented instead of using the documented seed. Replaced it with g1-approver1 throughout review responses and replay examples.
+- **Fix SHA:** da8df30
+- **Found by:** review-agent
+
+## X-0060 · ai-correction · 2026-11-29 21:25
+
+- **Stage:** 4
+- **Ticket:** #32
+- **Produced:** Candidate readiness prose still referred to both milestone migrations.
+- **Fault:** Copied deployment prose did not allow the final ownership/outbox migration. Candidate now says all required migrations; served milestone behavior and schema remain unchanged.
+- **Fix SHA:** da8df30
+- **Found by:** review-agent
+
+## X-0061 · ai-correction · 2026-11-29 21:25
+
+- **Stage:** 4
+- **Ticket:** #32
+- **Produced:** The awaitingReview example reused an APPROVED summary without identifying a different eligible approver.
+- **Fault:** The example was ambiguous about caller eligibility. Use an UNREVIEWED summary for the pending queue, retaining APPROVED in myProposals and the explicit latest-verdict filter rule.
+- **Fix SHA:** da8df30
+- **Found by:** review-agent
+
+## I-0093 · issue · 2026-11-29 21:26
+
+- **Stage:** 4
+- **Title:** Review subprocess cannot reach GitHub
+- **Body:** The spec review subprocess could not connect to api.github.com. It read the existing local ticket-publication body instead. The parent fetched issue #32 successfully and compared that fresh body with the reviewed publication file; the only difference was a trailing blank line, so all acceptance criteria reviewed were identical.
+- **Ticket:** #32
+
+## D-0144 · decision · 2026-11-29 21:26
+
+- **Stage:** 4
+- **Title:** Class alignment #32
+- **Decision:** TAUGHT CR-01/CR-03: the candidate describes the interface before handlers and validates request/response/header examples; the deployed milestone contract still drives live HTTP conformance. EXT: candidate schemas and live checks will be promoted together as each behavior lands, per the pre-coding Class alignment comment. Review against START b3b431e2ef45183855d08d0a6a19d4b8cf11e465 and issue #32 passed both independent axes: Standards zero actionable findings, Spec zero actionable findings. Six self-review example/prose findings were fixed in the reviewed commit and recorded as X-0056 through X-0061.
+- **Reason:** Chapter 2 section 2.8 pp18–19 and inspected <Ref>/chapter2/listing_2_3_conformance.py L12–17,L41 support the original pattern; reference-code provenance remains unverified and the notes corroborate it. No new course evidence or departures from ADR-0007/ADR-0010 or D-0129/D-0139/D-0141. The external spec reviewer used a cached publication body after a network failure; comparison with a fresh gh fetch confirmed identical criteria. Full committed-tree tests and clean-tree review remain publication gates.

@@ -4,6 +4,10 @@
 
 SOEN 387 Phase 2 milestone service. The OpenAPI file `contracts/clearfolio-openapi.yaml` is the source of truth for every operation, schema and error code.
 
+The [final HTTP contract candidate](docs/final-http-contract.md) specifies the
+planned async and review surface separately. Its examples are validated offline;
+the served contract and live conformance continue to describe the milestone.
+
 ## Stack
 
 - Python 3.13, Flask, served by gunicorn (debug off)
@@ -192,7 +196,7 @@ docker compose up -d --wait db
 python3 -m pytest
 ```
 
-`requirements-test.txt` adds the pinned browser-test stack (pytest-playwright
+`requirements-test.txt` adds the pinned OpenAPI validator and browser-test stack (pytest-playwright
 0.10.0, Playwright 1.65.2, greenlet 3.5.6) to `requirements.txt`, so the
 `pip install pytest-playwright` line is then already satisfied at the tested
 version. `playwright install chromium` downloads the Chromium build that

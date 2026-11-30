@@ -1,0 +1,2304 @@
+openapi: 3.1.0
+info:
+  title: ClearFolio Shared Paper Portfolio
+  version: 2.0.0-candidate
+  description: |
+    Final-phase candidate, reviewed before handlers; NOT served by /openapi.yaml.
+    The served milestone document remains the deployed authority until each behavior
+    and its live conformance checks are promoted together. See docs/final-http-contract.md.
+    All bodies below use application/json. Errors retain {code, message}, with
+    currentVersion only and always on STALE_PORTFOLIO. Money, risk values and history
+    retain their milestone representations. Apply is the existing /commit operation.
+
+    Shared command policy (ADR-0007, ADR-0010): keys are unique within a group for
+    the database lifetime, bound to the authenticated member, method, concrete path
+    and exact raw body bytes, excluding credentials. Whitespace changes count;
+    an absent analysis body and {} are different bytes. Apply requires a key;
+    draft, analysis and review accept one optionally. An omitted key executes a
+    fresh command. A present malformed key is 400 INVALID_REQUEST. Claim and save
+    the authorized business outcome in the command transaction. Save success
+    (draft 201, analysis 202, review 200, Apply 201) and business 409 outcomes.
+    400/401/403/404/422 and 5xx bind no key. Same-member exact retries replay
+    status, body and required headers without new effects; analysis repeats the
+    original 202 and Location even after the scenario becomes terminal. Concurrent
+    identical commands serialize to one effect and the same saved outcome.
+    Changed method/path/body or another member's key is 409 IDEMPOTENCY_KEY_REUSED,
+    after current authorization. Different groups have independent key namespaces.
+
+    Precedence: (1) authentication 401; (2) group membership and target visibility
+    404; (3) narrow legacy exception: a current member with a syntactically valid
+    legacy Apply key on its original visible legacy group/method/target and a valid
+    request receives generic 409 IDEMPOTENCY_KEY_REUSED, whether the valid body is
+    unchanged or changed and even when committed; no saved response, key update or
+    trade is returned/executed; (4) fresh commands on legacy drafts return 409
+    PROPOSAL_AUTHOR_UNKNOWN before author/reviewer checks; fresh commands on legacy
+    committed proposals return PROPOSAL_ALREADY_COMMITTED; (5) current permission
+    on authored targets, before parsing or replay: Apply by a non-author is 403;
+    review by the author or a non-approver is 403; (6) validate input and key before
+    binding/replay; (7) replay an authorized exact command before mutable business
+    checks; (8) evaluate fresh business checks. Invalid inputs never bind keys.
+    The legacy exception cannot be used on a different target or group.
+
+    Fresh review under the proposal lock checks commitment then existence of any
+    READY scenario. Authorized delayed review replay after a newer review or Apply
+    returns its saved response without reinstating a verdict or changing the ledger;
+    a fresh review after Apply returns PROPOSAL_ALREADY_COMMITTED.
+    Fresh Apply locks portfolio then proposal and checks, in order:
+    PROPOSAL_ALREADY_COMMITTED, CHANGES_REQUESTED, APPROVAL_REQUIRED,
+    STALE_PORTFOLIO (expected version), SCENARIO_MISMATCH, SCENARIO_NOT_READY,
+    STALE_SCENARIO (analysis version), INSUFFICIENT_CASH/INSUFFICIENT_SHARES.
+    A change request accepted first blocks Apply even with stale analysis; Apply
+    accepted first closes fresh reviews. Replays precede these mutable checks.
+servers:
+- url: /
+  description: Planned same-origin API server; this candidate is not served yet.
+tags:
+- name: portfolio
+- name: proposals
+- name: scenarios
+- name: health
+paths:
+  /groups/{g}/proposals:
+    parameters:
+    - $ref: '#/components/parameters/GroupId'
+    post:
+      operationId: createProposal
+      tags:
+      - proposals
+      summary: Draft a BUY or SELL proposal
+      description: |-
+        Members and approvers may draft immutable trade terms at the current portfolio
+        version. Reserve no cash or shares; feasibility is not checked at draft time.
+        New proposals record author as the authenticated member. Optional keyed retries
+        return the original 201 proposal, not its later mutable state. See shared command policy.
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProposalRequest'
+            examples:
+              buy:
+                value:
+                  side: BUY
+                  securityId: B
+                  quantity: 1
+      responses:
+        '201':
+          description: The proposal was drafted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Proposal'
+              examples:
+                drafted:
+                  value:
+                    proposalId: 2
+                    groupId: 1
+                    side: BUY
+                    securityId: B
+                    quantity: 1
+                    state: DRAFT
+                    draftVersion: 0
+                    scenarios: []
+                    latestScenario: null
+                    author: g1-member
+                    reviews: []
+                    reviewStatus: UNREVIEWED
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/InvalidTrade'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '409':
+          description: Key belongs to another request or member.
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Error'
+                - properties:
+                    code:
+                      enum:
+                      - IDEMPOTENCY_KEY_REUSED
+              examples:
+                IDEMPOTENCY_KEY_REUSED:
+                  value:
+                    code: IDEMPOTENCY_KEY_REUSED
+                    message: Idempotency key reused
+      parameters:
+      - $ref: '#/components/parameters/OptionalIdempotencyKey'
+      x-keyed-replay:
+        group: 1
+        member: g1-member
+        key: example-createProposal-1
+        method: POST
+        path: /groups/1/proposals
+        bodyBytesUtf8: '{"side":"BUY","securityId":"B","quantity":1}'
+        first:
+          status: 201
+          headers: {}
+          body:
+            proposalId: 2
+            groupId: 1
+            side: BUY
+            securityId: B
+            quantity: 1
+            state: DRAFT
+            draftVersion: 0
+            scenarios: []
+            latestScenario: null
+            author: g1-member
+            reviews: []
+            reviewStatus: UNREVIEWED
+        retry:
+          status: 201
+          headers: {}
+          body:
+            proposalId: 2
+            groupId: 1
+            side: BUY
+            securityId: B
+            quantity: 1
+            state: DRAFT
+            draftVersion: 0
+            scenarios: []
+            latestScenario: null
+            author: g1-member
+            reviews: []
+            reviewStatus: UNREVIEWED
+    get:
+      operationId: listProposals
+      tags:
+      - proposals
+      summary: List visible group proposals
+      description: |-
+        Returns {proposals: [...]} with terms, state, author, latestScenario and
+        reviewStatus, ordered by proposalId ascending. Optional filters intersect.
+        author=me selects the caller's proposals. awaiting=me selects authored DRAFTs
+        with any READY scenario, caller an approver other than author, and caller's
+        latest verdict not APPROVE (or no verdict). Legacy drafts are excluded.
+        A newer FAILED does not remove an older READY from eligibility. Both filters
+        together yield an empty proposals array. Membership/eligibility is decided by
+        the service. Unknown/repeated filters or values other than me are 400.
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: author
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - me
+      - name: awaiting
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - me
+      responses:
+        '200':
+          description: The filtered collection, possibly empty.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposalCollection'
+              examples:
+                myProposals:
+                  value:
+                    proposals:
+                    - proposalId: 2
+                      groupId: 1
+                      side: BUY
+                      securityId: B
+                      quantity: 1
+                      state: DRAFT
+                      draftVersion: 0
+                      latestScenario:
+                        scenarioId: 3
+                        status: READY
+                        portfolioVersion: 0
+                        statusUrl: /groups/1/scenarios/3
+                      author: g1-member
+                      reviewStatus: APPROVED
+                awaitingReview:
+                  value:
+                    proposals:
+                    - proposalId: 2
+                      groupId: 1
+                      side: BUY
+                      securityId: B
+                      quantity: 1
+                      state: DRAFT
+                      draftVersion: 0
+                      latestScenario:
+                        scenarioId: 3
+                        status: READY
+                        portfolioVersion: 0
+                        statusUrl: /groups/1/scenarios/3
+                      author: g1-member
+                      reviewStatus: UNREVIEWED
+                bothFilters:
+                  value:
+                    proposals: []
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /groups/{g}/portfolio:
+    parameters:
+    - $ref: '#/components/parameters/GroupId'
+    get:
+      operationId: getPortfolio
+      tags:
+      - portfolio
+      summary: Read the group's portfolio
+      description: Cash in CAD, holdings and the portfolio version. Members and approvers.
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: The portfolio.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Portfolio'
+              examples:
+                portfolio:
+                  value:
+                    groupId: 1
+                    cashCad: '100.00'
+                    version: 0
+                    holdings:
+                    - securityId: A
+                      quantity: 1
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /groups/{g}/proposals/{p}:
+    parameters:
+    - $ref: '#/components/parameters/GroupId'
+    - $ref: '#/components/parameters/ProposalId'
+    get:
+      operationId: getProposal
+      tags:
+      - proposals
+      summary: Read a proposal with its scenarios
+      description: |-
+        Visible to current group members. Includes author (null for legacy),
+        latest verdict/reason per reviewer, derived reviewStatus, all scenario summaries
+        and latestScenario (greatest scenarioId, null before analysis). A newer FAILED
+        does not hide an older READY comparison. Terms and draftVersion are immutable.
+        Approval attaches to the proposal, survives refreshed analysis and portfolio
+        changes, and may cover numbers the approver has not seen.
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: The proposal.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Proposal'
+              examples:
+                approved:
+                  value:
+                    proposalId: 2
+                    groupId: 1
+                    side: BUY
+                    securityId: B
+                    quantity: 1
+                    state: DRAFT
+                    draftVersion: 0
+                    scenarios:
+                    - scenarioId: 3
+                      status: READY
+                      portfolioVersion: 0
+                      statusUrl: /groups/1/scenarios/3
+                    latestScenario:
+                      scenarioId: 3
+                      status: READY
+                      portfolioVersion: 0
+                      statusUrl: /groups/1/scenarios/3
+                    author: g1-member
+                    reviews:
+                    - proposalId: 2
+                      reviewer: g1-approver1
+                      verdict: APPROVE
+                      reason: null
+                    reviewStatus: APPROVED
+                legacy:
+                  value:
+                    proposalId: 2
+                    groupId: 1
+                    side: BUY
+                    securityId: B
+                    quantity: 1
+                    state: DRAFT
+                    draftVersion: 0
+                    scenarios: []
+                    latestScenario: null
+                    author: null
+                    reviews: []
+                    reviewStatus: UNREVIEWED
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /groups/{g}/proposals/{p}/scenarios:
+    parameters:
+    - $ref: '#/components/parameters/GroupId'
+    - $ref: '#/components/parameters/ProposalId'
+    post:
+      operationId: requestScenario
+      tags:
+      - scenarios
+      summary: Request a risk scenario for a proposal
+      description: |-
+        Any current group member may request analysis on an authored DRAFT.
+        Check commitment and feasibility against the local request-time portfolio before
+        creating anything. An infeasible request is 409 with no scenario or outbox entry.
+        Atomically persist a QUEUED scenario, immutable inputs/metadata and one outbox job;
+        return 202 after commit without provider calls or risk calculation. Location equals
+        statusUrl. The first poll may be QUEUED, RUNNING, READY or FAILED; no first-poll
+        READY promise. Provider failure is a terminal 200 FAILED poll, not a 5xx admission
+        failure. Optional keyed replay returns exactly the original 202 body and Location,
+        with no second job or charge. See shared command/legacy precedence.
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+            examples:
+              empty:
+                value: {}
+      responses:
+        '202':
+          description: The scenario was accepted. Poll `statusUrl`.
+          headers:
+            Location:
+              description: Same value as `statusUrl`.
+              required: true
+              schema:
+                $ref: '#/components/schemas/StatusUrl'
+              example: /groups/1/scenarios/3
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScenarioAccepted'
+              examples:
+                accepted:
+                  value:
+                    scenarioId: 3
+                    statusUrl: /groups/1/scenarios/3
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Legacy, committed, feasibility or key conflict; see shared precedence.
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Error'
+                - properties:
+                    code:
+                      enum:
+                      - PROPOSAL_AUTHOR_UNKNOWN
+                      - PROPOSAL_ALREADY_COMMITTED
+                      - INSUFFICIENT_CASH
+                      - INSUFFICIENT_SHARES
+                      - IDEMPOTENCY_KEY_REUSED
+              examples:
+                PROPOSAL_AUTHOR_UNKNOWN:
+                  value:
+                    code: PROPOSAL_AUTHOR_UNKNOWN
+                    message: Proposal author unknown
+                PROPOSAL_ALREADY_COMMITTED:
+                  value:
+                    code: PROPOSAL_ALREADY_COMMITTED
+                    message: Proposal already committed
+                INSUFFICIENT_CASH:
+                  value:
+                    code: INSUFFICIENT_CASH
+                    message: Insufficient cash
+                INSUFFICIENT_SHARES:
+                  value:
+                    code: INSUFFICIENT_SHARES
+                    message: Insufficient shares
+                IDEMPOTENCY_KEY_REUSED:
+                  value:
+                    code: IDEMPOTENCY_KEY_REUSED
+                    message: Idempotency key reused
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+      parameters:
+      - $ref: '#/components/parameters/OptionalIdempotencyKey'
+      x-keyed-replay:
+        group: 1
+        member: g1-member
+        key: example-requestScenario-1
+        method: POST
+        path: /groups/1/proposals/2/scenarios
+        bodyBytesUtf8: '{}'
+        first:
+          status: 202
+          headers:
+            Location: /groups/1/scenarios/3
+          body:
+            scenarioId: 3
+            statusUrl: /groups/1/scenarios/3
+        retry:
+          status: 202
+          headers:
+            Location: /groups/1/scenarios/3
+          body:
+            scenarioId: 3
+            statusUrl: /groups/1/scenarios/3
+  /groups/{g}/scenarios/{s}:
+    parameters:
+    - $ref: '#/components/parameters/GroupId'
+    - name: s
+      in: path
+      required: true
+      description: Scenario id.
+      schema:
+        $ref: '#/components/schemas/Id'
+    get:
+      operationId: getScenario
+      tags:
+      - scenarios
+      summary: Poll a scenario's status and results
+      description: |-
+        Any current group member may poll a visible scenario.
+        Every state includes request-time portfolioVersion, valuationDate, dateRange,
+        fixtureVersion, calculationVersion, observationCount and units. These identify
+        the immutable admitted snapshot, not the current portfolio. QUEUED, RUNNING and
+        FAILED have null current/proposed and no history. READY preserves the existing
+        views and saved optional history. READY and FAILED are terminal: stop polling
+        by status alone, even without failure details. See consumer compatibility notes.
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: The scenario.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Scenario'
+              examples:
+                ready:
+                  value:
+                    scenarioId: 3
+                    proposalId: 2
+                    status: READY
+                    portfolioVersion: 0
+                    valuationDate: '2026-10-31'
+                    dateRange:
+                      start: '2026-09-01'
+                      end: '2026-10-31'
+                    fixtureVersion: prices-v1
+                    calculationVersion: risk-v1
+                    observationCount: 60
+                    units: daily decimal historical observations
+                    current:
+                      totalValueCad: '200.00'
+                      cashCad: '100.00'
+                      cashWeight: 0.5
+                      holdings:
+                      - securityId: A
+                        quantity: 1
+                        valueCad: '100.00'
+                        weight: 0.5
+                      meanDailyReturn: 0.00227272727272727
+                      volatility: 0.0481300416630992
+                      metricUnits:
+                        totalValueCad:
+                          unit: CAD
+                          period: valuation-date
+                        cashCad:
+                          unit: CAD
+                          period: valuation-date
+                        cashWeight:
+                          unit: fraction
+                          period: valuation-date
+                        meanDailyReturn:
+                          unit: decimal
+                          period: daily
+                        volatility:
+                          unit: decimal
+                          period: daily
+                    proposed:
+                      totalValueCad: '200.00'
+                      cashCad: '0.00'
+                      cashWeight: 0.0
+                      holdings:
+                      - securityId: A
+                        quantity: 1
+                        valueCad: '100.00'
+                        weight: 0.5
+                      - securityId: B
+                        quantity: 1
+                        valueCad: '100.00'
+                        weight: 0.5
+                      meanDailyReturn: 0.00505050505050505
+                      volatility: 0.00509312610191526
+                      metricUnits:
+                        totalValueCad:
+                          unit: CAD
+                          period: valuation-date
+                        cashCad:
+                          unit: CAD
+                          period: valuation-date
+                        cashWeight:
+                          unit: fraction
+                          period: valuation-date
+                        meanDailyReturn:
+                          unit: decimal
+                          period: daily
+                        volatility:
+                          unit: decimal
+                          period: daily
+                    history:
+                      methodVersion: fixed-weight-daily-rebalanced-v1
+                      weighting: fixed valuation-date weights
+                      rebalancing: daily
+                      positions: fractional analytical
+                      costs: none
+                      growthBase: 100
+                      growthUnits: growth index
+                      volatilityUnits: daily decimal
+                      rollingWindow: 20
+                      degreesOfFreedomAdjustment: 1
+                      points:
+                      - date: '2026-09-01'
+                        current:
+                          growthIndex: 100.0
+                          rollingVolatility: null
+                        proposed:
+                          growthIndex: 100.0
+                          rollingVolatility: null
+                      - date: '2026-09-02'
+                        current:
+                          growthIndex: 105.0
+                          rollingVolatility: null
+                        proposed:
+                          growthIndex: 100.0
+                          rollingVolatility: null
+                      - date: '2026-09-03'
+                        current:
+                          growthIndex: 100.22727272727273
+                          rollingVolatility: null
+                        proposed:
+                          growthIndex: 101.01010101010101
+                          rollingVolatility: null
+                      - date: '2026-09-04'
+                        current:
+                          growthIndex: 105.23863636363636
+                          rollingVolatility: null
+                        proposed:
+                          growthIndex: 101.01010101010101
+                          rollingVolatility: null
+                      - date: '2026-09-05'
+                        current:
+                          growthIndex: 100.45506198347107
+                          rollingVolatility: null
+                        proposed:
+                          growthIndex: 102.03040506070809
+                          rollingVolatility: null
+                      - date: '2026-09-06'
+                        current:
+                          growthIndex: 105.47781508264463
+                          rollingVolatility: null
+                        proposed:
+                          growthIndex: 102.03040506070809
+                          rollingVolatility: null
+                      - date: '2026-09-07'
+                        current:
+                          growthIndex: 100.68336894252442
+                          rollingVolatility: null
+                        proposed:
+                          growthIndex: 103.06101521283645
+                          rollingVolatility: null
+                      - date: '2026-09-08'
+                        current:
+                          growthIndex: 105.71753738965064
+                          rollingVolatility: null
+                        proposed:
+                          growthIndex: 103.06101521283645
+                          rollingVolatility: null
+                      - date: '2026-09-09'
+                        current:
+                          growthIndex: 100.91219478103015
+                          rollingVolatility: null
+                        proposed:
+                          growthIndex: 104.10203556852167
+                          rollingVolatility: null
+                      - date: '2026-09-10'
+                        current:
+                          growthIndex: 105.95780452008167
+                          rollingVolatility: null
+                        proposed:
+                          growthIndex: 104.10203556852167
+                          rollingVolatility: null
+                      - date: '2026-09-11'
+                        current:
+                          growthIndex: 101.14154067825977
+                          rollingVolatility: null
+                        proposed:
+                          growthIndex: 105.15357128133502
+                          rollingVolatility: null
+                      - date: '2026-09-12'
+                        current:
+                          growthIndex: 106.19861771217276
+                          rollingVolatility: null
+                        proposed:
+                          growthIndex: 105.15357128133502
+                          rollingVolatility: null
+                      - date: '2026-09-13'
+                        current:
+                          growthIndex: 101.3714078161649
+                          rollingVolatility: null
+                        proposed:
+                          growthIndex: 106.21572856700507
+                          rollingVolatility: null
+                      - date: '2026-09-14'
+                        current:
+                          growthIndex: 106.43997820697315
+                          rollingVolatility: null
+                        proposed:
+                          growthIndex: 106.21572856700507
+                          rollingVolatility: null
+                      - date: '2026-09-15'
+                        current:
+                          growthIndex: 101.60179737938346
+                          rollingVolatility: null
+                        proposed:
+                          growthIndex: 107.28861471414653
+                          rollingVolatility: null
+                      - date: '2026-09-16'
+                        current:
+                          growthIndex: 106.68188724835264
+                          rollingVolatility: null
+                        proposed:
+                          growthIndex: 107.28861471414653
+                          rollingVolatility: null
+                      - date: '2026-09-17'
+                        current:
+                          growthIndex: 101.8327105552457
+                          rollingVolatility: null
+                        proposed:
+                          growthIndex: 108.37233809509752
+                          rollingVolatility: null
+                      - date: '2026-09-18'
+                        current:
+                          growthIndex: 106.92434608300798
+                          rollingVolatility: null
+                        proposed:
+                          growthIndex: 108.37233809509752
+                          rollingVolatility: null
+                      - date: '2026-09-19'
+                        current:
+                          growthIndex: 102.06414853378034
+                          rollingVolatility: null
+                        proposed:
+                          growthIndex: 109.46700817686617
+                          rollingVolatility: null
+                      - date: '2026-09-20'
+                        current:
+                          growthIndex: 107.16735596046937
+                          rollingVolatility: null
+                        proposed:
+                          growthIndex: 109.46700817686617
+                          rollingVolatility: null
+                      - date: '2026-09-21'
+                        current:
+                          growthIndex: 102.29611250772075
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 110.57273553218806
+                          rollingVolatility: 0.005181708848914919
+                      - date: '2026-09-22'
+                        current:
+                          growthIndex: 107.41091813310679
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 110.57273553218806
+                          rollingVolatility: 0.005181708848914919
+                      - date: '2026-09-23'
+                        current:
+                          growthIndex: 102.52860367251103
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 111.68963185069501
+                          rollingVolatility: 0.005181708848914919
+                      - date: '2026-09-24'
+                        current:
+                          growthIndex: 107.65503385613658
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 111.68963185069501
+                          rollingVolatility: 0.005181708848914919
+                      - date: '2026-09-25'
+                        current:
+                          growthIndex: 102.7616232263122
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 112.81780995019697
+                          rollingVolatility: 0.005181708848914919
+                      - date: '2026-09-26'
+                        current:
+                          growthIndex: 107.8997043876278
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 112.81780995019697
+                          rollingVolatility: 0.005181708848914919
+                      - date: '2026-09-27'
+                        current:
+                          growthIndex: 102.99517237000836
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 113.95738378807775
+                          rollingVolatility: 0.005181708848914919
+                      - date: '2026-09-28'
+                        current:
+                          growthIndex: 108.14493098850878
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 113.95738378807775
+                          rollingVolatility: 0.005181708848914919
+                      - date: '2026-09-29'
+                        current:
+                          growthIndex: 103.22925230721292
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 115.10846847280581
+                          rollingVolatility: 0.005181708848914919
+                      - date: '2026-09-30'
+                        current:
+                          growthIndex: 108.39071492257357
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 115.10846847280581
+                          rollingVolatility: 0.005181708848914919
+                      - date: '2026-10-01'
+                        current:
+                          growthIndex: 103.46386424427477
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 116.27118027556142
+                          rollingVolatility: 0.005181708848914919
+                      - date: '2026-10-02'
+                        current:
+                          growthIndex: 108.6370574564885
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 116.27118027556142
+                          rollingVolatility: 0.005181708848914919
+                      - date: '2026-10-03'
+                        current:
+                          growthIndex: 103.69900939028449
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 117.44563664198124
+                          rollingVolatility: 0.005181708848914919
+                      - date: '2026-10-04'
+                        current:
+                          growthIndex: 108.88395985979871
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 117.44563664198124
+                          rollingVolatility: 0.005181708848914919
+                      - date: '2026-10-05'
+                        current:
+                          growthIndex: 103.93468895708058
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 118.63195620402145
+                          rollingVolatility: 0.005181708848914919
+                      - date: '2026-10-06'
+                        current:
+                          growthIndex: 109.13142340493461
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 118.63195620402145
+                          rollingVolatility: 0.005181708848914919
+                      - date: '2026-10-07'
+                        current:
+                          growthIndex: 104.17090415925577
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 119.83025879194086
+                          rollingVolatility: 0.005181708848914919
+                      - date: '2026-10-08'
+                        current:
+                          growthIndex: 109.37944936721856
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 119.83025879194086
+                          rollingVolatility: 0.005181708848914919
+                      - date: '2026-10-09'
+                        current:
+                          growthIndex: 104.40765621416317
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 121.04066544640492
+                          rollingVolatility: 0.005181708848914919
+                      - date: '2026-10-10'
+                        current:
+                          growthIndex: 109.62803902487133
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 121.04066544640492
+                          rollingVolatility: 0.005181708848914919
+                      - date: '2026-10-11'
+                        current:
+                          growthIndex: 104.64494634192263
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 122.26329843071203
+                          rollingVolatility: 0.005181708848914919
+                      - date: '2026-10-12'
+                        current:
+                          growthIndex: 109.87719365901876
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 122.26329843071203
+                          rollingVolatility: 0.005181708848914919
+                      - date: '2026-10-13'
+                        current:
+                          growthIndex: 104.882775765427
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 123.49828124314347
+                          rollingVolatility: 0.005181708848914919
+                      - date: '2026-10-14'
+                        current:
+                          growthIndex: 110.12691455369834
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 123.49828124314347
+                          rollingVolatility: 0.005181708848914919
+                      - date: '2026-10-15'
+                        current:
+                          growthIndex: 105.12114571034843
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 124.74573862943784
+                          rollingVolatility: 0.005181708848914919
+                      - date: '2026-10-16'
+                        current:
+                          growthIndex: 110.37720299586584
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 124.74573862943784
+                          rollingVolatility: 0.005181708848914919
+                      - date: '2026-10-17'
+                        current:
+                          growthIndex: 105.36005740514467
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 126.00579659539176
+                          rollingVolatility: 0.005181708848914919
+                      - date: '2026-10-18'
+                        current:
+                          growthIndex: 110.62806027540191
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 126.00579659539176
+                          rollingVolatility: 0.005181708848914919
+                      - date: '2026-10-19'
+                        current:
+                          growthIndex: 105.59951208106546
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 127.27858241958764
+                          rollingVolatility: 0.005181708848914919
+                      - date: '2026-10-20'
+                        current:
+                          growthIndex: 110.87948768511873
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 127.27858241958764
+                          rollingVolatility: 0.005181708848914919
+                      - date: '2026-10-21'
+                        current:
+                          growthIndex: 105.83951097215878
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 128.56422466625014
+                          rollingVolatility: 0.005181708848914919
+                      - date: '2026-10-22'
+                        current:
+                          growthIndex: 111.13148652076673
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 128.56422466625014
+                          rollingVolatility: 0.005181708848914919
+                      - date: '2026-10-23'
+                        current:
+                          growthIndex: 106.08005531527732
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 129.86285319823247
+                          rollingVolatility: 0.005181708848914919
+                      - date: '2026-10-24'
+                        current:
+                          growthIndex: 111.38405808104119
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 129.86285319823247
+                          rollingVolatility: 0.005181708848914919
+                      - date: '2026-10-25'
+                        current:
+                          growthIndex: 106.32114635008477
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 131.1745991901338
+                          rollingVolatility: 0.005181708848914919
+                      - date: '2026-10-26'
+                        current:
+                          growthIndex: 111.63720366758902
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 131.1745991901338
+                          rollingVolatility: 0.005181708848914919
+                      - date: '2026-10-27'
+                        current:
+                          growthIndex: 106.56278531906224
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 132.4995951415493
+                          rollingVolatility: 0.005181708848914919
+                      - date: '2026-10-28'
+                        current:
+                          growthIndex: 111.89092458501536
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 132.4995951415493
+                          rollingVolatility: 0.005181708848914919
+                      - date: '2026-10-29'
+                        current:
+                          growthIndex: 106.80497346751466
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 133.83797489045384
+                          rollingVolatility: 0.005181708848914919
+                      - date: '2026-10-30'
+                        current:
+                          growthIndex: 112.14522214089038
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 133.83797489045384
+                          rollingVolatility: 0.005181708848914919
+                      - date: '2026-10-31'
+                        current:
+                          growthIndex: 107.04771204357719
+                          rollingVolatility: 0.04896714862224599
+                        proposed:
+                          growthIndex: 135.18987362672104
+                          rollingVolatility: 0.005181708848914919
+                queued:
+                  value:
+                    scenarioId: 3
+                    proposalId: 2
+                    status: QUEUED
+                    portfolioVersion: 0
+                    valuationDate: '2026-10-31'
+                    dateRange:
+                      start: '2026-09-01'
+                      end: '2026-10-31'
+                    fixtureVersion: prices-v1
+                    calculationVersion: risk-v1
+                    observationCount: 60
+                    units: daily decimal historical observations
+                    current: null
+                    proposed: null
+                running:
+                  value:
+                    scenarioId: 3
+                    proposalId: 2
+                    status: RUNNING
+                    portfolioVersion: 0
+                    valuationDate: '2026-10-31'
+                    dateRange:
+                      start: '2026-09-01'
+                      end: '2026-10-31'
+                    fixtureVersion: prices-v1
+                    calculationVersion: risk-v1
+                    observationCount: 60
+                    units: daily decimal historical observations
+                    current: null
+                    proposed: null
+                failed:
+                  value:
+                    scenarioId: 3
+                    proposalId: 2
+                    status: FAILED
+                    portfolioVersion: 0
+                    valuationDate: '2026-10-31'
+                    dateRange:
+                      start: '2026-09-01'
+                      end: '2026-10-31'
+                    fixtureVersion: prices-v1
+                    calculationVersion: risk-v1
+                    observationCount: 60
+                    units: daily decimal historical observations
+                    current: null
+                    proposed: null
+                    failure:
+                      code: PROVIDER_UNAVAILABLE
+                      message: Analysis could not finish. Request a new scenario.
+                      recommendedAction: REQUEST_NEW_SCENARIO
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /groups/{g}/proposals/{p}/commit:
+    parameters:
+    - $ref: '#/components/parameters/GroupId'
+    - $ref: '#/components/parameters/ProposalId'
+    post:
+      operationId: commitProposal
+      tags:
+      - proposals
+      summary: Apply an approved proposal (author only)
+      description: |-
+        Only the recorded author, still a current group member, may Apply or replay.
+        No approver role is required for the author. Keep the required Idempotency-Key,
+        CommitRequest and 201 CommitResult receipt. Require at least one latest approval,
+        no outstanding change request, and a same-proposal READY scenario matching the
+        locked portfolio version and expectedVersion. Approval survives refreshed analysis.
+        Apply atomically updates portfolio, commits proposal and writes one ledger row.
+        The receipt records that execution and is not a later portfolio read. Existing
+        schema-valid scenarioId above signed 64-bit or expectedVersion above signed 32-bit
+        range remains 422 INVALID_TRADE before binding a key. See the shared precedence,
+        including original-target legacy key rejection and CHANGES_REQUESTED before stale
+        analysis. Authorized replay returns the saved success/conflict before mutable checks.
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        description: |
+          Client-generated token, 1 to 128 characters of letters, digits, `_` and `-`. Missing
+          or malformed is 400 `INVALID_REQUEST`. The pattern applies to the whole value: a
+          server matches it with a full-string match, so a trailing newline is malformed.
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{1,128}$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommitRequest'
+            examples:
+              apply:
+                value:
+                  scenarioId: 3
+                  expectedVersion: 0
+      responses:
+        '201':
+          description: The trade was applied; one ledger transaction was written.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommitResult'
+              examples:
+                receipt:
+                  value:
+                    transactionId: 5
+                    proposalId: 2
+                    portfolioVersion: 1
+                    cashCad: '0.00'
+                    holdings:
+                    - securityId: A
+                      quantity: 1
+                    - securityId: B
+                      quantity: 1
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Current permission denied, before parsing or replay. See shared precedence.
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Error'
+                - properties:
+                    code:
+                      enum:
+                      - FORBIDDEN
+              examples:
+                FORBIDDEN:
+                  value:
+                    code: FORBIDDEN
+                    message: Forbidden
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: See shared precedence. STALE_PORTFOLIO includes currentVersion; retries
+            replay the saved conflict.
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Error'
+                - properties:
+                    code:
+                      enum:
+                      - PROPOSAL_AUTHOR_UNKNOWN
+                      - PROPOSAL_ALREADY_COMMITTED
+                      - CHANGES_REQUESTED
+                      - APPROVAL_REQUIRED
+                      - STALE_PORTFOLIO
+                      - SCENARIO_MISMATCH
+                      - SCENARIO_NOT_READY
+                      - STALE_SCENARIO
+                      - INSUFFICIENT_CASH
+                      - INSUFFICIENT_SHARES
+                      - IDEMPOTENCY_KEY_REUSED
+              examples:
+                PROPOSAL_AUTHOR_UNKNOWN:
+                  value:
+                    code: PROPOSAL_AUTHOR_UNKNOWN
+                    message: Proposal author unknown
+                PROPOSAL_ALREADY_COMMITTED:
+                  value:
+                    code: PROPOSAL_ALREADY_COMMITTED
+                    message: Proposal already committed
+                CHANGES_REQUESTED:
+                  value:
+                    code: CHANGES_REQUESTED
+                    message: Changes requested
+                APPROVAL_REQUIRED:
+                  value:
+                    code: APPROVAL_REQUIRED
+                    message: Approval required
+                STALE_PORTFOLIO:
+                  value:
+                    code: STALE_PORTFOLIO
+                    message: Stale portfolio
+                    currentVersion: 1
+                SCENARIO_MISMATCH:
+                  value:
+                    code: SCENARIO_MISMATCH
+                    message: Scenario mismatch
+                SCENARIO_NOT_READY:
+                  value:
+                    code: SCENARIO_NOT_READY
+                    message: Scenario not ready
+                STALE_SCENARIO:
+                  value:
+                    code: STALE_SCENARIO
+                    message: Stale scenario
+                INSUFFICIENT_CASH:
+                  value:
+                    code: INSUFFICIENT_CASH
+                    message: Insufficient cash
+                INSUFFICIENT_SHARES:
+                  value:
+                    code: INSUFFICIENT_SHARES
+                    message: Insufficient shares
+                IDEMPOTENCY_KEY_REUSED:
+                  value:
+                    code: IDEMPOTENCY_KEY_REUSED
+                    message: Idempotency key reused
+        '422':
+          $ref: '#/components/responses/InvalidTrade'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+      x-keyed-replay:
+        group: 1
+        member: g1-member
+        key: example-commitProposal-1
+        method: POST
+        path: /groups/1/proposals/2/commit
+        bodyBytesUtf8: '{"scenarioId":3,"expectedVersion":0}'
+        first:
+          status: 201
+          headers: {}
+          body:
+            transactionId: 5
+            proposalId: 2
+            portfolioVersion: 1
+            cashCad: '0.00'
+            holdings:
+            - securityId: A
+              quantity: 1
+            - securityId: B
+              quantity: 1
+        retry:
+          status: 201
+          headers: {}
+          body:
+            transactionId: 5
+            proposalId: 2
+            portfolioVersion: 1
+            cashCad: '0.00'
+            holdings:
+            - securityId: A
+              quantity: 1
+            - securityId: B
+              quantity: 1
+  /health/live:
+    get:
+      operationId: healthLive
+      tags:
+      - health
+      summary: Process liveness
+      security: []
+      responses:
+        '200':
+          description: The process is running.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                additionalProperties: false
+                properties:
+                  status:
+                    const: live
+              examples:
+                live:
+                  value:
+                    status: live
+  /health/ready:
+    get:
+      operationId: healthReady
+      tags:
+      - health
+      summary: Readiness to serve traffic
+      description: Ready only when the database is reachable and all required migrations are
+        applied.
+      security: []
+      responses:
+        '200':
+          description: The service is ready.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                additionalProperties: false
+                properties:
+                  status:
+                    const: ready
+              examples:
+                ready:
+                  value:
+                    status: ready
+        '503':
+          description: The database is unreachable or migrations are not applied.
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Error'
+                - properties:
+                    code:
+                      const: NOT_READY
+              examples:
+                NOT_READY:
+                  value:
+                    code: NOT_READY
+                    message: Not ready
+  /groups/{g}/proposals/{p}/reviews:
+    parameters:
+    - $ref: '#/components/parameters/GroupId'
+    - $ref: '#/components/parameters/ProposalId'
+    post:
+      operationId: reviewProposal
+      tags:
+      - proposals
+      summary: Approve or request changes on another author’s proposal
+      description: |-
+        Only a current approver other than the author may review. An authored DRAFT
+        needs at least one READY scenario; the latest need not be READY. Lock the proposal,
+        check commitment then any READY scenario, and replace this approver's latest
+        verdict/reason. REQUEST_CHANGES requires 1–500 characters containing a non-whitespace
+        character (count the supplied string; do not trim it). APPROVE may omit reason;
+        the response reason is then null. An included reason has the same bounds.
+        200 returns this saved review. reviewStatus is CHANGES_REQUESTED if any latest
+        review requests changes, else APPROVED if any approves, else UNREVIEWED.
+        Optional keyed replay returns the original 200 review without writing it again,
+        even after a newer verdict or Apply. Fresh review after Apply is 409.
+        See shared authorization, legacy and replay precedence.
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/OptionalIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewRequest'
+            examples:
+              approve:
+                value:
+                  verdict: APPROVE
+              requestChanges:
+                value:
+                  verdict: REQUEST_CHANGES
+                  reason: Please refresh the analysis.
+      responses:
+        '200':
+          description: The submitted latest review (or original keyed outcome).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+              examples:
+                approved:
+                  value:
+                    proposalId: 2
+                    reviewer: g1-approver1
+                    verdict: APPROVE
+                    reason: null
+                changesRequested:
+                  value:
+                    proposalId: 2
+                    reviewer: g1-approver1
+                    verdict: REQUEST_CHANGES
+                    reason: Please refresh the analysis.
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '403':
+          description: Current permission denied, before parsing or replay. See shared precedence.
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Error'
+                - properties:
+                    code:
+                      enum:
+                      - FORBIDDEN
+              examples:
+                FORBIDDEN:
+                  value:
+                    code: FORBIDDEN
+                    message: Forbidden
+        '409':
+          description: See shared precedence; a fresh review needs an open authored proposal
+            and a READY scenario.
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Error'
+                - properties:
+                    code:
+                      enum:
+                      - PROPOSAL_AUTHOR_UNKNOWN
+                      - PROPOSAL_ALREADY_COMMITTED
+                      - SCENARIO_NOT_READY
+                      - IDEMPOTENCY_KEY_REUSED
+              examples:
+                PROPOSAL_AUTHOR_UNKNOWN:
+                  value:
+                    code: PROPOSAL_AUTHOR_UNKNOWN
+                    message: Proposal author unknown
+                PROPOSAL_ALREADY_COMMITTED:
+                  value:
+                    code: PROPOSAL_ALREADY_COMMITTED
+                    message: Proposal already committed
+                SCENARIO_NOT_READY:
+                  value:
+                    code: SCENARIO_NOT_READY
+                    message: Scenario not ready
+                IDEMPOTENCY_KEY_REUSED:
+                  value:
+                    code: IDEMPOTENCY_KEY_REUSED
+                    message: Idempotency key reused
+      x-keyed-replay:
+        group: 1
+        member: g1-approver1
+        key: example-reviewProposal-1
+        method: POST
+        path: /groups/1/proposals/2/reviews
+        bodyBytesUtf8: '{"verdict":"APPROVE"}'
+        first:
+          status: 200
+          headers: {}
+          body:
+            proposalId: 2
+            reviewer: g1-approver1
+            verdict: APPROVE
+            reason: null
+        retry:
+          status: 200
+          headers: {}
+          body:
+            proposalId: 2
+            reviewer: g1-approver1
+            verdict: APPROVE
+            reason: null
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    GroupId:
+      name: g
+      in: path
+      required: true
+      description: Group id.
+      schema:
+        $ref: '#/components/schemas/Id'
+    ProposalId:
+      name: p
+      in: path
+      required: true
+      description: Proposal id.
+      schema:
+        $ref: '#/components/schemas/Id'
+    OptionalIdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: Optional retry token. Omission means a fresh command; malformed values are
+        400. See the shared command policy for group/member scope and exact-byte replay.
+      schema:
+        type: string
+        pattern: ^[A-Za-z0-9_-]{1,128}$
+  responses:
+    InvalidRequest:
+      description: |
+        The request fails the schema (unparseable body, missing field, wrong type, quantity
+        below 1, wrong content type, oversized body) or the `Idempotency-Key` is missing or
+        malformed.
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: '#/components/schemas/Error'
+            - properties:
+                code:
+                  const: INVALID_REQUEST
+          examples:
+            INVALID_REQUEST:
+              value:
+                code: INVALID_REQUEST
+                message: Invalid request
+    Unauthorized:
+      description: Missing, forged, expired or wrong-audience bearer token.
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: '#/components/schemas/Error'
+            - properties:
+                code:
+                  const: UNAUTHORIZED
+          examples:
+            UNAUTHORIZED:
+              value:
+                code: UNAUTHORIZED
+                message: Unauthorized
+    NotFound:
+      description: |
+        The group, proposal or scenario does not exist or is not visible to the caller
+        (outsider, unknown subject, cross-group id). Also returned for an unsupported method
+        on a known path.
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: '#/components/schemas/Error'
+            - properties:
+                code:
+                  const: NOT_FOUND
+          examples:
+            NOT_FOUND:
+              value:
+                code: NOT_FOUND
+                message: Not found
+    InvalidTrade:
+      description: Schema-valid but not tradable, such as an unknown security.
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: '#/components/schemas/Error'
+            - properties:
+                code:
+                  const: INVALID_TRADE
+          examples:
+            INVALID_TRADE:
+              value:
+                code: INVALID_TRADE
+                message: Invalid trade
+    InternalError:
+      description: Unexpected server error. No stack trace is returned.
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: '#/components/schemas/Error'
+            - properties:
+                code:
+                  const: INTERNAL_ERROR
+          examples:
+            INTERNAL_ERROR:
+              value:
+                code: INTERNAL_ERROR
+                message: Internal error
+    ServiceUnavailable:
+      description: The database is unreachable, or commit exhausted its deadlock retries.
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: '#/components/schemas/Error'
+            - properties:
+                code:
+                  const: SERVICE_UNAVAILABLE
+          examples:
+            SERVICE_UNAVAILABLE:
+              value:
+                code: SERVICE_UNAVAILABLE
+                message: Service unavailable
+  schemas:
+    Id:
+      type: integer
+      minimum: 1
+    Version:
+      type: integer
+      minimum: 0
+      description: Portfolio version; bumped by one on every commit.
+    MoneyCad:
+      type: string
+      pattern: ^[0-9]+\.[0-9]{2}$
+      description: Nonnegative CAD amount with two decimal places, e.g. "100.00".
+    SecurityId:
+      type: string
+      minLength: 1
+      maxLength: 32
+      description: Fictional security symbol. An unknown symbol is 422 INVALID_TRADE.
+    Side:
+      type: string
+      enum:
+      - BUY
+      - SELL
+    ProposalState:
+      type: string
+      enum:
+      - DRAFT
+      - COMMITTED
+    ScenarioStatus:
+      type: string
+      enum:
+      - QUEUED
+      - RUNNING
+      - READY
+      - FAILED
+      description: QUEUED and RUNNING are pending; READY and FAILED are terminal.
+    StatusUrl:
+      type: string
+      pattern: ^/groups/[0-9]+/scenarios/[0-9]+$
+    IsoDate:
+      type: string
+      pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}$
+    Holding:
+      type: object
+      required:
+      - securityId
+      - quantity
+      additionalProperties: false
+      properties:
+        securityId:
+          $ref: '#/components/schemas/SecurityId'
+        quantity:
+          type: integer
+          minimum: 1
+    Portfolio:
+      type: object
+      required:
+      - groupId
+      - cashCad
+      - version
+      - holdings
+      additionalProperties: false
+      properties:
+        groupId:
+          $ref: '#/components/schemas/Id'
+        cashCad:
+          $ref: '#/components/schemas/MoneyCad'
+        version:
+          $ref: '#/components/schemas/Version'
+        holdings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Holding'
+    ProposalRequest:
+      type: object
+      required:
+      - side
+      - securityId
+      - quantity
+      additionalProperties: false
+      properties:
+        side:
+          $ref: '#/components/schemas/Side'
+        securityId:
+          $ref: '#/components/schemas/SecurityId'
+        quantity:
+          type: integer
+          minimum: 1
+          description: Whole shares; below 1 is 400 INVALID_REQUEST.
+    ScenarioSummary:
+      type: object
+      required:
+      - scenarioId
+      - status
+      - portfolioVersion
+      - statusUrl
+      additionalProperties: false
+      properties:
+        scenarioId:
+          $ref: '#/components/schemas/Id'
+        status:
+          $ref: '#/components/schemas/ScenarioStatus'
+        portfolioVersion:
+          $ref: '#/components/schemas/Version'
+        statusUrl:
+          $ref: '#/components/schemas/StatusUrl'
+    Proposal:
+      type: object
+      required:
+      - proposalId
+      - groupId
+      - side
+      - securityId
+      - quantity
+      - state
+      - draftVersion
+      - scenarios
+      - latestScenario
+      - author
+      - reviews
+      - reviewStatus
+      additionalProperties: false
+      properties:
+        proposalId:
+          $ref: '#/components/schemas/Id'
+        groupId:
+          $ref: '#/components/schemas/Id'
+        side:
+          $ref: '#/components/schemas/Side'
+        securityId:
+          $ref: '#/components/schemas/SecurityId'
+        quantity:
+          type: integer
+          minimum: 1
+        state:
+          $ref: '#/components/schemas/ProposalState'
+        draftVersion:
+          $ref: '#/components/schemas/Version'
+          description: Portfolio version the proposal was drafted against.
+        scenarios:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScenarioSummary'
+        latestScenario:
+          oneOf:
+          - $ref: '#/components/schemas/ScenarioSummary'
+          - type: 'null'
+        author:
+          type:
+          - string
+          - 'null'
+          minLength: 1
+          description: Authenticated author subject; null only for preserved legacy proposals.
+        reviews:
+          type: array
+          items:
+            $ref: '#/components/schemas/Review'
+          description: One latest review per approver, ordered by reviewer ascending.
+        reviewStatus:
+          type: string
+          enum:
+          - UNREVIEWED
+          - APPROVED
+          - CHANGES_REQUESTED
+    ScenarioAccepted:
+      type: object
+      required:
+      - scenarioId
+      - statusUrl
+      additionalProperties: false
+      properties:
+        scenarioId:
+          $ref: '#/components/schemas/Id'
+        statusUrl:
+          $ref: '#/components/schemas/StatusUrl'
+    WeightedHolding:
+      type: object
+      required:
+      - securityId
+      - quantity
+      - valueCad
+      - weight
+      additionalProperties: false
+      properties:
+        securityId:
+          $ref: '#/components/schemas/SecurityId'
+        quantity:
+          type: integer
+          minimum: 1
+        valueCad:
+          $ref: '#/components/schemas/MoneyCad'
+        weight:
+          type: number
+          minimum: 0
+          maximum: 1
+    PortfolioView:
+      type: object
+      description: One side of the comparison (current or proposed), valued at the valuation
+        date.
+      required:
+      - totalValueCad
+      - cashCad
+      - cashWeight
+      - holdings
+      - meanDailyReturn
+      - volatility
+      additionalProperties: false
+      properties:
+        totalValueCad:
+          $ref: '#/components/schemas/MoneyCad'
+        cashCad:
+          $ref: '#/components/schemas/MoneyCad'
+        cashWeight:
+          type: number
+          minimum: 0
+          maximum: 1
+        holdings:
+          type: array
+          items:
+            $ref: '#/components/schemas/WeightedHolding'
+        meanDailyReturn:
+          type: number
+          description: Mean of the fixed-weight daily portfolio returns (daily decimal).
+        volatility:
+          type: number
+          minimum: 0
+          description: Sample standard deviation of those returns (daily decimal).
+        metricUnits:
+          $ref: '#/components/schemas/MetricUnits'
+    Scenario:
+      type: object
+      required:
+      - scenarioId
+      - proposalId
+      - status
+      - portfolioVersion
+      - valuationDate
+      - dateRange
+      - fixtureVersion
+      - calculationVersion
+      - observationCount
+      - units
+      - current
+      - proposed
+      additionalProperties: false
+      properties:
+        scenarioId:
+          $ref: '#/components/schemas/Id'
+        proposalId:
+          $ref: '#/components/schemas/Id'
+        status:
+          $ref: '#/components/schemas/ScenarioStatus'
+        portfolioVersion:
+          $ref: '#/components/schemas/Version'
+          description: Portfolio version the scenario analyzed.
+        valuationDate:
+          $ref: '#/components/schemas/IsoDate'
+        dateRange:
+          type: object
+          required:
+          - start
+          - end
+          additionalProperties: false
+          properties:
+            start:
+              $ref: '#/components/schemas/IsoDate'
+            end:
+              $ref: '#/components/schemas/IsoDate'
+        fixtureVersion:
+          type: string
+          minLength: 1
+        calculationVersion:
+          type: string
+          minLength: 1
+        observationCount:
+          type: integer
+          minimum: 2
+        units:
+          const: daily decimal historical observations
+        current:
+          oneOf:
+          - $ref: '#/components/schemas/PortfolioView'
+          - type: 'null'
+        proposed:
+          oneOf:
+          - $ref: '#/components/schemas/PortfolioView'
+          - type: 'null'
+        history:
+          $ref: '#/components/schemas/ScenarioHistory'
+          description: |
+            Optional. Present on READY results computed since history was added; older READY
+            results omit it and stay valid and committable. When present it must be complete and
+            well formed.
+        failure:
+          $ref: '#/components/schemas/ScenarioFailure'
+      if:
+        properties:
+          status:
+            const: READY
+      then:
+        properties:
+          current:
+            $ref: '#/components/schemas/PortfolioView'
+          proposed:
+            $ref: '#/components/schemas/PortfolioView'
+      else:
+        properties:
+          current:
+            type: 'null'
+          proposed:
+            type: 'null'
+        not:
+          required:
+          - history
+      allOf:
+      - if:
+          properties:
+            status:
+              const: FAILED
+        else:
+          not:
+            required:
+            - failure
+    ScenarioHistory:
+      type: object
+      description: |
+        Server-computed Current/Proposed comparison over the scenario's price fixture, saved
+        with the READY result and returned unchanged. Both allocations apply their fixed
+        valuation-date weights to the same dated daily returns (cash returns zero):
+        hypothetical daily rebalancing, fractional analytical positions, no costs. It is not
+        a whole-share ledger replay, a buy-and-hold result or a forecast. Rolling volatility
+        is the sample standard deviation of exactly 20 trailing daily returns (denominator
+        19), not annualized; its last value is not the full-window volatility.
+      required:
+      - methodVersion
+      - weighting
+      - rebalancing
+      - positions
+      - costs
+      - growthBase
+      - growthUnits
+      - volatilityUnits
+      - rollingWindow
+      - degreesOfFreedomAdjustment
+      - points
+      additionalProperties: false
+      properties:
+        methodVersion:
+          const: fixed-weight-daily-rebalanced-v1
+        weighting:
+          const: fixed valuation-date weights
+        rebalancing:
+          const: daily
+        positions:
+          const: fractional analytical
+        costs:
+          const: none
+        growthBase:
+          const: 100
+        growthUnits:
+          const: growth index
+        volatilityUnits:
+          const: daily decimal
+        rollingWindow:
+          const: 20
+          description: Return observations per rolling estimate (not trading sessions).
+        degreesOfFreedomAdjustment:
+          const: 1
+          description: Sample variance divides by rollingWindow minus 1.
+        points:
+          type: array
+          minItems: 2
+          description: |
+            Ordered by date: the first price date (growth 100, no rolling value) and then one
+            point per return date. Rolling values are null until 20 returns exist.
+          prefixItems:
+          - $ref: '#/components/schemas/HistoryBasePoint'
+          items:
+            $ref: '#/components/schemas/HistoryPoint'
+    HistoryBasePoint:
+      description: The first price date, before any return exists.
+      allOf:
+      - $ref: '#/components/schemas/HistoryPoint'
+      - properties:
+          current:
+            $ref: '#/components/schemas/HistoryBaseValue'
+          proposed:
+            $ref: '#/components/schemas/HistoryBaseValue'
+    HistoryBaseValue:
+      properties:
+        growthIndex:
+          const: 100
+        rollingVolatility:
+          type: 'null'
+    HistoryPoint:
+      type: object
+      required:
+      - date
+      - current
+      - proposed
+      additionalProperties: false
+      properties:
+        date:
+          $ref: '#/components/schemas/IsoDate'
+        current:
+          $ref: '#/components/schemas/HistoryValue'
+        proposed:
+          $ref: '#/components/schemas/HistoryValue'
+    HistoryValue:
+      type: object
+      required:
+      - growthIndex
+      - rollingVolatility
+      additionalProperties: false
+      properties:
+        growthIndex:
+          type: number
+          exclusiveMinimum: 0
+          description: Finite positive growth index (base 100 on the first price date).
+        rollingVolatility:
+          type:
+          - number
+          - 'null'
+          minimum: 0
+          description: |
+            Finite nonnegative daily-decimal rolling sample volatility, or null while fewer than
+            20 returns exist. Zero is a real value (all cash).
+    CommitRequest:
+      type: object
+      required:
+      - scenarioId
+      - expectedVersion
+      additionalProperties: false
+      properties:
+        scenarioId:
+          $ref: '#/components/schemas/Id'
+        expectedVersion:
+          $ref: '#/components/schemas/Version'
+    CommitResult:
+      type: object
+      required:
+      - transactionId
+      - proposalId
+      - portfolioVersion
+      - cashCad
+      - holdings
+      additionalProperties: false
+      properties:
+        transactionId:
+          $ref: '#/components/schemas/Id'
+        proposalId:
+          $ref: '#/components/schemas/Id'
+        portfolioVersion:
+          $ref: '#/components/schemas/Version'
+        cashCad:
+          $ref: '#/components/schemas/MoneyCad'
+        holdings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Holding'
+    Error:
+      type: object
+      description: |
+        The one error shape. `currentVersion` is present only, and always, when `code` is
+        STALE_PORTFOLIO.
+      required:
+      - code
+      - message
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          enum:
+          - INVALID_REQUEST
+          - UNAUTHORIZED
+          - FORBIDDEN
+          - NOT_FOUND
+          - PROPOSAL_ALREADY_COMMITTED
+          - STALE_PORTFOLIO
+          - SCENARIO_MISMATCH
+          - SCENARIO_NOT_READY
+          - STALE_SCENARIO
+          - INSUFFICIENT_CASH
+          - INSUFFICIENT_SHARES
+          - IDEMPOTENCY_KEY_REUSED
+          - INVALID_TRADE
+          - INTERNAL_ERROR
+          - NOT_READY
+          - SERVICE_UNAVAILABLE
+          - PROPOSAL_AUTHOR_UNKNOWN
+          - CHANGES_REQUESTED
+          - APPROVAL_REQUIRED
+        message:
+          type: string
+        currentVersion:
+          $ref: '#/components/schemas/Version'
+      if:
+        properties:
+          code:
+            const: STALE_PORTFOLIO
+      then:
+        required:
+        - currentVersion
+      else:
+        not:
+          required:
+          - currentVersion
+    ReviewRequest:
+      type: object
+      required:
+      - verdict
+      additionalProperties: false
+      properties:
+        verdict:
+          type: string
+          enum:
+          - APPROVE
+          - REQUEST_CHANGES
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+          pattern: \S
+      if:
+        properties:
+          verdict:
+            const: REQUEST_CHANGES
+      then:
+        required:
+        - reason
+    Review:
+      type: object
+      required:
+      - proposalId
+      - reviewer
+      - verdict
+      - reason
+      additionalProperties: false
+      properties:
+        proposalId:
+          $ref: '#/components/schemas/Id'
+        reviewer:
+          type: string
+          minLength: 1
+        verdict:
+          type: string
+          enum:
+          - APPROVE
+          - REQUEST_CHANGES
+        reason:
+          oneOf:
+          - type: string
+            minLength: 1
+            maxLength: 500
+            pattern: \S
+          - type: 'null'
+      if:
+        properties:
+          verdict:
+            const: REQUEST_CHANGES
+      then:
+        properties:
+          reason:
+            type: string
+            minLength: 1
+            maxLength: 500
+            pattern: \S
+    ProposalSummary:
+      type: object
+      required:
+      - proposalId
+      - groupId
+      - side
+      - securityId
+      - quantity
+      - state
+      - draftVersion
+      - latestScenario
+      - author
+      - reviewStatus
+      additionalProperties: false
+      properties:
+        proposalId:
+          $ref: '#/components/schemas/Id'
+        groupId:
+          $ref: '#/components/schemas/Id'
+        side:
+          $ref: '#/components/schemas/Side'
+        securityId:
+          $ref: '#/components/schemas/SecurityId'
+        quantity:
+          type: integer
+          minimum: 1
+        state:
+          $ref: '#/components/schemas/ProposalState'
+        draftVersion:
+          $ref: '#/components/schemas/Version'
+          description: Portfolio version the proposal was drafted against.
+        latestScenario:
+          oneOf:
+          - $ref: '#/components/schemas/ScenarioSummary'
+          - type: 'null'
+        author:
+          type:
+          - string
+          - 'null'
+          minLength: 1
+          description: Authenticated author subject; null only for preserved legacy proposals.
+        reviewStatus:
+          type: string
+          enum:
+          - UNREVIEWED
+          - APPROVED
+          - CHANGES_REQUESTED
+    ProposalCollection:
+      type: object
+      required:
+      - proposals
+      additionalProperties: false
+      properties:
+        proposals:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProposalSummary'
+    ScenarioFailure:
+      type: object
+      required:
+      - code
+      - message
+      - recommendedAction
+      additionalProperties: false
+      description: |-
+        Optional FAILED details. code and recommendedAction are open strings, not enums.
+        Known code/action pairs: PROVIDER_UNAVAILABLE / REQUEST_NEW_SCENARIO;
+        PRICES_TEMPORARILY_UNAVAILABLE / REQUEST_LATER (no promised waiting period);
+        PRICE_DATA_INVALID / NONE; PROPOSAL_ALREADY_COMMITTED / NONE;
+        ANALYSIS_REQUIRES_SUPPORT / NONE (possible charge needs operator follow-up).
+        Never expose holds, provider HTTP statuses, plans or dead letters. Unknown code
+        OR action: show message, offer no action. Missing details: generic failure.
+        Any new scenario action uses normal authorization/feasibility and a fresh key.
+      properties:
+        code:
+          type: string
+          minLength: 1
+        message:
+          type: string
+          minLength: 1
+        recommendedAction:
+          type: string
+          minLength: 1
+    MetricUnit:
+      type: object
+      required:
+      - unit
+      - period
+      additionalProperties: false
+      properties:
+        unit:
+          type: string
+          minLength: 1
+        period:
+          type: string
+          minLength: 1
+    MetricUnits:
+      type: object
+      required:
+      - totalValueCad
+      - cashCad
+      - cashWeight
+      - meanDailyReturn
+      - volatility
+      additionalProperties: false
+      description: Unit and period for scalar PortfolioView metrics. Existing numeric/string
+        values are unchanged. Unknown metadata falls back to legacy labels/formatting.
+      properties:
+        totalValueCad:
+          $ref: '#/components/schemas/MetricUnit'
+        cashCad:
+          $ref: '#/components/schemas/MetricUnit'
+        cashWeight:
+          $ref: '#/components/schemas/MetricUnit'
+        meanDailyReturn:
+          $ref: '#/components/schemas/MetricUnit'
+        volatility:
+          $ref: '#/components/schemas/MetricUnit'
