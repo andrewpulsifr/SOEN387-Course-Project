@@ -2546,3 +2546,60 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Sandbox prevents process and browser checks
 - **Body:** Baseline ps was denied; Chromium bootstrap_check_in failed with Permission denied (1100), causing browser fixture errors before ticket changes. Required checks are rerun with sandbox escalation; no browser coverage is skipped.
 - **Ticket:** #38
+
+## I-0116 · issue · 2026-11-30 09:48
+
+- **Stage:** 4
+- **Title:** Review CLI model unavailable
+- **Body:** Both read-only codex exec review axes failed before review because the configured gpt-6.2-sol model is not supported for this ChatGPT account (model_not_in_accessible_catalog). Retrying the authorized review with an accessible model, without changing user configuration or credentials.
+- **Ticket:** #38
+
+## X-0073 · ai-correction · 2026-11-30 09:49
+
+- **Stage:** 4
+- **Ticket:** #38
+- **Produced:** Submitted HTTP-contract notes and control-inventory actor descriptions still described approver Apply or contained inaccurate replacement prose.
+- **Fault:** The ownership change was documented in the served contract and UI but not reconciled across all submitted workflow evidence during the first pass.
+- **Fix SHA:** 91d0c43
+- **Found by:** review-agent
+
+## X-0074 · ai-correction · 2026-11-30 09:49
+
+- **Stage:** 4
+- **Ticket:** #38
+- **Produced:** The offline launcher rehearsal still expected a member-author 403 and allowed unapproved approver commits.
+- **Fault:** Only the shared browser helpers and lightweight launcher trade setup had been adapted; the separate prepared-image rehearsal kept the milestone actor sequence.
+- **Fix SHA:** 91d0c43
+- **Found by:** review-agent
+
+## X-0075 · ai-correction · 2026-11-30 09:49
+
+- **Stage:** 4
+- **Ticket:** #38
+- **Produced:** Hostile Apply payload regressions sent commands as a non-author and therefore exercised 403 instead of input validation.
+- **Fault:** Authorization now intentionally precedes payload parsing, so the old approver identity no longer reached the validation seam.
+- **Fix SHA:** 91d0c43
+- **Found by:** review-agent
+
+## X-0076 · ai-correction · 2026-11-30 09:49
+
+- **Stage:** 4
+- **Ticket:** #38
+- **Produced:** The delayed review replay state comparison omitted proposal_reviews from its independent SQL readback.
+- **Fault:** The inherited atomic-commit snapshot helper predated the review table, so unchanged ledger and key rows alone did not explicitly verify review preservation.
+- **Fix SHA:** 91d0c43
+- **Found by:** review-agent
+
+## I-0117 · issue · 2026-11-30 09:50
+
+- **Stage:** 4
+- **Title:** Review subprocess cannot reach GitHub
+- **Body:** The Standards review completed with no actionable findings but its sandboxed gh request could not reach GitHub. Supply the already fetched issue body from a temporary file to the Spec review so both axes use the exact acceptance criteria without relying on subprocess network access.
+- **Ticket:** #38
+
+## D-0163 · decision · 2026-11-30 09:52
+
+- **Stage:** 4
+- **Title:** Class alignment #38
+- **Decision:** TAUGHT CR-17: Apply protects shared cash with the portfolio lock, then locks the proposal; INTERP CR-26: current membership and author ownership are checked in the service before parsing or replay; INTERP CR-19: real HTTP barrier races reconcile balances and holdings to the opening state plus the ledger. Both read-only Standards and Spec reviews against 07d94e5528635022a9b8ee6dbde55790a5c32342 found no actionable remaining issues. Full python3 -m pytest: 921 passed, 0 skipped; standalone races: three protected cases and the isolated unsafe control passed.
+- **Reason:** EXT per ADR-0007 and ADR-0009: reviews lock only the proposal and capture intent uses FOR SHARE; four deterministic PostgreSQL wait-edge proofs establish both winning orders. ADR-0003, ADR-0005 and ADR-0010 preserve version checks, atomic key outcomes and exact authorized replay. Approval intentionally survives fresh analysis. Course originals named in the Class alignment comment were opened; reference-code provenance remains unverified. Self-review corrections are X-0073 through X-0076; environment workarounds are I-0115 through I-0117.
