@@ -2241,3 +2241,24 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Decision:** Implement ADR-0008 as an independent threaded Flask service: X-Api-Key business commands under scenario/capture/void keys, X-Inspection-Key read-only hold lookup, own packaged fixture copies, and atomic in-memory keyed outcomes. Expiry is enforced under the transition lock, including quota checks, without a sweep.
 - **Reason:** CP-05/07/08/13/18; EXT CR-49/CR-52, inspected reference provider L1-73. Stable original responses and one terminal hold transition support lost replies and compensation while the provider remains independent of PostgreSQL. The in-memory provider restart limit is explicit.
 - **ADR:** docs/adr/0008-metered-price-provider-with-usage-holds.md
+
+## D-0147 · decision · 2026-11-29 23:40
+
+- **Stage:** 4
+- **Title:** Provider controls and delay semantics #34
+- **Decision:** Controls are opt-in and use X-Control-Key independently of plan and inspection credentials. Validate the complete mode/count/key/operation/delay request before queueing a fault. Consume one matching control under the same lock as the keyed effect, then delay only the HTTP response outside that lock. Save malformed or misaligned snapshot responses with a normal usage hold for stable replay and void.
+- **Reason:** CP-07/08/13/18 and ADR-0008; EXT CR-49/CR-52, D-0116/D-0134/D-0139. Provider-side controls keep demonstration inputs out of ClearFolio; post-effect delay reproduces lost replies and lets reconciling capture/void observe a single terminal state.
+
+## I-0100 · issue · 2026-11-29 23:41
+
+- **Stage:** 4
+- **Title:** Review CLI default model unavailable
+- **Body:** Both independent codex exec review commands exited before review because the CLI default gpt-6.2-sol is not supported by this ChatGPT account. The commands also reported unavailable optional MCP transport. Rerun the same read-only review prompts with gpt-6.1-sol, the model explicitly used to launch this ticket run; no repository or credential configuration is changed.
+- **Ticket:** #34
+
+## D-0148 · decision · 2026-11-29 23:43
+
+- **Stage:** 4
+- **Title:** Class alignment #34
+- **Decision:** INTERP CR-49/CR-52: the independent provider owns its fixture and keyed effects. EXT ADR-0008: use an expiring usage hold with mutually exclusive capture/void/expiry rather than the reference direct charge, and require separate plan, inspection and enabled-control credentials. Delayed HTTP responses follow committed in-memory effects outside the lock. The pre-coding Pattern and Application remain accurate. Independent Spec and Standards reviews against START 7bf05c063ca6d7ac2331e9e172e79eb3ca70335e and issue #34 each found zero actionable findings; self-review found none requiring correction.
+- **Reason:** CP-05/07/08/13/18, D-0116–D-0118/D-0134/D-0139/D-0141. Reopened original reference provider L1-73 before coding; provenance remains unverified, and no new course claim or ADR is needed. Readability and documentation passes confirm examples, internal deployment, credential isolation, stable replay and the provider restart limit. Test-first lifecycle and control runs failed before implementation. Final full suite: 807 passed, zero skipped, against real PostgreSQL with Chromium; container HTTP smoke: 8 passed; internal network health: 1 passed. Environment restrictions I-0098/I-0099 and review tool failure I-0100 were worked around without skipping tests or changing credentials.

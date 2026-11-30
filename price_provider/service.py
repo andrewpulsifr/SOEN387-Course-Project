@@ -9,6 +9,8 @@ import re
 from threading import Lock
 import time
 
+from price_provider.controls import parse_control
+
 
 @dataclass
 class Hold:
@@ -26,6 +28,7 @@ class MeteredPrices:
         self.clock = clock
         self.holds = {}
         self.outcomes = {}
+        self.controls = []
         self.lock = Lock()
 
     @staticmethod
@@ -44,13 +47,49 @@ class MeteredPrices:
                 hold.status = "EXPIRED"
 
     def execute(self, operation, key, body):
-        if not self.valid_request(operation, key, body):
+        result, _ = self.controlled_execute(operation, key, body)
+        return result
+
+    def arm(self, body):
+        control = parse_control(body)
+        if control is None:
             return 400, {"error": "INVALID_REQUEST"}
         with self.lock:
+            self.controls.append(control)
+        return 200, {"armed": True}
+
+    def _take_control(self, operation, key):
+        for control in self.controls:
+            if control.matches(operation, key):
+                control.remaining -= 1
+                if control.remaining == 0:
+                    self.controls.remove(control)
+                return control
+        return None
+
+    def controlled_execute(self, operation, key, body):
+        """Commit the effect and return its response delay, outside the lock."""
+        if not self.valid_request(operation, key, body):
+            return (400, {"error": "INVALID_REQUEST"}), 0
+        with self.lock:
             self._expire()
+            control = self._take_control(operation, key)
+            if control and control.mode == "503":
+                return (503, {"error": "UNAVAILABLE"}), 0
             if key not in self.outcomes:
-                self.outcomes[key] = self._apply(operation, key, body)
-            return deepcopy(self.outcomes[key])
+                result = self._apply(operation, key, body)
+                if control and operation == "snapshot" and result[0] == 200:
+                    # Copy before corrupting: the provider's immutable fixture
+                    # and snapshots for other keys must remain normal.
+                    result = deepcopy(result)
+                    if control.mode == "malformed":
+                        result[1]["fixture"].pop("securities")
+                    elif control.mode == "misaligned":
+                        first = next(iter(result[1]["fixture"]["securities"].values()))
+                        first.pop(len(first) // 2)
+                self.outcomes[key] = result
+            delay = control.delay if control else 0
+            return deepcopy(self.outcomes[key]), delay
 
     def _apply(self, operation, key, body):
         if operation == "snapshot":

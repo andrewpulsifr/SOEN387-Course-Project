@@ -2,6 +2,7 @@
 
 import hmac
 import os
+import time
 
 from flask import Flask, jsonify, request
 from werkzeug.exceptions import HTTPException
@@ -14,14 +15,25 @@ def create_app(config=None):
     app.config.from_mapping(
         API_KEY=os.environ.get("PRICE_PROVIDER_API_KEY", ""),
         INSPECTION_KEY=os.environ.get("PRICE_PROVIDER_INSPECTION_KEY", ""),
+        CONTROL_ENABLED=os.environ.get("PRICE_PROVIDER_CONTROL_ENABLED", "0"),
+        CONTROL_KEY=os.environ.get("PRICE_PROVIDER_CONTROL_KEY", ""),
         PLAN_UNITS=os.environ.get("PRICE_PROVIDER_PLAN_UNITS", "100"),
         HOLD_SECONDS=os.environ.get("PRICE_PROVIDER_HOLD_SECONDS", "300"),
         FIXTURE=os.environ.get("PRICE_PROVIDER_FIXTURE", "prices-v1"),
         MAX_CONTENT_LENGTH=4096,
     )
     app.config.update(config or {})
+    enabled = app.config["CONTROL_ENABLED"]
+    if type(enabled) is not bool:
+        if enabled not in ("0", "1"):
+            raise ValueError("CONTROL_ENABLED must be 0 or 1")
+        enabled = enabled == "1"
+    app.config["CONTROL_ENABLED"] = enabled
     credentials = [app.config[key] for key in ("API_KEY", "INSPECTION_KEY")]
-    if any(not isinstance(key, str) or not key.strip() for key in credentials) or len(set(credentials)) != 2:
+    if enabled:
+        credentials.append(app.config["CONTROL_KEY"])
+    if (any(not isinstance(key, str) or not key.strip() for key in credentials)
+            or len(set(credentials)) != len(credentials)):
         raise ValueError("Provider credentials must be nonempty and distinct")
     for name in ("PLAN_UNITS", "HOLD_SECONDS"):
         value = str(app.config[name])
@@ -39,6 +51,12 @@ def create_app(config=None):
         status, body = result
         return jsonify(body), status
 
+    def request_body():
+        try:
+            return request.get_json(silent=True)
+        except RecursionError:
+            return None
+
     @app.get("/health")
     def health():
         return jsonify(status="ok")
@@ -46,8 +64,21 @@ def create_app(config=None):
     def command(operation):
         if not authorized("X-Api-Key", "API_KEY"):
             return jsonify(error="UNAUTHORIZED"), 401
-        body = request.get_json(silent=True)
-        return reply(service.execute(operation, request.headers.get("Idempotency-Key"), body))
+        body = request_body()
+        result, delay = service.controlled_execute(operation, request.headers.get("Idempotency-Key"), body)
+        # No provider lock is held here. Lost replies never undo a committed
+        # hold/capture/void; a concurrent reconciliation sees the terminal state.
+        if delay:
+            time.sleep(delay)
+        return reply(result)
+
+    @app.post("/_control")
+    def control():
+        if not app.config["CONTROL_ENABLED"]:
+            return jsonify(error="NOT_FOUND"), 404
+        if not authorized("X-Control-Key", "CONTROL_KEY"):
+            return jsonify(error="UNAUTHORIZED"), 401
+        return reply(service.arm(request_body()))
 
     @app.post("/snapshots")
     def snapshot():

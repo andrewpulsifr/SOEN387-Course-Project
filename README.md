@@ -57,8 +57,8 @@ The token secret, issuer, audience and database URL come from the environment (`
 
 The [metered mock price provider](docs/price-provider.md) runs independently on
 the Compose network at `http://price-provider:8001`, with no host port. Its
-snapshot, capture, void and inspection calls use separate environment-supplied
-credentials. Existing `.env` files need the `PRICE_PROVIDER_*` settings from
+business calls share an environment-supplied data-plan credential; inspection
+uses its own credential. Existing `.env` files need the `PRICE_PROVIDER_*` settings from
 `.env.example`; missing credentials stop provider startup. It owns an in-memory
 plan and fixture copy; its effects never touch the group ledger. API/worker
 integration remains a later slice.

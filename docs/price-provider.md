@@ -38,7 +38,8 @@ the stored capture outcome (or null), under its own credential.
 Holds, keyed outcomes and controls are lost on provider restart. This mock must
 run as **one process with threads**, so concurrent calls share the same lock and
 store. A restart can erase evidence of a charge; a new scenario can draw again.
-The provider proves worker-only recovery, not provider durability.
+Worker recovery must keep the provider running; provider durability is outside
+this mock.
 
 ## Configuration and startup
 
@@ -56,3 +57,37 @@ are in `.env.example`.
 Run `docker compose up -d --build --wait price-provider`. For local HTTP work,
 run `gunicorn --bind 127.0.0.1:8001 --workers 1 --threads 8
 'price_provider.app:create_app()'` with those environment values set.
+
+## Credentialed fault controls
+
+Controls default off. Set `PRICE_PROVIDER_CONTROL_ENABLED=1` and a nonempty
+`PRICE_PROVIDER_CONTROL_KEY`, distinct from both other credentials, to enable
+`POST /_control`. Send `X-Control-Key`, never the data-plan credential.
+Disabled returns 404; unauthorized returns 401. No rejected request arms a
+control or consumes an existing one.
+
+Example: `POST /_control`, `X-Control-Key: <control credential>`, JSON
+`{"mode":"503","times":2,"operation":"capture","key":"capture-1"}`
+returns `200 {"armed":true}`. It arms the next two matching capture calls;
+unrelated calls continue normally. Controls are queued in arrival order; the
+first matching control consumes one count per valid, authenticated business
+call, including replay calls. Health and inspection never consume controls.
+
+| Mode | Effect |
+| --- | --- |
+| `503` | Return `503 {"error":"UNAVAILABLE"}` before any effect; no stored outcome |
+| `timeout` | Commit the normal effect and delay the response (default 3 seconds, longer than the planned 2-second worker timeout) |
+| `delay` | Commit the normal effect, then delay the response by the supplied `delay` seconds |
+| `misaligned` | A new snapshot holds normally and returns HTTP 200 with an interior dated price removed from one security |
+| `malformed` | A new snapshot holds normally and returns HTTP 200 with `fixture.securities` missing |
+
+`times` is a required integer from 1 to 1000. Optional `operation` is
+`snapshot`, `capture` or `void`. Optional `key` uses that operation's prefix;
+if both scopes are present they must agree. Data faults match snapshots only.
+Optional `delay` is a finite number greater than zero and at most 30 seconds,
+allowed only for `delay` (required) and `timeout` (optional). Set a client
+timeout below it to observe a lost reply. Unknown fields, invalid scopes,
+wrong types or bounds return 400 `INVALID_REQUEST` without altering controls.
+Corrupt snapshots are saved as the keyed response and replay identically;
+arming a data fault never rewrites an earlier snapshot. Delays happen outside
+the state lock, so capture and void can race while a response is outstanding.

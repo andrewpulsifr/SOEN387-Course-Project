@@ -103,3 +103,6 @@ def test_provider_is_independent_internal_and_credentialed(compose):
     dockerfile = (REPO / "Dockerfile.provider").read_text()
     assert '"--workers", "1", "--threads", "8"' in dockerfile
     assert "COPY price_provider ./price_provider" in dockerfile
+    assert provider["environment"]["PRICE_PROVIDER_CONTROL_ENABLED"] == "${PRICE_PROVIDER_CONTROL_ENABLED:-0}"
+    assert provider["environment"]["PRICE_PROVIDER_CONTROL_KEY"] == "${PRICE_PROVIDER_CONTROL_KEY:-}"
+    assert env_example()["PRICE_PROVIDER_CONTROL_ENABLED"] == "0"
