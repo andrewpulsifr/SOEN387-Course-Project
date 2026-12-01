@@ -3001,3 +3001,78 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Chromium launch denied inside command sandbox
 - **Body:** The test-first browser run failed at Chromium startup: MachPortRendezvous bootstrap_check_in Permission denied (1100). No page was opened. Rerun the same tests outside the command sandbox with the existing Playwright setup; do not skip browser or database checks.
 - **Ticket:** #47
+
+## X-0088 · ai-correction · 2026-12-01 10:03
+
+- **Stage:** 4
+- **Ticket:** #47
+- **Produced:** The first shared-chart candidate removed readout cells on clear and joined legend labels without separating whitespace.
+- **Fault:** Generalizing from paired series to dynamic series replaced persistent readout nodes; cleared-state evidence still needs blank cells, and adjacent labels need readable text separation. Retain blank cells and rebuild populated controls on render.
+- **Fix SHA:** b53e693
+- **Found by:** review-agent
+
+## X-0089 · ai-correction · 2026-12-01 10:03
+
+- **Stage:** 4
+- **Ticket:** #47
+- **Produced:** The first route candidate lost a remembered detail on a group round trip, and a follow-up could redirect browser Back from the list into the detail again.
+- **Fault:** Page navigation and group-context restoration shared state without distinguishing explicit list navigation. Track detail browsing during group changes and reset it from the actual URL on entry or popstate.
+- **Fix SHA:** b53e693
+- **Found by:** review-agent
+
+## X-0090 · ai-correction · 2026-12-01 10:03
+
+- **Stage:** 4
+- **Ticket:** #47
+- **Produced:** Browser helpers sampled portfolio values before rendering and immediately navigated while initial protected reads were pending.
+- **Fault:** A response event is earlier than rendered state. Wait for aria-busy false, numeric version and completed initial lists. Verify the active Portfolio view and no-holdings visibility; inactive-page comparisons assert the rendered empty-state flag. No response, ledger or authorization assertion was removed.
+- **Fix SHA:** b53e693
+- **Found by:** review-agent
+
+## X-0091 · ai-correction · 2026-12-01 10:03
+
+- **Stage:** 4
+- **Ticket:** #47
+- **Produced:** The narrow saved-history screenshot clipped the end of the Proposed direct label.
+- **Fault:** The shared SVG retained an 84-unit right margin while narrow text uses a larger font. Increase the margin to 104 units without changing saved values, domains or inspection behavior.
+- **Fix SHA:** b53e693
+- **Found by:** review-agent
+
+## X-0092 · ai-correction · 2026-12-01 10:03
+
+- **Stage:** 4
+- **Ticket:** #47
+- **Produced:** The first navigation regression run retained Open buttons, simultaneous visible list filters, hidden-page refresh controls and the old review-before-analysis keyboard sequence.
+- **Fault:** The test actions described the previous combined page. Follow visible navigation and linked rows, select Awaiting my review explicitly, use detail snapshot refresh, and assert keyboard traversal in the approved analysis-before-review order while retaining saved-data, denial, replay and ledger checks.
+- **Fix SHA:** b53e693
+- **Found by:** review-agent
+
+## I-0141 · issue · 2026-12-01 10:03
+
+- **Stage:** 4
+- **Title:** Sandbox baseline cannot run browser and Docker checks
+- **Body:** The initial full-suite command inside the sandbox ended with 946 passed, 51 Chromium setup errors and one launcher failure because Chromium MachPort and Docker access require the command sandbox exception. Focused unsandboxed Chromium regressions subsequently passed 31 with zero skips; run the complete suite with that access, preserving all checks and the main Compose project.
+- **Ticket:** #47
+
+## X-0093 · ai-correction · 2026-12-01 10:06
+
+- **Stage:** 4
+- **Ticket:** #47
+- **Produced:** Spec review reproduced Refresh proposal rendering terms and Reviews at /proposals while Scenario analysis and Apply stayed hidden.
+- **Fault:** The retained active ID enabled Refresh on the collection page, but refreshProposal loaded data without selecting its canonical detail route. A real Chromium regression first failed the detail URL assertion. Refresh now selects the group/proposal detail URL before reading; both navigation tests pass.
+- **Fix SHA:** 2b47d17
+- **Found by:** review-agent
+
+## D-0184 · decision · 2026-12-01 10:08
+
+- **Stage:** 4
+- **Title:** Class alignment #47
+- **Decision:** The implementation matches the pre-coding Class alignment comment: TAUGHT CR-76 uses the existing object-wrapped proposals collection and its service predicates; TAUGHT CR-08 preserves thin routes and inward dependencies. ENG D-0178 supplies page routes, linked rows, default filters and analysis-before-review. Saved-history charts share rendering and inspection for one or paired series; values and eligibility remain service-owned.
+- **Reason:** Reopened Chapter 2 sections 2.2 and 2.7 PDF pp4 and 16, the reference listEvents example L13-39, and Chapter 5 section 5.3 PDF pp4-5 through the registered helper; source checksum verification is clean. Both independent read-only review axes against e72487d500c9fb27f8ae7acb9c16f423933e3150 through 2b47d17 report no remaining actionable findings. Initial Spec finding is fixed and journaled as X-0093. ADR-0007 permissions and immutable terms remain unchanged in this slice; successor ADR ownership stays with the sign-in, Write and revision slices in parent #45. No public API representation or operation changed.
+
+## D-0185 · decision · 2026-12-01 10:15
+
+- **Stage:** 4
+- **Title:** Proposal workspace navigation verification complete
+- **Decision:** Issue #47 implementation candidate 2b47d17 passed the final full python3 -m pytest suite: 1003 passed, zero skips in 310.87 seconds, against real PostgreSQL and Chromium. An earlier full run passed 1003 in 307.11 seconds. The focused browser suite passed 31; the review regression first failed, then both navigation tests passed after the fix. Standards and Spec independently reviewed the full START-to-candidate diff and reported no remaining actionable findings.
+- **Reason:** CP-01, CP-04, CP-11, CP-20, CP-23, CP-26, CP-33, CP-34 and CP-35 are exercised through route/list/direct-link/reload, lifecycle/failure recovery, saved paired and one-series history, legacy summary, review/Apply, stale and outsider checks. Live disposable Compose with .env.example values passed provider-backed scenario, independent review, author Apply, receipt, applied-list and Back/Forward checks; HTTP conformance exercised 54 pairs with 17 existing named infrastructure exemptions and zero untested pairs. The project and only its own volume were removed. The ordinary .env and main volumes were untouched. D-0184 records class alignment; X-0088 through X-0093 record every fixed self-review or independent finding. Supporting verification is _internal/frontend/evidence/proposal-navigation-47.md.
