@@ -332,6 +332,34 @@ paths:
         "500": { $ref: "#/components/responses/InternalError" }
         "503": { $ref: "#/components/responses/ServiceUnavailable" }
 
+  /groups/{g}/proposals/{p}/receipt:
+    parameters:
+      - $ref: '#/components/parameters/GroupId'
+      - $ref: '#/components/parameters/ProposalId'
+    get:
+      operationId: getProposalReceipt
+      tags: [proposals]
+      summary: Read the saved Apply receipt and its scenario
+      description: >
+        Current group Writers may read the original successful keyed outcome
+        and the ledger's scenario identity, including after reopening an applied
+        proposal. This read never executes or replays a command and never returns
+        its key or actor credentials. Cash and holdings describe the saved outcome,
+        not the live Portfolio. Returns group-scoped 404 for a missing proposal,
+        a DRAFT, or a historical trade whose saved outcome is unavailable.
+        Existing proposal, revision and CommitResult representations are unchanged.
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Immutable Apply outcome and the scenario used by that trade.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProposalReceipt' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
   /groups/{g}/proposals/{p}/revisions:
     parameters:
       - $ref: '#/components/parameters/GroupId'
@@ -1323,6 +1351,14 @@ components:
         scenarioId: { $ref: "#/components/schemas/Id" }
         expectedVersion: { $ref: "#/components/schemas/Version" }
         expectedRevision: { $ref: '#/components/schemas/RevisionNumber' }
+
+    ProposalReceipt:
+      type: object
+      required: [receipt, scenarioId]
+      additionalProperties: false
+      properties:
+        receipt: { $ref: '#/components/schemas/CommitResult' }
+        scenarioId: { $ref: '#/components/schemas/Id' }
 
     CommitResult:
       type: object

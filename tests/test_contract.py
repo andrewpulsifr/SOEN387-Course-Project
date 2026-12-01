@@ -19,6 +19,7 @@ GROUP_OPERATIONS = [
     ("post", "/groups/{g}/proposals/{p}/commit", "201"),
     ("post", "/groups/{g}/proposals/{p}/reviews", "200"),
     ("get", "/groups/{g}/proposals/{p}/revisions", "200"),
+    ("get", "/groups/{g}/proposals/{p}/receipt", "200"),
     ("post", "/groups/{g}/proposals/{p}/revisions", "200"),
 ]
 
@@ -75,6 +76,9 @@ EXPECTED_ERRORS = {
         "404": {"NOT_FOUND"},
     },
     ("get", "/groups/{g}/proposals/{p}/revisions"): {
+        "401": {"UNAUTHORIZED"}, "404": {"NOT_FOUND"},
+    },
+    ("get", "/groups/{g}/proposals/{p}/receipt"): {
         "401": {"UNAUTHORIZED"}, "404": {"NOT_FOUND"},
     },
     ("post", "/groups/{g}/proposals/{p}/revisions"): {
