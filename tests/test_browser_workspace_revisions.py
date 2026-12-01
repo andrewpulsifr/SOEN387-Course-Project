@@ -222,13 +222,20 @@ def test_async_progress_failure_and_old_evidence_do_not_gate_new_revision(page, 
             expect(page.locator("#proposal-revision")).to_have_text("1")
             with page.expect_response(origin + f"/groups/1/proposals/{p}/scenarios") as pending:
                 page.click("#analyze")
+            assert pending.value.status == 202
+            validate_response("post", "/groups/{g}/proposals/{p}/scenarios", 202, pending.value.json())
+            assert pending.value.request.post_data_json == {"expectedRevision": 1}
             old_id = pending.value.json()["scenarioId"]
             expect(page.locator("#scenario-error-heading")).to_contain_text("QUEUED")
             save_terms(page, origin, p, 1)
             expect(page.locator("#proposal-revision")).to_have_text("2")
             assert runner.run_once()
             page.click("#refresh-scenario")
-            page.select_option("#scenario-select", str(old_id))
+            with page.expect_response(origin + f"/groups/1/scenarios/{old_id}") as old_result:
+                page.select_option("#scenario-select", str(old_id))
+            assert old_result.value.status == 200
+            old_body = old_result.value.json()
+            validate_response("get", "/groups/{g}/scenarios/{s}", 200, old_body)
             expect(page.locator("#scenario-state")).to_have_text("READY")
             expect(page.locator("#scenario-revision")).to_contain_text("Historical revision 1")
             expect(page.locator("#commit")).to_be_disabled()
@@ -236,6 +243,9 @@ def test_async_progress_failure_and_old_evidence_do_not_gate_new_revision(page, 
             arm(provider, "malformed")
             with page.expect_response(origin + f"/groups/1/proposals/{p}/scenarios") as pending:
                 page.click("#analyze")
+            assert pending.value.status == 202
+            validate_response("post", "/groups/{g}/proposals/{p}/scenarios", 202, pending.value.json())
+            assert pending.value.request.post_data_json == {"expectedRevision": 2}
             failed_id = pending.value.json()["scenarioId"]
             expect(page.locator("#scenario-error-heading")).to_contain_text("QUEUED")
             assert runner.run_once() and runner.run_once()
@@ -245,13 +255,23 @@ def test_async_progress_failure_and_old_evidence_do_not_gate_new_revision(page, 
             # Legacy FAILED scenarios may have no optional recovery metadata.
             with psycopg.connect(fresh_db) as conn:
                 conn.execute("UPDATE scenarios SET failure=NULL WHERE id=%s", (failed_id,))
-            page.select_option("#scenario-select", str(failed_id))
+            with page.expect_response(origin + f"/groups/1/scenarios/{failed_id}") as failed_result:
+                page.select_option("#scenario-select", str(failed_id))
+            assert failed_result.value.status == 200
+            validate_response("get", "/groups/{g}/scenarios/{s}", 200, failed_result.value.json())
             expect(page.locator("#scenario")).to_have_attribute("aria-busy", "false")
             expect(page.locator("#scenario-error")).to_be_visible()
             expect(page.locator("#scenario-error-heading")).to_contain_text("FAILED")
             expect(page.locator("#scenario-revision")).to_contain_text("Historical revision 2")
             expect(page.locator("#analyze")).to_be_visible()
             expect(page.locator("#analyze")).to_be_enabled()
+            with psycopg.connect(fresh_db) as conn:
+                assert conn.execute(
+                    "SELECT id, proposal_revision, status FROM scenarios ORDER BY id"
+                ).fetchall() == [(old_id, 1, "READY"), (failed_id, 2, "FAILED")]
+                saved_result = conn.execute("SELECT results FROM scenarios WHERE id=%s", (old_id,)).fetchone()[0]
+                assert {"scenarioId": old_id, **saved_result} == old_body
+                assert conn.execute("SELECT count(*) FROM ledger_transactions").fetchone() == (0,)
 
 
 @pytest.mark.browser
