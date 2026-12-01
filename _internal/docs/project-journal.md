@@ -3300,3 +3300,19 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Fault:** The workspace implementation omitted the inventory maintenance requirement in docs/control-inventory.md.
 - **Fix SHA:** b296873453fab8b572f7a6601cf66d4c6c0eea9f
 - **Found by:** review-agent
+
+## X-0107 · ai-correction · 2026-12-01 13:50
+
+- **Stage:** 4
+- **Ticket:** #50
+- **Produced:** Apply stayed enabled for a READY current revision even when independent approval was missing or changes were outstanding.
+- **Fault:** The control checked scenario identity but only described review blockers in text instead of enforcing the displayed gate.
+- **Fix SHA:** 93183d18f0dfb0f6dfa8c414809c51dfd2949055
+- **Found by:** review-agent
+
+## I-0151 · issue · 2026-12-01 16:20
+
+- **Stage:** 4
+- **Title:** Ticket 50 resumed Chromium sandbox restriction
+- **Body:** The resumed focused browser run could not launch Chromium: MachPortRendezvous bootstrap_check_in returned Permission denied under the workspace sandbox (six setup errors). Rerun the same tests with host execution permission; no source, browser or credential configuration changes.
+- **Ticket:** #50

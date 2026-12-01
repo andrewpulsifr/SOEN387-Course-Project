@@ -1,5 +1,7 @@
 """Revision-aware workspace behavior through Chromium and real HTTP/PostgreSQL."""
 
+import time
+
 import psycopg
 import pytest
 from demo_browser import open_workspace
@@ -263,7 +265,7 @@ def test_revision_save_loading_and_unknown_outcome_never_resends(page, demo_orig
     path = demo_origin + f"/groups/1/proposals/{p}/revisions"
     def hold(route):
         if route.request.method == "POST":
-            held.append((route, route.fetch()))
+            held.append(route)
         else:
             route.continue_()
     page.route(path, hold)
@@ -272,13 +274,18 @@ def test_revision_save_loading_and_unknown_outcome_never_resends(page, demo_orig
     expect(page.locator("#analyze")).to_be_disabled()
     expect(page.locator("#submit-review")).to_be_disabled()
     page.locator("#save-revision").evaluate("button => button.click()")
-    assert len(held) == 1 and held[0][1].status == 200
+    deadline = time.monotonic() + 5
+    while not held and time.monotonic() < deadline:
+        page.wait_for_timeout(10)
+    assert len(held) == 1
+    response = held[0].fetch()
+    assert response.status == 200
     if lose_response:
-        held[0][0].abort()
+        held[0].abort()
         expect(page.locator("#revision-notice")).to_contain_text("outcome is unknown")
         page.click("#refresh-proposal")
     else:
-        held[0][0].fulfill(response=held[0][1])
+        held[0].fulfill(response=response)
     expect(page.locator("#proposal-revision")).to_have_text("2")
     expect(page.locator("#analyze")).to_be_enabled()
     assert len(held) == 1
