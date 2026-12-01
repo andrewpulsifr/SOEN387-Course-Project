@@ -71,6 +71,7 @@ def shown_proposal(page):
 def expect_saved(page, url, proposal_id):
     """The view shows exactly the stored row for `proposal_id`."""
     row = next(r for r in proposal_rows(url) if r[0] == proposal_id)
+    expect(page.locator("#proposal")).to_have_attribute("aria-busy", "false")
     expect(page.locator("#proposal-view")).to_be_visible()
     assert shown_proposal(page) == (str(row[0]), row[2], row[3], str(row[4]), row[5], str(row[6]))
 
@@ -95,6 +96,9 @@ def create(page, url, *, side=None, security=None, quantity=None):
     if response.status == 201:
         # Drafting reserves nothing: cash, holdings, version and ledger unchanged.
         assert both_portfolios(url) == before
+        expect(page.locator("#proposal")).to_have_attribute("aria-busy", "false")
+        expect(page.locator("#proposal-id")).to_have_text(str(response.json()["proposalId"]))
+        expect(page.locator("#proposal-view")).to_be_visible()
     return response
 
 
@@ -118,9 +122,10 @@ def test_create_open_select_and_refresh_saved_proposals(
 
     # PR-01: a fresh tab offers BUY 1 B; Create sends the real request and opens
     # the saved server response. Nothing is read before anything is chosen.
-    expect(page.get_by_label("Side")).to_have_value("BUY")
-    expect(page.get_by_label("Security")).to_have_value("B")
-    expect(page.get_by_label("Quantity (whole shares)")).to_have_value("1")
+    draft = page.get_by_role("form", name="Draft a proposal")
+    expect(draft.get_by_label("Side")).to_have_value("BUY")
+    expect(draft.get_by_label("Security")).to_have_value("B")
+    expect(draft.get_by_label("Quantity (whole shares)")).to_have_value("1")
     expect(page.locator("#refresh-proposal")).to_be_disabled()
     expect(page.locator("#remembered option")).to_have_text(["None opened in Group 1"])
     assert reads == [] and posts == []
@@ -341,6 +346,7 @@ def test_create_open_select_and_refresh_saved_proposals(
     # Back in Group 1 as g1-member the tab's own Group 1 selection is read again.
     with page.expect_response(demo_origin + "/groups/1/portfolio"):
         select_account(page, "g1-member")
+    expect_saved(page, fresh_db, third["proposalId"])
     with page.expect_response(is_read) as info:
         page.select_option("#group", "1")
     assert info.value.status == 200
@@ -455,6 +461,7 @@ def test_create_in_flight_interrupted_and_late_responses(
     assert both_portfolios(fresh_db) == before
     with page.expect_response(demo_origin + "/groups/1/portfolio"):
         select_account(page, "g1-member")
+    expect_saved(page, fresh_db, lost["body"]["proposalId"])
     with page.expect_response(is_read):
         page.select_option("#group", "1")
     assert str(late_id) not in remembered(page)
@@ -471,6 +478,7 @@ def test_create_in_flight_interrupted_and_late_responses(
         guarded.fill("#open-id", str(proposal_id))
         with guarded.expect_response(is_read):
             guarded.click("#open-proposal")
+        expect_saved(guarded, fresh_db, proposal_id)
     held = []
     old = f"**/groups/1/proposals/{single['proposalId']}"
     guarded.route(old, lambda route: held.append(route))

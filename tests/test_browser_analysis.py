@@ -152,6 +152,9 @@ def analyze(page):
                                   and r.json().get("status") in {"READY", "FAILED"}) as read:
             with page.expect_response(is_analyze) as info:
                 page.click("#analyze")
+    expect(page.locator("#proposal")).to_have_attribute("aria-busy", "false")
+    expect(page.locator("#proposal-view")).to_be_visible()
+    expect(page.locator("#scenario")).to_have_attribute("aria-busy", "false")
     return info.value, read.value
 
 
@@ -237,9 +240,9 @@ def test_analyze_follows_its_own_202_and_reviews_the_saved_snapshot(
         other["scenarioId"], accepted["scenarioId"]]
     assert options(page)[1:] == [
         (str(other["scenarioId"]),
-         f"Scenario {other['scenarioId']} · READY · portfolio version 0 · latest"),
+         f"Scenario {other['scenarioId']} · READY · portfolio version 0 · revision 1 · latest"),
         (str(accepted["scenarioId"]),
-         f"Scenario {accepted['scenarioId']} · READY · portfolio version 0")]
+         f"Scenario {accepted['scenarioId']} · READY · portfolio version 0 · revision 1")]
     expect(page.locator("#analyze")).to_have_text("Analyze again")
     expect(page.locator("#analyze")).to_be_enabled()
     for view, (_, mean, volatility, _) in EXPECTED.items():  # ticket #23's literals
@@ -417,9 +420,9 @@ def test_infeasible_committed_legacy_and_invalid_results(
         page.click("#analyze")
     assert info.value.status == 409
     validate_response("post", ACCEPTED_PATH, 409, info.value.json())
-    expect(page.locator("#scenario-error-heading")).to_have_text(
-        "409 PROPOSAL_ALREADY_COMMITTED: the proposal is already committed")
-    expect_cleared(page)
+    expect(page.locator("#proposal-state")).to_have_text("COMMITTED")
+    expect(page.locator("#revision-notice")).to_contain_text("PROPOSAL_ALREADY_COMMITTED")
+    expect(page.locator("#revision-notice")).to_contain_text("not resent")
     assert len(scenario_rows(fresh_db)) == rows
     with page.expect_response(is_read):
         page.click("#refresh-proposal")
@@ -572,6 +575,7 @@ def test_interrupted_analyze_access_changes_and_late_responses(
     assert [r[0] for r in scenario_rows(fresh_db)] == [lost_id]
     with page.expect_response(is_read):
         page.click("#refresh-scenario")
+    expect(page.locator("#proposal")).to_have_attribute("aria-busy", "false")
     assert options(page)[1][0] == str(lost_id)
     expect(page.locator("#scenario-select")).to_have_value("")
     with page.expect_response(is_scenario_read):
