@@ -396,7 +396,7 @@ disclosure or chart interaction:
    match every cell to an assertion.
 5. Keeps tokens out of storage, logs, screenshots and reports, as the baseline does.
 
-Author Apply gates are additionally exercised by tests/test_browser_commit.py::test_author_sees_blocked_apply_and_receipt_after_independent_review: real 409 APPROVAL_REQUIRED, then 409 CHANGES_REQUESTED, followed by independent approval and author receipt. CM receipt and TT stale cases arrange independent approval before author Apply.
+Author Apply gates are additionally exercised by tests/test_browser_commit.py::test_author_sees_blocked_apply_and_receipt_after_independent_review: the browser disables Apply and names missing approval or an outstanding request; direct HTTP additionally proves 409 APPROVAL_REQUIRED and 409 CHANGES_REQUESTED. Independent approval then enables author Apply and receipt. CM receipt and TT stale cases arrange independent approval before author Apply.
 
 
 ### Credential-checked session evidence (#46)

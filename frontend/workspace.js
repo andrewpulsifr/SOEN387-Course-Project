@@ -1824,7 +1824,7 @@
     const button = $("commit");
     button.textContent = committing && !replaying ? "Committing…" : "Commit proposal";
     button.disabled = committing || analyzing || editing || proposalLoading || target === null || blocked
-      || refused !== null;
+      || refused !== null || reviewed.reviewStatus !== "APPROVED";
     const p = reviewed;
     $("commit-note").textContent = blocked
       ? `The outcome of the last commit attempt for proposal ${target.proposalId} is unknown. `
@@ -2075,7 +2075,8 @@
 
   function commitProposal() {
     const target = commitTarget();
-    if (committing || analyzing || proposalLoading || target === null) return;
+    if (committing || analyzing || editing || proposalLoading || target === null
+      || reviewed.reviewStatus !== "APPROVED") return;
     const { group } = context();
     const prior = attempts.get(group);
     if (prior && prior.unknown && prior.request.proposalId === target.proposalId) return;

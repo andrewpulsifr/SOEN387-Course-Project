@@ -3291,3 +3291,12 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Chromium startup blocked by command sandbox
 - **Body:** The first new workspace revision test could not launch Chromium: MachPortRendezvous bootstrap_check_in permission denied. Re-run the existing browser setup outside the command sandbox against the real PostgreSQL database; no browser settings, credentials or environment files change.
 - **Ticket:** #50
+
+## X-0106 · ai-correction · 2026-12-01 13:48
+
+- **Stage:** 4
+- **Ticket:** #50
+- **Produced:** New edit, history and confirmation controls had browser tests but no registered control-inventory rows.
+- **Fault:** The workspace implementation omitted the inventory maintenance requirement in docs/control-inventory.md.
+- **Fix SHA:** b296873453fab8b572f7a6601cf66d4c6c0eea9f
+- **Found by:** review-agent

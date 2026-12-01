@@ -87,9 +87,17 @@ def money(cents):
     return f"{cents // 100}.{cents % 100:02d}"
 
 
+def read_approval(page):
+    """Read and wait for the displayed approval before attempting a fresh Apply."""
+    page.click("#refresh-proposal")
+    expect(page.locator("#proposal-review-status")).to_have_text("APPROVED")
+    expect(page.locator("#proposal")).to_have_attribute("aria-busy", "false")
+
+
 def commit_ok(page, origin, button="#commit"):
     """Click a commit control expecting 201; wait for the portfolio and proposal re-reads."""
     if button == "#commit":
+        read_approval(page)
         page.once("dialog", lambda dialog: dialog.accept())
     with page.expect_response(is_read):
         with page.expect_response(origin + "/groups/1/portfolio"):
@@ -103,6 +111,7 @@ def commit_ok(page, origin, button="#commit"):
 
 def commit_refused(page, button="#commit"):
     if button == "#commit":
+        read_approval(page)
         page.once("dialog", lambda dialog: dialog.accept())
     with page.expect_response(is_commit) as info:
         page.click(button)
@@ -399,6 +408,7 @@ def test_outcome_unknown_after_a_real_commit_and_exact_replay(
         lost["proposal"] = proposal_state(fresh_db, pid)
         route.abort()
 
+    read_approval(page)
     page.route(f"**/groups/1/proposals/{pid}/commit", lose_response)
     page.once("dialog", lambda dialog: dialog.accept())
     page.click("#commit")
@@ -569,6 +579,7 @@ def test_stale_conflict_stored_failure_legacy_commit_and_late_response(
     response, _ = analyze(page)
     late_sid = response.json()["scenarioId"]
     approve_proposal(demo_origin, pid)
+    read_approval(page)
     held = []
     page.route(f"**/groups/1/proposals/{pid}/commit", lambda route: held.append(route))
     page.once("dialog", lambda dialog: dialog.accept())
@@ -701,16 +712,20 @@ EXECUTED_ROWS = {
 def test_author_sees_blocked_apply_and_receipt_after_independent_review(page, demo_origin, fresh_db):
     open_page(page, demo_origin)
     pid = create(page, fresh_db, side="BUY", security="C", quantity="1").json()["proposalId"]
-    analyze(page)
-    refused = commit_refused(page)
-    assert refused.status == 409 and refused.json()["code"] == "APPROVAL_REQUIRED"
-    expect(page.locator("#commit-error-heading")).to_contain_text("approval required")
+    accepted, _ = analyze(page)
+    expect(page.locator("#commit")).to_be_disabled()
+    expect(page.locator("#apply-blocker")).to_contain_text("approval required")
+    body = {"scenarioId": accepted.json()["scenarioId"], "expectedVersion": 0, "expectedRevision": 1}
+    status, refused = request_json(demo_origin, f"/groups/1/proposals/{pid}/commit", "g1-member", body, key="missing-approval")
+    assert status == 409 and refused["code"] == "APPROVAL_REQUIRED"
     path = f"/groups/1/proposals/{pid}/reviews"
     assert request_json(demo_origin, path, "g1-approver1",
                         {"verdict": "REQUEST_CHANGES", "reason": "Check exposure"})[0] == 200
-    refused = commit_refused(page)
-    assert refused.status == 409 and refused.json()["code"] == "CHANGES_REQUESTED"
-    expect(page.locator("#commit-error-heading")).to_contain_text("changes requested")
+    page.click("#refresh-proposal")
+    expect(page.locator("#apply-blocker")).to_contain_text("Outstanding change request")
+    expect(page.locator("#commit")).to_be_disabled()
+    status, refused = request_json(demo_origin, f"/groups/1/proposals/{pid}/commit", "g1-member", body, key="outstanding-request")
+    assert status == 409 and refused["code"] == "CHANGES_REQUESTED"
     approve_proposal(demo_origin, pid)
     receipt = commit_ok(page, demo_origin).json()
     expect_receipt(page, receipt)

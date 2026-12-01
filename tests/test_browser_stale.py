@@ -103,6 +103,8 @@ def test_two_tabs_stale_approval_conflict_and_deliberate_recovery(
     response, _ = analyze(page)
     old_sid = response.json()["scenarioId"]
     approve_proposal(demo_origin, pid_a)
+    page.click("#refresh-proposal")
+    expect(page.locator("#proposal-review-status")).to_have_text("APPROVED")
     expect_target(page, pid_a, old_sid, 0)
     pid_b = create(tab_b, fresh_db, side="SELL", security="A",
                    quantity="1").json()["proposalId"]
@@ -386,6 +388,7 @@ def test_late_responses_and_access_refusals_across_context_changes(
     pid_3 = create(tab, fresh_db, side="BUY", security="C", quantity="3").json()["proposalId"]
     response, _ = analyze(tab)
     sid_3 = response.json()["scenarioId"]
+    approve_proposal(demo_origin, pid_3)
     select_account(tab, "g1-approver2")
     expect(tab.locator("#scenario-state")).to_have_text("READY")
     unchanged = commit_state(fresh_db)

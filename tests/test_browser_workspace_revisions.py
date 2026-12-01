@@ -5,6 +5,7 @@ import pytest
 from demo_browser import open_workspace
 from playwright.sync_api import expect
 
+from contract import validate_response
 from live_server import request_json
 from test_browser_analysis import analyze
 from test_browser_commit import expect_receipt
@@ -21,6 +22,7 @@ def save_terms(page, origin, proposal, revision, terms=CHANGED, status=200):
                               and r.request.method == "POST") as info:
         page.click("#save-revision")
     assert info.value.status == status
+    validate_response("post", "/groups/{g}/proposals/{p}/revisions", status, info.value.json())
     assert info.value.request.method == "POST"
     assert info.value.request.post_data_json == {"expectedRevision": revision, **terms}
     return info.value
@@ -32,6 +34,7 @@ def verdict(page, origin, proposal, revision, value="APPROVE", reason=""):
     with page.expect_response(origin + f"/groups/1/proposals/{proposal}/reviews") as info:
         page.click("#submit-review")
     assert info.value.status == 200
+    validate_response("post", "/groups/{g}/proposals/{p}/reviews", 200, info.value.json())
     assert info.value.request.post_data_json["expectedRevision"] == revision
     expect(page.locator("#proposal-review-status")).to_have_text(
         "APPROVED" if value == "APPROVE" else "CHANGES_REQUESTED")
@@ -40,6 +43,7 @@ def verdict(page, origin, proposal, revision, value="APPROVE", reason=""):
 
 @pytest.mark.browser
 def test_same_url_history_requests_freshness_confirmation_and_receipt(page, demo_origin, fresh_db):
+    # RX-01: edit at the same URL; RX-02: retained terms and evidence.
     open_workspace(page, demo_origin)
     p = create(page, fresh_db, side="BUY", security="B", quantity="1").json()["proposalId"]
     url = demo_origin + f"/workspace/groups/1/proposals/{p}"
@@ -86,6 +90,8 @@ def test_same_url_history_requests_freshness_confirmation_and_receipt(page, demo
         current, _ = analyze(page)
         assert current.request.post_data_json == {"expectedRevision": 2}
         expect(page.locator("#apply-blocker")).to_contain_text("approval")
+        expect(page.locator("#commit")).to_be_disabled()
+        # RX-04: independent current-revision review and same-reviewer clearance.
         reviewer.click("#refresh-lists")
         expect(reviewer.locator("#awaiting-proposals")).to_contain_text(f"Proposal {p}")
         reviewer.click("#refresh-proposal")
@@ -98,6 +104,7 @@ def test_same_url_history_requests_freshness_confirmation_and_receipt(page, demo
         expect(reviewer.locator("#awaiting-proposals")).to_contain_text(f"Proposal {p}")
         page.click("#refresh-proposal")
         expect(page.locator("#apply-blocker")).to_contain_text("Outstanding change request")
+        expect(page.locator("#commit")).to_be_disabled()
         verdict(reviewer, demo_origin, p, 2)
         expect(reviewer.locator("#awaiting-proposals")).not_to_contain_text(f"Proposal {p}")
         page.click("#refresh-proposal")
@@ -110,6 +117,7 @@ def test_same_url_history_requests_freshness_confirmation_and_receipt(page, demo
         refreshed, _ = analyze(page)
         expect(page.locator("#proposal-review-status")).to_have_text("APPROVED")
         expect(page.locator("#apply-blocker")).to_contain_text("Ready to Apply")
+        # RX-06: cancel sends nothing; confirm sends one revision-bound Apply.
         sent = []
         page.on("request", lambda r: r.url.endswith("/commit") and sent.append(r))
         page.once("dialog", lambda dialog: dialog.dismiss())
@@ -119,6 +127,7 @@ def test_same_url_history_requests_freshness_confirmation_and_receipt(page, demo
         with page.expect_response(demo_origin + f"/groups/1/proposals/{p}/commit") as info:
             page.click("#commit")
         assert info.value.status == 201
+        validate_response("post", "/groups/{g}/proposals/{p}/commit", 201, info.value.json())
         assert info.value.request.post_data_json == {"scenarioId": refreshed.json()["scenarioId"],
                                                     "expectedVersion": 1, "expectedRevision": 2}
         assert len(sent) == 1
@@ -129,6 +138,8 @@ def test_same_url_history_requests_freshness_confirmation_and_receipt(page, demo
         page.get_by_role("link", name="Portfolio", exact=True).click()
         expect(page.locator("#portfolio-version")).to_have_text("2")
         expect(page.locator("#portfolio-cash")).to_have_text("CAD 200.00")
+        with psycopg.connect(fresh_db) as conn:
+            assert conn.execute("SELECT side, security_id, quantity FROM ledger_transactions").fetchall() == [("SELL", "A", 1)]
     finally:
         reviewer_context.close()
 
@@ -155,6 +166,7 @@ def test_stale_edit_analysis_and_review_recover_without_resending(page, demo_ori
 
 @pytest.mark.browser
 def test_stale_review_and_apply_refresh_current_terms_without_retry(page, demo_origin, fresh_db):
+    # RX-05: stale intent is refused once and recovered by reads.
     open_workspace(page, demo_origin)
     p = create(page, fresh_db, side="BUY", security="B", quantity="1").json()["proposalId"]
     analyze(page)
@@ -190,6 +202,7 @@ def test_stale_review_and_apply_refresh_current_terms_without_retry(page, demo_o
 
 @pytest.mark.browser
 def test_async_progress_failure_and_old_evidence_do_not_gate_new_revision(page, fresh_db):
+    # RX-03: real async states remain revision-specific, including late results.
     from live_server import live_server
     from test_analysis_worker import CONTROL, worker
     from test_compensation import arm
@@ -240,6 +253,7 @@ def test_async_progress_failure_and_old_evidence_do_not_gate_new_revision(page, 
 @pytest.mark.browser
 @pytest.mark.parametrize("lose_response", [False, True])
 def test_revision_save_loading_and_unknown_outcome_never_resends(page, demo_origin, fresh_db, lose_response):
+    # RX-07: one real mutation while locked; unknown outcome recovers by a read.
     open_workspace(page, demo_origin)
     p = create(page, fresh_db, side="BUY", security="B", quantity="1").json()["proposalId"]
     expect(page.locator("#proposal-revision")).to_have_text("1")
