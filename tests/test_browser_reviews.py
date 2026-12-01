@@ -4,6 +4,7 @@ import time
 
 import psycopg
 import pytest
+from demo_browser import open_workspace, select_account
 from playwright.sync_api import expect
 
 from live_server import live_server, request_json
@@ -31,15 +32,15 @@ def test_lists_older_ready_latest_failure_and_reviews_across_tabs(page, portfoli
             assert request_json(origin, path + "/scenarios", "g1-member", {})[0] == 202
             assert runner.run_once() and runner.run_once()
             # RV-01: each tab reads the service's filtered collection.
-            page.goto(origin)
+            open_workspace(page, origin)
             expect(page.locator("#my-proposals")).to_contain_text(f"Proposal {p}")
             expect(page.locator("#my-proposals")).to_contain_text("g1-member")
             expect(page.locator("#my-proposals")).to_contain_text("BUY 1 B")
             expect(page.locator("#my-proposals")).to_contain_text("FAILED")
-            reviewer = page.context.new_page()
+            reviewer = page.context.browser.new_context().new_page()
             try:
-                reviewer.goto(origin)
-                reviewer.select_option("#profile", "g1-approver1")
+                open_workspace(reviewer, origin)
+                select_account(reviewer, "g1-approver1")
                 queue = reviewer.locator("#awaiting-proposals")
                 expect(queue).to_contain_text(f"Proposal {p}")
                 # RV-02: an older saved READY remains navigable beside latest FAILED.
@@ -68,14 +69,14 @@ def test_lists_older_ready_latest_failure_and_reviews_across_tabs(page, portfoli
                 expect(page.locator("#my-proposals")).to_contain_text("APPROVED")
                 reviewer.screenshot(path=tmp_path / "older-ready-reviewed.png", full_page=True)
                 # RV-04: access loss clears protected content without changing the other tab.
-                reviewer.select_option("#profile", "g1-outsider")
+                select_account(reviewer, "g1-outsider")
                 expect(reviewer.locator("#proposal-view")).to_be_hidden()
                 expect(reviewer.locator("#scenario-view")).to_be_hidden()
                 expect(queue).to_be_empty()
                 expect(reviewer.locator("#my-proposals")).to_be_empty()
                 expect(reviewer.locator("#proposal-reviews")).to_be_empty()
-                reviewer.select_option("#profile", "")
-                expect(reviewer.locator("#lists-status")).to_contain_text("401")
+                select_account(reviewer, "")
+                expect(reviewer.locator("#sign-in-form")).to_be_visible()
                 expect(queue).to_be_empty()
             finally:
                 reviewer.close()
@@ -94,7 +95,7 @@ def test_list_denial_clears_details_and_invalidates_earlier_success(
                                        {"side": "BUY", "securityId": "B", "quantity": 1})
         assert status == 201
         path = f"/groups/1/proposals/{proposal['proposalId']}"
-        page.goto(origin)
+        open_workspace(page, origin)
         page.locator("#my-proposals").get_by_role("button").click()
         expect(page.locator("#proposal-view")).to_be_visible()
         expect(page.locator("#detail-body")).to_contain_text('"author": "g1-member"')
@@ -139,7 +140,7 @@ def test_draft_denial_clears_loaded_proposal_lists(page, portfolio_db):
         status, proposal = request_json(origin, "/groups/1/proposals", "g1-member",
                                        {"side": "BUY", "securityId": "B", "quantity": 1})
         assert status == 201
-        page.goto(origin)
+        open_workspace(page, origin)
         expect(page.locator("#my-proposals")).to_contain_text(f"Proposal {proposal['proposalId']}")
         page.locator("#my-proposals").get_by_role("button").click()
         expect(page.locator("#proposal-view")).to_be_visible()

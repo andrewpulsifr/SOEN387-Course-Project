@@ -1,46 +1,66 @@
-"""Demo credentials prepared once at startup for the fixed seeded subjects (#24).
+"""Demo-only credential checking and bounded sessions (ADR-0011).
 
-Ch. 8 auth.py's issue(), held server-side: the API mints one-hour tokens for
-exactly the eight seeded subjects when explicit demo mode starts, keeps them
-in process memory and never mints for a subject named in a request. Role
-labels only describe the seeded personas; every domain request still verifies
-the token and reads current database membership (ADR-0004).
+HTTP adapters handle cookies; this service handles fixed seeded identities.
+Domain authorization remains database-backed on each bearer call.
 """
 
-from dataclasses import dataclass
+import hmac
+import json
 import time
 
-from clearfolio.auth import TOKEN_LIFETIME_SECONDS
+import jwt
+
+from clearfolio.auth import InvalidToken, TOKEN_LIFETIME_SECONDS
 from clearfolio.db.seed import SEEDED_GROUPS, SUBJECT_ROLES, subject_name
+from clearfolio.services.errors import InvalidRequest
 
 
-@dataclass(frozen=True)
-class DemoCredentials:
-    launch_id: str
-    expires_at: int
-    profiles: tuple
-
-    def bootstrap(self):
-        """The JSON body the enabled demo page receives (no-store)."""
-        return {
-            "launchId": self.launch_id,
-            "expiresAt": self.expires_at,
-            "profiles": [dict(profile) for profile in self.profiles],
+class DemoSessions:
+    def __init__(self, token_auth, config):
+        self.token_auth = token_auth
+        self.secret = config["DEMO_SESSION_SECRET"]
+        if len(self.secret.encode()) < 32 or self.secret == token_auth.secret:
+            raise ValueError("A separate DEMO_SESSION_SECRET of at least 32 bytes is required.")
+        try:
+            self.passcodes = json.loads(config["DEMO_PASSCODES"])
+        except (ValueError, TypeError):
+            raise ValueError("DEMO_PASSCODES must be a seeded username-to-passcode JSON object.") from None
+        self.accounts = {
+            subject_name(group, suffix): {"groupId": group, "role": role or "outsider"}
+            for group in SEEDED_GROUPS for suffix, role in SUBJECT_ROLES
         }
+        if (not isinstance(self.passcodes, dict) or not self.passcodes
+                or any(name not in self.accounts or not isinstance(code, str)
+                       or not 1 <= len(code) <= 256 for name, code in self.passcodes.items())):
+            raise ValueError("DEMO_PASSCODES must configure only seeded accounts with nonempty passcodes.")
+        self.seconds = int(config["DEMO_SESSION_SECONDS"])
+        if not 1 <= self.seconds <= TOKEN_LIFETIME_SECONDS:
+            raise ValueError("DEMO_SESSION_SECONDS must be between 1 and 3600.")
 
+    def sign_in(self, body):
+        if (not isinstance(body, dict) or set(body) != {"username", "passcode"}
+                or not isinstance(body["username"], str) or not 1 <= len(body["username"]) <= 80
+                or not isinstance(body["passcode"], str) or not 1 <= len(body["passcode"]) <= 256):
+            raise InvalidRequest()
+        expected = self.passcodes.get(body["username"])
+        matches = hmac.compare_digest((expected or "").encode(), body["passcode"].encode())
+        if expected is None or not matches:
+            raise InvalidToken()
+        now = int(time.time())
+        return jwt.encode({"sub": body["username"], "iat": now, "exp": now + self.seconds,
+                           "iss": "clearfolio-demo-session", "aud": "demo-bootstrap"},
+                          self.secret, algorithm="HS256")
 
-def prepare_demo_credentials(token_auth, launch_id, now=None):
-    """Mint the fixed seeded profiles' tokens with one shared issue time."""
-    issued = int(time.time()) if now is None else int(now)
-    profiles = tuple(
-        {
-            "subject": subject,
-            "groupId": group,
-            "role": role or "outsider",
-            "token": token_auth.mint(subject, now=issued),
-        }
-        for group in SEEDED_GROUPS
-        for suffix, role in SUBJECT_ROLES
-        for subject in (subject_name(group, suffix),)
-    )
-    return DemoCredentials(launch_id or "", issued + TOKEN_LIFETIME_SECONDS, profiles)
+    def bootstrap(self, cookie):
+        try:
+            claims = jwt.decode(cookie or "", self.secret, algorithms=["HS256"],
+                issuer="clearfolio-demo-session", audience="demo-bootstrap",
+                options={"require": ["sub", "iat", "exp", "iss", "aud"]})
+            subject = claims["sub"]
+            if subject not in self.passcodes:
+                raise InvalidToken()
+        except (jwt.InvalidTokenError, TypeError):
+            raise InvalidToken() from None
+        return {"subject": subject, **self.accounts[subject], "expiresAt": claims["exp"],
+                "token": self.token_auth.mint(subject, now=claims["iat"],
+                    lifetime=claims["exp"] - claims["iat"])}

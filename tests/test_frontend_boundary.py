@@ -51,9 +51,8 @@ def test_role_is_a_label_never_a_permission_rule():
     source = text(FRONTEND / "workspace.js")
     comparisons = re.findall(r"\.role\s*[!=]==?\s*\"(\w+)\"", source)
     assert comparisons == ["outsider"]  # roleLabel's wording only
-    # Every use: copied from the bootstrap into the profile map, then read for the label.
-    assert source.count(".role") == 3
-    assert "role: p.role" in source and source.count("profile.role") == 2
+    # Role appears only in label wording, never as a permission decision.
+    assert source.count(".role") == source.count("profile.role") == 2
 
 
 def test_storage_holds_only_proposal_ids():
@@ -75,7 +74,8 @@ def test_outbound_network_calls_are_confined_to_provider_adapters():
 def test_workspace_route_only_serves_files_and_the_bootstrap():
     source = text(PACKAGE / "routes" / "workspace.py")
     assert re.findall(r"@bp\.(\w+)\(\"([^\"]+)\"", source) == [
-        ("get", "/"), ("get", "/frontend/<path:name>"), ("get", "/demo/bootstrap")]
+        ("get", "/"), ("get", "/frontend/<path:name>"), ("get", "/demo/info"),
+        ("post", "/demo/session"), ("delete", "/demo/session"), ("get", "/demo/bootstrap")]
     assert "clearfolio.db" not in source and "clearfolio.services.proposals" not in source
 
 

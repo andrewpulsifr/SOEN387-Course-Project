@@ -24,9 +24,11 @@ Missing packages or browsers fail; nothing here is ever skipped.
 
 import json
 import re
+import time
 
 import psycopg
 import pytest
+from demo_browser import open_workspace, select_account
 from playwright.sync_api import expect
 
 from contract import validate_response
@@ -98,7 +100,7 @@ def create(page, url, *, side=None, security=None, quantity=None):
 
 def watch_posts(page):
     posts = []
-    page.on("request", lambda r: r.method == "POST" and posts.append(r.url))
+    page.on("request", lambda r: r.method == "POST" and "/groups/" in r.url and posts.append(r.url))
     return posts
 
 
@@ -111,7 +113,7 @@ def test_create_open_select_and_refresh_saved_proposals(
     page.on("request", lambda r: PROPOSAL_READ.search(r.url) and reads.append(r.url))
     posts = watch_posts(page)
     with page.expect_response(demo_origin + "/groups/1/portfolio"):
-        page.goto(demo_origin + "/")
+        open_workspace(page, demo_origin)
     expect(page.locator("#portfolio-cash")).to_have_text("CAD 100.00")
 
     # PR-01: a fresh tab offers BUY 1 B; Create sends the real request and opens
@@ -263,10 +265,10 @@ def test_create_open_select_and_refresh_saved_proposals(
     assert portfolio_rows(fresh_db, 1)["version"] == 1
 
     # PR-06: open another tab's proposal by ID. Each tab keeps its own list.
-    other = page.context.new_page()
+    other = page.context.browser.new_context().new_page()
     other.on("console", lambda m: m.type == "error" and evidence["console"].append(m.text))
     with other.expect_response(demo_origin + "/groups/1/portfolio"):
-        other.goto(demo_origin + "/")
+        open_workspace(other, demo_origin)
     response = create(other, fresh_db, side="BUY", security="C", quantity="2")
     assert response.status == 201
     third = response.json()
@@ -298,7 +300,7 @@ def test_create_open_select_and_refresh_saved_proposals(
     # PR-08 (expected error demos): context changes clear the view and re-read the
     # active ID under the new identity; a remembered ID grants nothing.
     with page.expect_response(is_read) as info:
-        page.select_option("#profile", "g1-outsider")
+        select_account(page, "g1-outsider")
     assert info.value.status == 404
     validate_response("get", "/groups/{g}/proposals/{p}", 404, info.value.json())
     expect(page.locator("#proposal-error-heading")).to_have_text(
@@ -306,15 +308,11 @@ def test_create_open_select_and_refresh_saved_proposals(
     expect(page.locator("#proposal-view")).to_be_hidden()
     expect(page.locator("#proposal-id")).to_have_text("")
     assert len(remembered(page)) == 3
+    select_account(page, "")
+    expect(page.locator("#workspace")).to_be_hidden()
+    expect(page.locator("#sign-in-form")).to_be_visible()
     with page.expect_response(is_read) as info:
-        page.select_option("#profile", "")
-    assert info.value.status == 401
-    assert info.value.request.header_value("authorization") is None
-    validate_response("get", "/groups/{g}/proposals/{p}", 401, info.value.json())
-    expect(page.locator("#proposal-error-heading")).to_have_text("401 UNAUTHORIZED: no identity")
-    expect(page.locator("#proposal-view")).to_be_hidden()
-    with page.expect_response(is_read) as info:
-        page.select_option("#profile", "g1-member")
+        select_account(page, "g1-member")
     assert info.value.status == 200
     expect(page.locator("#proposal-error")).to_be_hidden()
     expect_saved(page, fresh_db, third["proposalId"])
@@ -327,7 +325,7 @@ def test_create_open_select_and_refresh_saved_proposals(
     expect(page.locator("#refresh-proposal")).to_be_disabled()
     assert len(reads) == sent
     with page.expect_response(demo_origin + "/groups/2/portfolio"):
-        page.select_option("#profile", "g2-member")
+        select_account(page, "g2-member")
     for proposal_id in (first["proposalId"], 999999):  # cross-group, then unknown
         page.fill("#open-id", str(proposal_id))
         with page.expect_response(is_read) as info:
@@ -341,8 +339,8 @@ def test_create_open_select_and_refresh_saved_proposals(
     expect(page.locator("#remembered option")).to_have_text(["None opened in Group 2"])
     page.screenshot(path=tmp_path / "proposal-404.png", full_page=True)
     # Back in Group 1 as g1-member the tab's own Group 1 selection is read again.
-    with page.expect_response(demo_origin + "/groups/2/portfolio"):
-        page.select_option("#profile", "g1-member")
+    with page.expect_response(demo_origin + "/groups/1/portfolio"):
+        select_account(page, "g1-member")
     with page.expect_response(is_read) as info:
         page.select_option("#group", "1")
     assert info.value.status == 200
@@ -362,7 +360,7 @@ def test_create_in_flight_interrupted_and_late_responses(
     tokens = demo_tokens(page, demo_origin)
     posts = watch_posts(page)
     with page.expect_response(demo_origin + "/groups/1/portfolio"):
-        page.goto(demo_origin + "/")
+        open_workspace(page, demo_origin)
     expect(page.locator("#portfolio-cash")).to_have_text("CAD 100.00")
     before = both_portfolios(fresh_db)
 
@@ -437,7 +435,7 @@ def test_create_in_flight_interrupted_and_late_responses(
     with page.expect_response(demo_origin + "/groups/2/portfolio"):
         page.select_option("#group", "2")
     with page.expect_response(demo_origin + "/groups/2/portfolio"):
-        page.select_option("#profile", "g2-member")
+        select_account(page, "g2-member")
     expect(page.locator("#create-proposal")).to_be_disabled()  # still one in flight
     with page.expect_response(is_create) as info:
         held[0].continue_()
@@ -455,8 +453,8 @@ def test_create_in_flight_interrupted_and_late_responses(
     expect(page.locator("#remembered option")).to_have_text(["None opened in Group 2"])
     assert not page.locator("#detail-request").inner_text().startswith("POST")
     assert both_portfolios(fresh_db) == before
-    with page.expect_response(demo_origin + "/groups/2/portfolio"):
-        page.select_option("#profile", "g1-member")
+    with page.expect_response(demo_origin + "/groups/1/portfolio"):
+        select_account(page, "g1-member")
     with page.expect_response(is_read):
         page.select_option("#group", "1")
     assert str(late_id) not in remembered(page)
@@ -464,11 +462,11 @@ def test_create_in_flight_interrupted_and_late_responses(
 
     # PR-12: in a tab whose AbortController cannot cancel, an obsolete read
     # (success, then a 401 error) is really delivered and ignored.
-    guarded = page.context.new_page()
+    guarded = page.context.browser.new_context().new_page()
     guarded.on("console", lambda m: m.type == "error" and evidence["console"].append(m.text))
     guarded.add_init_script("AbortController.prototype.abort = function () {};")
     with guarded.expect_response(demo_origin + "/groups/1/portfolio"):
-        guarded.goto(demo_origin + "/")
+        open_workspace(guarded, demo_origin)
     for proposal_id in (single["proposalId"], lost["body"]["proposalId"]):
         guarded.fill("#open-id", str(proposal_id))
         with guarded.expect_response(is_read):
@@ -490,20 +488,24 @@ def test_create_in_flight_interrupted_and_late_responses(
     expect_saved(guarded, fresh_db, lost["body"]["proposalId"])
     expect(guarded.locator("#detail-request")).to_have_text(
         f"GET /groups/1/proposals/{lost['body']['proposalId']}")
-    # A late 401 from an earlier identity is ignored too.
+    # A late denial from an earlier account must not clear the new session.
+    select_account(guarded, "g1-outsider")
     held = []
-    guarded.route(f"**/groups/1/proposals/{lost['body']['proposalId']}",
-                  lambda route: held.append(route))
-    with guarded.expect_response(demo_origin + "/groups/1/portfolio"):
-        guarded.select_option("#profile", "")
-    expect(guarded.locator("#proposal-status")).to_contain_text("as Unauthenticated")
-    guarded.unroute(f"**/groups/1/proposals/{lost['body']['proposalId']}")
+    denied = f"**/groups/1/proposals/{lost['body']['proposalId']}"
+    guarded.route(denied, lambda route: held.append((route, route.fetch())))
+    guarded.click("#refresh-proposal")
+    expect(guarded.locator("#proposal-status")).to_contain_text("Refreshing")
+    deadline = time.monotonic() + 3
+    while not held and time.monotonic() < deadline:
+        guarded.wait_for_timeout(10)
+    assert held
+    guarded.unroute(denied)
     with guarded.expect_response(is_read) as info:
-        guarded.select_option("#profile", "g1-member")
+        select_account(guarded, "g1-member")
     assert info.value.status == 200
     with guarded.expect_response(is_read) as info:
-        held[0].continue_()
-    assert info.value.status == 401
+        held[0][0].fulfill(response=held[0][1])
+    assert info.value.status == 404
     info.value.finished()
     guarded.evaluate("() => new Promise(r => setTimeout(r, 100))")
     expect(guarded.locator("#proposal-error")).to_be_hidden()
@@ -526,7 +528,7 @@ def test_details_keyboard_and_narrow_layout_for_proposals(
 ):
     tokens = demo_tokens(page, demo_origin)
     with page.expect_response(demo_origin + "/groups/1/portfolio"):
-        page.goto(demo_origin + "/")
+        open_workspace(page, demo_origin)
     expect(page.locator("#portfolio-cash")).to_have_text("CAD 100.00")
     before = both_portfolios(fresh_db)
 
@@ -572,7 +574,7 @@ def test_details_keyboard_and_narrow_layout_for_proposals(
     reads = (f"**/groups/1/proposals/{body['proposalId']}", "**/groups/1/portfolio")
     for pattern in reads:
         page.route(pattern, lambda route: held.append(route))
-    page.select_option("#profile", "g1-outsider")
+    select_account(page, "g1-outsider")
     expect(page.locator("#proposal-status")).to_contain_text("as g1-outsider")
     expect(page.locator("#details-empty")).to_be_visible()
     expect(page.locator("#details-list")).to_be_hidden()
@@ -590,11 +592,10 @@ def test_details_keyboard_and_narrow_layout_for_proposals(
     saved = proposal_rows(fresh_db)
     for profile, status, heading in (
         ("g1-outsider", 404, "404 NOT_FOUND: not visible to g1-outsider"),
-        ("", 401, "401 UNAUTHORIZED: no identity"),
     ):
         if page.locator("#profile").input_value() != profile:
             with page.expect_response(demo_origin + "/groups/1/portfolio"):
-                page.select_option("#profile", profile)
+                select_account(page, profile)
         response = create(page, fresh_db)
         assert response.status == status
         validate_response("post", "/groups/{g}/proposals", status, response.json())
@@ -608,7 +609,7 @@ def test_details_keyboard_and_narrow_layout_for_proposals(
     # PR-16: a server failure on Create is not a confirmed business failure
     # (a contract-valid 503 from targeted response control).
     with page.expect_response(is_read):
-        page.select_option("#profile", "g1-member")
+        select_account(page, "g1-member")
     failure = {"code": "SERVICE_UNAVAILABLE", "message": "The service is temporarily unavailable."}
     validate_response("post", "/groups/{g}/proposals", 503, failure)
     page.route("**/groups/1/proposals", lambda route: route.fulfill(status=503, json=failure))
@@ -650,7 +651,7 @@ def test_copy_legacy_draft_uses_saved_terms_and_current_identity(
             "VALUES (1,'SELL','A',2,0,TRUE) RETURNING id").fetchone()[0]
     before = both_portfolios(fresh_db)
     with page.expect_response(demo_origin + "/groups/1/portfolio"):
-        page.goto(demo_origin + "/")
+        open_workspace(page, demo_origin)
     page.fill("#open-id", str(legacy_id))
     with page.expect_response(is_read):
         page.click("#open-proposal")
@@ -661,7 +662,7 @@ def test_copy_legacy_draft_uses_saved_terms_and_current_identity(
     page.select_option("#security", "C")
     page.fill("#quantity", "19")
     with page.expect_response(is_read):
-        page.select_option("#profile", "g1-approver2")
+        select_account(page, "g1-approver2")
     with page.expect_response(is_create) as info:
         page.get_by_role("button", name="Copy to my draft").click()
     response = info.value
@@ -685,7 +686,7 @@ def test_copy_legacy_draft_uses_saved_terms_and_current_identity(
     with page.expect_response(is_read):
         page.click("#open-proposal")
     with page.expect_response(is_read) as denied:
-        page.select_option("#profile", "g1-outsider")
+        select_account(page, "g1-outsider")
     assert denied.value.status == 404
     expect(page.locator("#copy-proposal")).to_be_hidden()
     assert len(proposal_rows(fresh_db)) == 2

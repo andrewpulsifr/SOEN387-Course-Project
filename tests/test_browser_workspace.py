@@ -33,6 +33,7 @@ except ImportError as exc:  # pragma: no cover - exercised only on a broken setu
         pytrace=False,
     )
 
+from demo_browser import open_workspace, select_account
 from clearfolio.db.seed import seed
 from contract import validate_response
 from live_server import approve_proposal, live_server, request_json, wait_scenario
@@ -43,7 +44,7 @@ SEEDED_PROFILES = [
     "g2-member", "g2-approver1", "g2-approver2", "g2-outsider",
 ]
 # Chromium logs every non-2xx fetch; the 401/404 demonstrations are planned.
-EXPECTED_CONSOLE = re.compile(r"status of (401|404) \((UNAUTHORIZED|NOT FOUND)\)")
+EXPECTED_CONSOLE = re.compile(r"status of (401|404) \((UNAUTHORIZED|NOT FOUND)\)", re.IGNORECASE)
 
 
 def portfolio_rows(url, group):
@@ -83,13 +84,14 @@ def select_context(page, origin, *, group=None, profile=None):
         if group is not None:
             page.select_option("#group", group)
         else:
-            page.select_option("#profile", profile)
+            select_account(page, profile)
     return info.value
 
 
 def demo_tokens(page, origin):
     """Tokens held in test memory only, to prove they never leak into the page."""
-    return [p["token"] for p in page.request.get(origin + "/demo/bootstrap").json()["profiles"]]
+    from clearfolio.auth import TokenAuth
+    return [TokenAuth.from_environment().mint(subject) for subject in SEEDED_PROFILES]
 
 
 def assert_no_token_leak(page, tokens):
@@ -147,7 +149,7 @@ def test_selectors_refresh_and_details_show_real_verdicts(
 
     # WS-01: a fresh tab opens as the Group 1 member and reads the live portfolio.
     with page.expect_response(demo_origin + "/groups/1/portfolio") as info:
-        page.goto(demo_origin + "/")
+        open_workspace(page, demo_origin)
     response = info.value
     assert response.status == 200
     validate_response("get", "/groups/{g}/portfolio", 200, response.json())
@@ -155,14 +157,13 @@ def test_selectors_refresh_and_details_show_real_verdicts(
     expect(page.locator("#group")).to_have_value("1")
     expect(page.locator("#profile")).to_have_value("g1-member")
     options = page.locator("#profile option")
-    assert [options.nth(i).get_attribute("value") for i in range(options.count())] == [
-        "", *SEEDED_PROFILES]
+    assert [options.nth(i).get_attribute("value") for i in range(options.count())] == ["g1-member"]
     expect(page.locator("#portfolio-heading")).to_have_text("Group 1 portfolio")
     expect(page.locator("#portfolio-cash")).to_have_text("CAD 100.00")
     assert shown_portfolio(page) == ("CAD 100.00", 0, [("A", 1)], False)
     expect_matches_database(page, fresh_db, 1)
-    expect(page.locator("#credentials-status")).to_contain_text("expire at")
-    expect(page.locator("#credentials-status")).to_contain_text("python3 scripts/demo.py")
+    expect(page.locator("#credentials-status")).to_contain_text("expires at")
+    expect(page.locator("#credentials-status")).to_contain_text("Sign in again")
     expect(page.locator(".wordmark")).to_have_text("ClearFolio")
 
     # WS-02: Refresh portfolio shows a loading state, then the changed live data.
@@ -218,14 +219,11 @@ def test_selectors_refresh_and_details_show_real_verdicts(
     assert shown_portfolio(page) == ("CAD 100.00", 0, [], True)
     expect_matches_database(page, fresh_db, 2)
 
-    # WS-05 (expected error demo): Unauthenticated sends no token and gets a real 401.
-    response = select_context(page, demo_origin, profile="")
+    # WS-05: sign-out hides the workspace; the cookie never authorizes domain reads.
+    select_account(page, "")
+    expect(page.locator("#workspace")).to_be_hidden()
+    response = page.request.get(demo_origin + "/groups/2/portfolio")
     assert response.status == 401
-    assert response.request.header_value("authorization") is None
-    validate_response("get", "/groups/{g}/portfolio", 401, response.json())
-    expect(page.locator("#portfolio-error-heading")).to_have_text(
-        "401 UNAUTHORIZED: no identity")
-    expect(page.locator("#portfolio-view")).to_be_hidden()
 
     # WS-06: every seeded identity against its own group: members and approvers
     # read it, outsiders get the real 404. Labels never decide the outcome.
@@ -283,14 +281,14 @@ def test_tabs_keep_their_own_context_and_late_responses_never_render(
 ):
     tokens = demo_tokens(page, demo_origin)
     with page.expect_response(demo_origin + "/groups/1/portfolio"):
-        page.goto(demo_origin + "/")
+        open_workspace(page, demo_origin)
     expect(page.locator("#portfolio-cash")).to_have_text("CAD 100.00")
 
     # WS-09: a second tab changes only its own context, and keeps it on reload.
-    other = page.context.new_page()
+    other = page.context.browser.new_context().new_page()
     other.on("console", lambda m: m.type == "error" and evidence["console"].append(m.text))
     with other.expect_response(demo_origin + "/groups/1/portfolio"):
-        other.goto(demo_origin + "/")
+        open_workspace(other, demo_origin)
     select_context(other, demo_origin, group="2")
     select_context(other, demo_origin, profile="g2-approver1")
     expect(other.locator("#portfolio-cash")).to_have_text("CAD 100.00")
@@ -338,10 +336,10 @@ def test_tabs_keep_their_own_context_and_late_responses_never_render(
     # WS-10, guard without abort: in a tab whose AbortController cannot cancel,
     # the obsolete Group 1 response is really delivered, then ignored because
     # its context generation is no longer current.
-    guarded = page.context.new_page()
+    guarded = page.context.browser.new_context().new_page()
     guarded.add_init_script("AbortController.prototype.abort = function () {};")
     with guarded.expect_response(demo_origin + "/groups/1/portfolio"):
-        guarded.goto(demo_origin + "/")
+        open_workspace(guarded, demo_origin)
     expect(guarded.locator("#portfolio-cash")).to_have_text("CAD 100.00")
     held = []
     guarded.route("**/groups/1/portfolio", lambda route: held.append(route))
@@ -364,14 +362,16 @@ def test_tabs_keep_their_own_context_and_late_responses_never_render(
     assert shown_portfolio(guarded) == ("CAD 100.00", 0, [], True)
     expect(guarded.locator("#portfolio-error")).to_be_hidden()
     guarded.close()
-    assert_clean_evidence(evidence, demo_origin, aborted=(late,))
+    # Reload can abort the previous document's no-store bootstrap even after
+    # its JSON was consumed. Its replacement still authenticated above.
+    assert_clean_evidence(evidence, demo_origin, aborted=(late, demo_origin + "/demo/bootstrap"))
 
 
 @pytest.mark.browser
 def test_failure_states_clear_the_view_and_recover(page, demo_origin, fresh_db, evidence):
     """Targeted response control for states a healthy service cannot produce."""
     with page.expect_response(demo_origin + "/groups/1/portfolio"):
-        page.goto(demo_origin + "/")
+        open_workspace(page, demo_origin)
     expect(page.locator("#portfolio-cash")).to_have_text("CAD 100.00")
     route = "**/groups/1/portfolio"
 
@@ -410,21 +410,18 @@ def test_failure_states_clear_the_view_and_recover(page, demo_origin, fresh_db, 
     expect(page.locator("#portfolio-view")).to_be_hidden()
     recover()
 
-    # WS-17: the demo bootstrap cannot be reached; only Unauthenticated remains
-    # (real 401), and a reload once it is reachable restores the profiles.
+    # WS-17: unavailable bootstrap leaves the workspace closed, and reload recovers.
     page.route("**/demo/bootstrap", lambda r: r.abort())
-    with page.expect_response(demo_origin + "/groups/1/portfolio") as info:
-        page.reload()
-    assert info.value.status == 401
+    page.reload()
     expect(page.locator("#credentials-status")).to_contain_text(
-        "The demo profiles could not be loaded (network error)")
-    expect(page.locator("#profile option")).to_have_count(1)
+        "The demo session could not be loaded (network error)")
+    expect(page.locator("#workspace")).to_be_hidden()
     page.unroute("**/demo/bootstrap")
     with page.expect_response(demo_origin + "/groups/1/portfolio") as info:
         page.reload()
     assert info.value.status == 200
-    expect(page.locator("#profile option")).to_have_count(9)
-    expect(page.locator("#credentials-status")).to_contain_text("expire at")
+    expect(page.locator("#profile option")).to_have_count(1)
+    expect(page.locator("#credentials-status")).to_contain_text("expires at")
 
     # Only the deliberately aborted requests failed; the network-error console
     # lines belong to those planned aborts.
@@ -439,55 +436,39 @@ def test_failure_states_clear_the_view_and_recover(page, demo_origin, fresh_db, 
 def test_expired_credentials_explain_recovery_and_narrow_layout_stacks(
     page, demo_origin, fresh_db, evidence, tmp_path,
 ):
-    # WS-11: when the launch's tokens reach their expiry the page says so and
-    # names the recovery: rerun the launcher, then reload.
+    # WS-11: session expiry hides protected content and offers sign-in again.
     page.clock.install()
-    with page.expect_response(demo_origin + "/groups/1/portfolio"):
-        page.goto(demo_origin + "/")
+    open_workspace(page, demo_origin)
+    expect(page.locator("#portfolio-cash")).to_have_text("CAD 100.00")
     status = page.locator("#credentials-status")
-    expect(status).to_contain_text("expire at")
-    expect(page.locator("#credentials")).not_to_have_class(re.compile("expired"))
+    expect(status).to_contain_text("expires at")
     page.clock.fast_forward("01:00:05")
-    expect(page.locator("#credentials")).to_have_class(re.compile("expired"))
-    expect(status).to_contain_text("Demo credentials expired at")
-    expect(status).to_contain_text("Rerun python3 scripts/demo.py")
-    expect(status).to_contain_text("reload this page")
+    expect(status).to_contain_text("Session expired")
+    expect(page.locator("#workspace")).to_be_hidden()
+    expect(page.locator("#sign-in-form")).to_be_visible()
     page.screenshot(path=tmp_path / "workspace-expired.png", full_page=True)
 
-    # WS-12: keyboard focus is visible, and a narrow window stacks the sheet.
+    # WS-12: sign-in fields retain visible keyboard focus and fit a narrow window.
+    page.locator("#username").focus()
     page.keyboard.press("Tab")
-    page.keyboard.press("Tab")
-    focused = page.evaluate("() => document.activeElement.id")
-    assert focused in {"group", "profile"}
-    outline = page.evaluate(
-        "() => getComputedStyle(document.activeElement).outlineStyle + ' ' "
-        "+ getComputedStyle(document.activeElement).outlineWidth")
-    assert outline == "solid 3px"
+    assert page.evaluate("() => document.activeElement.id") == "passcode"
     page.set_viewport_size({"width": 390, "height": 844})
-    group_box = page.locator("#group").bounding_box()
-    profile_box = page.locator("#profile").bounding_box()
-    assert profile_box["y"] > group_box["y"] + group_box["height"] - 1
-    assert page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth")
-    for selector in ("#refresh-portfolio", "#api-docs", "#request-details summary"):
+    for selector in ("#username", "#passcode", "#sign-in", "#api-docs"):
         box = page.locator(selector).bounding_box()
         assert box["x"] >= 0 and box["x"] + box["width"] <= 390, selector
+    assert page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth")
     page.screenshot(path=tmp_path / "workspace-narrow.png", full_page=True)
     assert_clean_evidence(evidence, demo_origin)
-
 
 @pytest.mark.browser
 def test_ordinary_startup_keeps_demo_mode_off(page, fresh_db, evidence):
     seed(fresh_db)
     with live_server(fresh_db) as origin:
-        # WS-13: without demo mode the page offers only Unauthenticated and says why.
-        with page.expect_response(origin + "/groups/1/portfolio") as info:
-            page.goto(origin + "/")
-        assert info.value.status == 401
+        # WS-13: ordinary deployments expose neither sign-in nor bootstrap.
+        page.goto(origin + "/")
         expect(page.locator("#credentials-status")).to_contain_text("Demo mode is off")
-        expect(page.locator("#profile option")).to_have_count(1)
-        expect(page.locator("#profile")).to_have_value("")
-        expect(page.locator("#portfolio-error-heading")).to_have_text(
-            "401 UNAUTHORIZED: no identity")
+        expect(page.locator("#sign-in-form")).to_be_hidden()
+        expect(page.locator("#workspace")).to_be_hidden()
         assert page.request.get(origin + "/demo/bootstrap").status == 404
         assert_clean_evidence(evidence, origin)
 

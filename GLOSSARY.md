@@ -4,6 +4,17 @@ ClearFolio's workspace for a group to evaluate proposed paper trades and approve
 
 ## Language
 
+**Demo sign-in**:
+Credential check for a configured seeded username, available only in the
+explicitly enabled loopback demo. Ordinary clients use bearer auth.
+
+**Demo session**:
+One account's signed, expiring, HttpOnly cookie scoped to `/demo`. Separate
+browser profiles have independent sessions; tabs in one profile share a
+cookie jar. Bootstrap returns only that account's bearer, held in page memory.
+Sign-out clears the cookie and page token; issued bearers retain their fixed
+expiry. See ADR-0011.
+
 **Group**:
 A collaboration boundary whose members share a portfolio and its proposals, scenarios and ledger transactions.
 

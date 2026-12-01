@@ -153,7 +153,7 @@ Group 1 starts with CAD100 and one A at version 0, matching
 version 0. Neither outsider belongs to either group.
 
 Mint development tokens using the API container's configured environment
-(no login endpoint is provided). Run one command for each seeded identity:
+(ordinary deployments have no login endpoint; the explicit loopback demo uses ADR-0011). Run one command for each seeded identity:
 
 ```sh
 docker compose exec -T api python3 -m clearfolio.auth g1-member
@@ -193,21 +193,21 @@ To call a protected operation:
 
 ## Demo workspace
 
-The workspace is a small branded page for the demo: pick a group and a
-seeded profile independently and read that group's live portfolio (cash in
-CAD, holdings, portfolio version), with a request-details disclosure and a
-link to the API docs. The proposal form arrives in the next slice; its
-initial default is BUY 1 B.
+Sign in with a seeded username and configured passcode. The workspace opens
+on that account's Portfolio (cash in CAD, holdings and version) and shows the
+identity and group beside Sign out. Use separate browser profiles for the
+author and reviewer. The workspace also supports proposals, analysis,
+reviews, Apply, request details and the API docs.
 
 ### Frontend and backend
 
 | Directory | Holds | Never holds |
 | --- | --- | --- |
 | `frontend/` | The workspace page (`index.html`), its stylesheet, its script and the folio mark. Plain files, no build step, served from the same origin. | SQL, the signing secret, token minting, financial calculations or permission rules |
-| `clearfolio/` | HTTP routes, services, domain and risk calculations, persistence, and demo credential preparation (`clearfolio/services/demo.py`) | Workspace markup or application JavaScript |
+| `clearfolio/` | HTTP routes, services, domain and risk calculations, persistence, and demo credential checking and sessions (`clearfolio/services/demo.py`) | Workspace markup or application JavaScript |
 
 `clearfolio/routes/workspace.py` only sends the frontend files (`/` and
-`/frontend/...`) and, in demo mode, the demo bootstrap. The page calls the
+`/frontend/...`) and translates the demo session endpoints. The page calls the
 documented operations; the service decides every 401, 403 and 404.
 
 ### Launch
@@ -219,6 +219,14 @@ below):
 ```sh
 python3 scripts/demo.py --prepare
 ```
+
+Before launching, supply `CLEARFOLIO_DEMO_PASSCODES` in the launcher environment
+as a JSON object mapping seeded usernames (for example `g1-member` and
+`g1-approver1`) to private passcodes. Set it using your environment manager
+or a hidden prompt; do not put the values in source, shell history, URLs or
+logs. At least one seeded account must be configured; unknown account names
+fail startup. The launcher generates independent random bearer-signing and
+session-signing secrets per launch. It never prints credentials.
 
 Then, offline, for every rehearsal:
 
@@ -237,33 +245,41 @@ project's containers and volume. Neither touches the ordinary `compose.yaml`
 project or reads or rewrites `.env`. The demo always uses the
 `prices-demo-v2` fixture. The launcher reads the API's published port from
 Compose, waits for `/health/ready`, and opens the page only when the demo
-bootstrap reports this launch's id, so another healthy service on that port
+`/demo/info` reports this launch's id, so another healthy service on that port
 is never opened. A port already in use is reported as a conflict.
 
-### Demo profiles and credentials
+### Demo sign-in and sessions
 
-Demo mode is on only in the demo project (`CLEARFOLIO_DEMO_MODE=1`); ordinary
-startup leaves it off and `/demo/bootstrap` answers 404. At startup the demo
-API signs one-hour tokens for the eight seeded subjects and keeps them in
-memory. The page fetches them from `/demo/bootstrap` (no-store) and keeps them
-in page memory, never in browser storage. The demo project publishes the API
-on `127.0.0.1` only, which is what keeps the page on host loopback; the route
-also refuses a request whose `Host` is not a loopback name, so a page on
-another site cannot reach it through a rebound DNS name.
-Only the chosen group and profile name are kept, per tab, in session storage.
-There is no endpoint that mints a token for a chosen subject, and the signing
-secret never leaves the server.
+Demo mode is on only in the loopback demo project
+(`CLEARFOLIO_DEMO_MODE=1`). Ordinary startup returns 404 for
+`/demo/session`, `/demo/bootstrap` and `/demo/info`; Swagger and curl
+continue using the development CLI and ordinary bearer authorization.
 
-The profile selector offers Unauthenticated (no token) plus the eight seeded
-subjects; a fresh tab opens as `g1-member` on Group 1. The group and profile
-selectors are independent, so a cross-group read shows the real 404 and
-Unauthenticated shows the real 401. Role labels only describe the seeded
-personas; every request is authorized from current database membership.
+`POST /demo/session` checks the configured username and passcode and sets a
+host-only HttpOnly, SameSite=Strict cookie scoped to `/demo`. Invalid
+credentials return the standard 401 error without identifying which value
+was wrong. The no-store bootstrap now returns only the authenticated
+account's identity, group, role label, expiry and bearer. Passcodes are
+cleared after submission; bearers live only in page memory. Browser
+persistent storage holds neither. The demo API refuses non-loopback Host
+names and foreign Origin headers. Compose publishes its port on 127.0.0.1.
 
-Each launch uses a new random signing secret, so rerunning the launcher
-replaces every token while keeping the data. When the page says the
-credentials expired (after one hour), or a profile gets a 401 "credential
-rejected", rerun `python3 scripts/demo.py` and reload the page.
+Sign in as `g1-member` in one browser profile and `g1-approver1` in another.
+Both land on Group 1 Portfolio with CAD 100.00, A 1 and version 0 on a fresh
+seed. A bad passcode shows a recoverable error. Sign out in the author profile:
+its workspace closes and stays signed out on reload; the reviewer remains
+signed in. Sign in again to continue. Sessions expire after one hour and
+return to sign-in; no launcher restart is needed. A relaunch rotates both
+signing secrets, invalidates old sessions and bearers, and keeps demo data.
+
+The Request group control supports cross-group denial demonstrations while
+the signed-in identity and home group remain visible. It cannot change
+identity. Role labels grant no permission: every domain call, including
+recorded command replay, still verifies the bearer and reads current
+database authorization. Sign-out deletes this profile's cookie and discards
+its page token; an already issued bearer remains valid until expiry, as with
+ordinary bearer clients. See [ADR-0011](docs/adr/0011-demo-sign-in-and-session-isolation.md)
+for the local exception to the no-login rule.
 
 ## Run the tests
 

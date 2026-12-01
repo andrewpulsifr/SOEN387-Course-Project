@@ -27,6 +27,7 @@ import re
 
 import psycopg
 import pytest
+from demo_browser import open_workspace, select_account
 from playwright.sync_api import expect
 
 from contract import validate_response
@@ -578,13 +579,13 @@ def test_legacy_invalid_inaccessible_and_late_reads_clear_the_plots(
             page.click("#refresh-scenario")
     expect_charts(page, first)
     with page.expect_response(is_read) as info:
-        page.select_option("#profile", "g1-outsider")
+        select_account(page, "g1-outsider")
     assert info.value.status == 404
     expect_no_plot(page)
     assert options(page) == [("", "Open a proposal first")]
     with page.expect_response(is_scenario_read):
         with page.expect_response(is_read):
-            page.select_option("#profile", "g1-member")
+            select_account(page, "g1-member")
     expect_review(page, legacy)  # the proposal's latest analysis is read again
     expect_no_plot(page)
     with page.expect_response(is_scenario_read):
@@ -593,11 +594,11 @@ def test_legacy_invalid_inaccessible_and_late_reads_clear_the_plots(
 
     # HC-06: in a tab whose AbortController cannot cancel, a delayed read of the
     # history scenario never restores its plot after a switch or a context change.
-    guarded = page.context.new_page()
+    guarded = page.context.browser.new_context().new_page()
     guarded.on("console", lambda m: m.type == "error" and evidence["console"].append(m.text))
     guarded.add_init_script("AbortController.prototype.abort = function () {};")
     with guarded.expect_response(demo_origin + "/groups/1/portfolio"):
-        guarded.goto(demo_origin + "/")
+        open_workspace(guarded, demo_origin)
     guarded.fill("#open-id", str(pid))
     with guarded.expect_response(is_scenario_read):
         with guarded.expect_response(is_read):

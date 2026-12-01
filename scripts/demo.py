@@ -9,12 +9,12 @@
 The demo is its own Compose project (`clearfolio-demo`, file `compose.demo.yaml`)
 with its own database volume, so it never touches the ordinary project or its
 `.env`. Every launch recreates only the demo API with a new random signing
-secret and launch id: the API prepares fresh one-hour tokens for the seeded
-profiles at startup, and the page receives them on reload. The database
+secrets and launch id. Configured passcodes are required in the environment;
+each browser profile signs in before receiving its own one-hour bearer. The database
 container and volume are kept unless `--fresh` is given.
 
 The launcher finds the API's published port with `docker compose port`, waits
-for `/health/ready`, and accepts the listener only if its demo bootstrap
+for `/health/ready`, and accepts the listener only if its credential-free /demo/info
 reports this launch's id, so an unrelated healthy service is never opened.
 No token or secret is printed.
 
@@ -69,6 +69,8 @@ def compose_env(api_port, db_port, secret, launch_id):
         "CLEARFOLIO_DEMO_DB_PORT": str(db_port),
         "CLEARFOLIO_DEMO_TOKEN_SECRET": secret,
         "CLEARFOLIO_DEMO_LAUNCH_ID": launch_id,
+        "CLEARFOLIO_DEMO_SESSION_SECRET": secrets.token_urlsafe(48),
+        "CLEARFOLIO_DEMO_PASSCODES": os.environ.get("CLEARFOLIO_DEMO_PASSCODES", ""),
     })
     return env
 
@@ -108,7 +110,7 @@ def verify_listener(origin, launch_id):
         status, _ = get_json(origin + "/health/ready")
         if status != 200:
             return False
-        status, body = get_json(origin + "/demo/bootstrap")
+        status, body = get_json(origin + "/demo/info")
     except (URLError, OSError, ValueError):
         return False
     return status == 200 and isinstance(body, dict) and body.get("launchId") == launch_id
@@ -126,6 +128,9 @@ def wait_for_api(origin, launch_id, timeout):
 
 
 def launch(args):
+    if not os.environ.get("CLEARFOLIO_DEMO_PASSCODES"):
+        raise LaunchError("Set CLEARFOLIO_DEMO_PASSCODES to a JSON object of seeded usernames "
+                          "and private passcodes in the launcher environment.")
     if not all(image_present(image) for image in (API_IMAGE, DB_IMAGE, PROVIDER_IMAGE)):
         raise LaunchError(
             f"The demo images are not prepared ({API_IMAGE}, {DB_IMAGE}). While online, "
@@ -156,8 +161,8 @@ def launch(args):
     url = origin + "/"
     print(f"ClearFolio demo ready at {url}")
     print(f"Project {args.project}, fixture prices-demo-v2, database on 127.0.0.1:{args.db_port}.")
-    print("Demo tokens last one hour. When the page says they expired (or a profile gets 401),")
-    print("rerun this command and reload the page; the demo data is kept.")
+    print("Sign in with your configured seeded username and passcode in each browser profile.")
+    print("Sessions last one hour; sign in again after expiry. Relaunch keeps demo data.")
     if not args.no_open:
         webbrowser.open(url)
     return url

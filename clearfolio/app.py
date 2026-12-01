@@ -14,7 +14,7 @@ from clearfolio.fixture import DEFAULT_FIXTURE_NAME, select_fixture
 from clearfolio.routes import (
     docs, errors, health, portfolio, proposals, request_log, scenarios, workspace,
 )
-from clearfolio.services.demo import prepare_demo_credentials
+from clearfolio.services.demo import DemoSessions
 from clearfolio.services.proposals import ProposalService
 
 DEFAULT_MAX_CONTENT_LENGTH = 64 * 1024  # bytes; larger bodies get 400
@@ -33,13 +33,14 @@ def create_app(config=None, *, proposal_repository_factory=PostgresProposalRepos
         # Explicit, default-off local demo; only "1" enables it.
         DEMO_MODE=os.environ.get("CLEARFOLIO_DEMO_MODE") == "1",
         DEMO_LAUNCH_ID=os.environ.get("CLEARFOLIO_DEMO_LAUNCH_ID", ""),
+        DEMO_SESSION_SECRET=os.environ.get("CLEARFOLIO_DEMO_SESSION_SECRET", ""),
+        DEMO_PASSCODES=os.environ.get("CLEARFOLIO_DEMO_PASSCODES", ""),
+        DEMO_SESSION_SECONDS=os.environ.get("CLEARFOLIO_DEMO_SESSION_SECONDS", "3600"),
     )
     app.config.update(config or {})
     app.extensions["token_auth"] = TokenAuth.from_environment()
     if app.config["DEMO_MODE"]:
-        # Prepared once per process at startup and held only in memory.
-        app.extensions["demo_credentials"] = prepare_demo_credentials(
-            app.extensions["token_auth"], app.config["DEMO_LAUNCH_ID"])
+        app.extensions["demo_sessions"] = DemoSessions(app.extensions["token_auth"], app.config)
     app.extensions["proposal_service"] = ProposalService(
         proposal_repository_factory(app.config["DATABASE_URL"]),
         select_fixture(app.config["PRICE_FIXTURE"]),

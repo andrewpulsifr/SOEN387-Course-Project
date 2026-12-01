@@ -14,6 +14,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 body {
   margin: 0;
@@ -84,11 +85,13 @@ a { color: var(--pine); }
   border: 1px solid var(--rule);
   border-radius: 4px;
 }
-.sheet > section { padding: 24px 0; border-bottom: 1px solid var(--rule); }
-.sheet > section:last-child { border-bottom: 0; }
+.sheet > section, #workspace > section { padding: 24px 0; border-bottom: 1px solid var(--rule); }
+.sheet > section:last-child, #workspace > section:last-child { border-bottom: 0; }
 
 .credentials h2 { margin-top: 0; font-size: 18px; }
 .credentials p { margin: 4px 0; }
+#sign-in-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin: 12px 0; }
+.credentials input { width: 16rem; max-width: 100%; }
 .credentials.expired #credentials-status { color: var(--error); font-weight: 600; }
 .note { color: var(--muted); font-size: 14px; }
 code { font-family: var(--mono); font-size: 0.95em; }
@@ -116,7 +119,7 @@ h3 { font-family: var(--serif); font-weight: 400; font-size: 18px; margin: 16px 
 .row, .lookup, .open { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 16px; }
 .lookup { margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--rule); }
 .field.action { padding-top: 25px; }
-input[type="text"], textarea {
+input[type="text"], input[type="password"], textarea {
   font: inherit; min-height: 40px; padding: 6px 10px; width: 10rem;
   background: var(--surface); color: var(--ink);
   border: 1px solid var(--muted); border-radius: 4px;

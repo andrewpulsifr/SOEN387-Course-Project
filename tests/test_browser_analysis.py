@@ -33,6 +33,7 @@ import re
 
 import psycopg
 import pytest
+from demo_browser import open_workspace, select_account
 from playwright.sync_api import expect
 
 from contract import validate_response
@@ -160,7 +161,7 @@ def wait(page, ms):
 
 def open_page(page, origin):
     with page.expect_response(origin + "/groups/1/portfolio"):
-        page.goto(origin + "/")
+        open_workspace(page, origin)
     expect(page.locator("#portfolio-cash")).to_have_text("CAD 100.00")
 
 
@@ -585,20 +586,19 @@ def test_interrupted_analyze_access_changes_and_late_responses(
     sent = []
     page.on("request", lambda r: SCENARIO_READ.search(r.url) and sent.append(r.url))
     with page.expect_response(is_read) as info:
-        page.select_option("#profile", "g1-outsider")
+        select_account(page, "g1-outsider")
     assert info.value.status == 404
     expect_cleared(page)
     assert options(page) == [("", "Open a proposal first")]
     expect(page.locator("#analyze")).to_be_disabled()
     expect(page.locator("#scenario-error")).to_be_hidden()
-    with page.expect_response(is_read) as info:
-        page.select_option("#profile", "")
-    assert info.value.status == 401
+    select_account(page, "")
+    expect(page.locator("#sign-in-form")).to_be_visible()
     expect_cleared(page)
     assert sent == []
     with page.expect_response(is_scenario_read) as read:  # the latest is read again
         with page.expect_response(is_read):
-            page.select_option("#profile", "g1-member")
+            select_account(page, "g1-member")
     assert read.value.status == 200
     expect_review(page, saved(fresh_db, second_id))
     set_membership(fresh_db, "g1-member", 1, None)
@@ -654,11 +654,11 @@ def test_interrupted_analyze_access_changes_and_late_responses(
     # SC-15 (continued): in a tab whose AbortController cannot cancel, obsolete
     # scenario reads (a superseded selection, then an earlier identity) are
     # delivered and ignored.
-    guarded = page.context.new_page()
+    guarded = page.context.browser.new_context().new_page()
     guarded.on("console", lambda m: m.type == "error" and evidence["console"].append(m.text))
     guarded.add_init_script("AbortController.prototype.abort = function () {};")
     with guarded.expect_response(demo_origin + "/groups/1/portfolio"):
-        guarded.goto(demo_origin + "/")
+        open_workspace(guarded, demo_origin)
     guarded.fill("#open-id", str(pid))
     with guarded.expect_response(is_scenario_read):
         with guarded.expect_response(is_read):
@@ -683,9 +683,8 @@ def test_interrupted_analyze_access_changes_and_late_responses(
     held = []
     guarded.route(old, lambda route: held.append(route))
     guarded.select_option("#scenario-select", str(lost_id))
-    with guarded.expect_response(is_read) as info:
-        guarded.select_option("#profile", "")
-    assert info.value.status == 401
+    select_account(guarded, "")
+    expect(guarded.locator("#sign-in-form")).to_be_visible()
     with guarded.expect_response(is_scenario_read) as info:
         held[0].continue_()
     guarded.unroute(old)
@@ -694,8 +693,7 @@ def test_interrupted_analyze_access_changes_and_late_responses(
     wait(guarded, 100)
     expect_cleared(guarded)
     expect(guarded.locator("#scenario-error")).to_be_hidden()
-    expect(guarded.locator("#proposal-error-heading")).to_have_text(
-        "401 UNAUTHORIZED: no identity")
+    expect(guarded.locator("#workspace")).to_be_hidden()
     assert_no_token_leak(guarded, tokens)
     guarded.close()
 

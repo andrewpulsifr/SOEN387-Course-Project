@@ -30,6 +30,7 @@ import json
 import re
 
 import pytest
+from demo_browser import open_workspace, select_account
 from playwright.sync_api import expect
 
 from contract import validate_response
@@ -54,7 +55,7 @@ STALE_LABEL = "Reviewed evidence kept: approval refused (409 STALE_PORTFOLIO)"
 
 def new_tab(page, origin, evidence, profile, *, guarded=False):
     """Open another tab (its own sessionStorage) and choose `profile` in Group 1."""
-    tab = page.context.new_page()
+    tab = page.context.browser.new_context().new_page()
     tab.on("console", lambda m: m.type == "error" and evidence["console"].append(m.text))
     tab.on("requestfailed", lambda r: evidence["failed"].append(r.url))
     tab.on("request", lambda r: evidence["origins"].add(re.match(r"^\w+://[^/]+", r.url)[0]))
@@ -62,7 +63,7 @@ def new_tab(page, origin, evidence, profile, *, guarded=False):
         tab.add_init_script("AbortController.prototype.abort = function () {};")
     open_page(tab, origin)
     with tab.expect_response(origin + "/groups/1/portfolio"):
-        tab.select_option("#profile", profile)
+        select_account(tab, profile)
     return tab
 
 
@@ -92,7 +93,7 @@ def test_two_tabs_stale_approval_conflict_and_deliberate_recovery(
     sent_a = watch_commits(page)
     open_page(page, demo_origin)
     with page.expect_response(demo_origin + "/groups/1/portfolio"):
-        page.select_option("#profile", "g1-approver1")
+        select_account(page, "g1-approver1")
     tab_b = new_tab(page, demo_origin, evidence, "g1-approver2")
     sent_b = watch_commits(tab_b)
 
@@ -355,7 +356,7 @@ def test_late_responses_and_access_refusals_across_context_changes(
         tab.select_option("#group", "2")
     assert info.value.status == 404  # g1-approver1 in Group 2: the real cross-group 404
     with tab.expect_response(demo_origin + "/groups/2/portfolio") as info:
-        tab.select_option("#profile", "g2-member")
+        select_account(tab, "g2-member")
     assert info.value.status == 200
     for route in held:
         with tab.expect_response(lambda r, url=route.request.url: r.url == url) as info:
@@ -380,12 +381,12 @@ def test_late_responses_and_access_refusals_across_context_changes(
         with tab.expect_response(is_read):
             tab.select_option("#group", "1")
     with tab.expect_response(is_read) as info:
-        tab.select_option("#profile", "g1-member")
+        select_account(tab, "g1-member")
     assert info.value.status == 200
     pid_3 = create(tab, fresh_db, side="BUY", security="C", quantity="3").json()["proposalId"]
     response, _ = analyze(tab)
     sid_3 = response.json()["scenarioId"]
-    tab.select_option("#profile", "g1-approver2")
+    select_account(tab, "g1-approver2")
     expect(tab.locator("#scenario-state")).to_have_text("READY")
     unchanged = commit_state(fresh_db)
     refused = commit_refused(tab)
@@ -395,7 +396,7 @@ def test_late_responses_and_access_refusals_across_context_changes(
     assert json.loads(member_body) == {"scenarioId": sid_3, "expectedVersion": 1}
     expect(tab.locator("#commit-error-heading")).to_have_text("403 FORBIDDEN: author required")
     with tab.expect_response(is_read) as info:
-        tab.select_option("#profile", "g1-outsider")
+        select_account(tab, "g1-outsider")
     assert info.value.status == 404
     expect(tab.locator("#proposal-error-heading")).to_have_text(
         "404 NOT_FOUND: not visible to g1-outsider")
@@ -409,12 +410,11 @@ def test_late_responses_and_access_refusals_across_context_changes(
     refused = commit_refused(tab, "#replay-commit")
     assert refused.status == 404 and sent[3][0] == member_body
     validate_response("post", COMMIT_PATH, 404, refused.json())
-    with tab.expect_response(is_read) as info:
-        tab.select_option("#profile", "")
-    assert info.value.status == 401
-    refused = commit_refused(tab, "#replay-commit")
-    assert refused.status == 401 and sent[4] == (member_body, sent[2][1], False)
-    expect(tab.locator("#commit-error-heading")).to_have_text("401 UNAUTHORIZED: no identity")
+    select_account(tab, "")
+    expect(tab.locator("#sign-in-form")).to_be_visible()
+    status, body = request_json(demo_origin, f"/groups/1/proposals/{pid_3}/commit",
+                               body=member_body.encode(), key=sent[2][1])
+    assert status == 401
     for hidden in ("#proposal-view", "#scenario-view", "#portfolio-view", "#receipt"):
         expect(tab.locator(hidden)).to_be_hidden()
     assert commit_state(fresh_db) == unchanged

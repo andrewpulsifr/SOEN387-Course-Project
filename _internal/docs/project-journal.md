@@ -2892,3 +2892,25 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Publish the approved ClearFolio workspace tickets
 - **Decision:** Published and verified issues #46–#52 as seven native sub-issues of workspace spec #45, all labeled ready-for-agent. Verified seven native blocking links: #47 by #46, #48 by #47, #49 by #48, #50 by #49, #51 by #47, and #52 by #50 and #51. The parent remains open and outside the queue. #46 is the only startable workspace ticket.
 - **Reason:** The owner approved the seven-slice breakdown. D-0178, D-0179 and I-0134 govern the follow-up. Each issue has scoped CP or definition-of-done criteria and verified CR references. CR-03, CR-06, CR-17, CR-21, CR-24, CR-26, CR-29, CR-43–CR-46, CR-50 and CR-76 support the contract, authorization, concurrency, migration, outbox, rehearsal and collection decisions. No new course source was required.
+
+## I-0135 · issue · 2026-12-01 01:19
+
+- **Stage:** 4
+- **Title:** Chromium requires sandbox exception for local validation
+- **Body:** The first Chromium run failed before opening a page: macOS MachPortRendezvous bootstrap_check_in was denied by the execution sandbox. HTTP session tests passed 12 with zero skips. Run the existing Playwright setup outside the command sandbox to exercise the real browser and database; no configuration or credentials are changed.
+- **Ticket:** #46
+
+## I-0136 · issue · 2026-12-01 01:19
+
+- **Stage:** 4
+- **Title:** Expected running database is unavailable
+- **Body:** The real browser run reached database setup but 127.0.0.1:5432 refused the connection; docker compose ps showed no running ordinary project containers. Start a disposable clearfolio-ticket46 Compose project with .env.example values for real-database and live validation, then tear down only that project.
+- **Ticket:** #46
+
+## D-0181 · decision · 2026-12-01 01:32
+
+- **Stage:** 4
+- **Title:** Demo-only sign-in supersedes the no-login rule
+- **Decision:** ADR-0011 replaces the all-account bootstrap with configured seeded credentials, a one-account expiring HttpOnly session and an in-memory bearer bounded by the session expiry. Separate browser profiles isolate author and reviewer. Ordinary deployments expose no demo session endpoints; domain bearer verification and database authorization, including replay, are retained.
+- **Reason:** Implements #46 under D-0178 and I-0134. ENG choose bounded signed local sessions rather than production account infrastructure; sign-out clears the browser cookie and page bearer, while issued credentials retain their fixed expiry. CR-24 Chapter 8 section 8.4 PDF pp5-6 and CR-64 Chapter 11 section 11.2 PDF pp2-3 were reopened through course_source.py and support verification and environment secrets, not the demo flow itself.
+- **ADR:** docs/adr/0011-demo-sign-in-and-session-isolation.md

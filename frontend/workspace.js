@@ -13,8 +13,6 @@
 "use strict";
 
 (() => {
-  const DEFAULT_GROUP = "1";
-  const DEFAULT_SUBJECT = "g1-member";
   const RELAUNCH = "python3 scripts/demo.py";
   const SIDES = ["BUY", "SELL"];
   const SECURITIES = ["A", "B", "C"];
@@ -33,8 +31,7 @@
     rollingWindow: 20,
     degreesOfFreedomAdjustment: 1,
   };
-  const tokens = new Map(); // subject -> bearer token (memory only)
-  const profiles = new Map(); // subject -> {groupId, role}
+  const tokens = new Map(); // Only the signed-in account; bearer held in memory.
   let expiresAt = null;
   let portfolioGeneration = 0; // bumped on every context change or portfolio refresh
   let inflight = null; // AbortController of the current portfolio read
@@ -89,11 +86,11 @@
     const section = $("credentials");
     section.classList.toggle("expired", credentialsExpired());
     if (expiresAt === null) return;
-    status.textContent = credentialsExpired()
-      ? `Demo credentials expired at ${clockTime(expiresAt)}. Rerun ${RELAUNCH} `
-        + "(your demo data is kept) and reload this page to receive fresh ones."
-      : `${profiles.size} demo profiles prepared for this launch. Their tokens expire at `
-        + `${clockTime(expiresAt)}; after that, rerun ${RELAUNCH} and reload this page.`;
+    if (credentialsExpired()) {
+      signedOut("Session expired. Sign in again.");
+    } else {
+      status.textContent = `Session expires at ${clockTime(expiresAt)}. Sign in again after expiry.`;
+    }
   }
 
   async function loadProfiles() {
@@ -102,33 +99,102 @@
     try {
       response = await fetch("/demo/bootstrap", { cache: "no-store" });
     } catch {
-      status.textContent = "The demo profiles could not be loaded (network error). "
+      status.textContent = "The demo session could not be loaded (network error). "
         + `Check that ${RELAUNCH} is running, then reload.`;
       return;
     }
     if (response.status === 404) {
-      status.textContent = "Demo mode is off for this service, so only Unauthenticated is "
-        + `available. Start the demo with ${RELAUNCH}.`;
+      status.textContent = `Demo mode is off. Start the local demo with ${RELAUNCH}. `
+        + "Ordinary clients can authorize with a bearer at API docs.";
+      $("sign-in-form").hidden = true;
+      return;
+    }
+    if (response.status === 401) {
+      signedOut("Sign in to your demo account.");
       return;
     }
     const body = await response.json().catch(() => null);
-    if (!response.ok || !body || !Array.isArray(body.profiles)) {
-      status.textContent = `The demo profiles could not be loaded (HTTP ${response.status}).`;
+    if (!response.ok || !body || typeof body.subject !== "string" || typeof body.token !== "string") {
+      status.textContent = `The demo session could not be loaded (HTTP ${response.status}).`;
       return;
     }
     const select = $("profile");
-    for (const p of body.profiles) {
-      tokens.set(p.subject, p.token);
-      profiles.set(p.subject, { groupId: p.groupId, role: p.role });
-      const option = document.createElement("option");
-      option.value = p.subject;
-      option.textContent = `${p.subject} · ${roleLabel(p)}`;
-      select.append(option);
-    }
+    tokens.clear();
+    select.replaceChildren();
+    tokens.set(body.subject, body.token);
+    const option = document.createElement("option");
+    option.value = body.subject;
+    option.textContent = `${body.subject} · ${roleLabel(body)}`;
+    select.append(option);
     expiresAt = body.expiresAt;
+    select.value = body.subject;
+    $("group").value = String(body.groupId);
+    $("signed-in-identity").textContent = `${body.subject} · Group ${body.groupId}`;
+    $("sign-in-form").hidden = true;
+    $("sign-out").hidden = false;
+    $("context").hidden = false;
+    $("workspace").hidden = false;
     showCredentials();
     const remaining = expiresAt * 1000 - Date.now();
     if (remaining > 0) window.setTimeout(showCredentials, remaining);
+    onContextChange();
+  }
+
+  function signedOut(message) {
+    tokens.clear();
+    expiresAt = null;
+    contextGeneration += 1;
+    portfolioGeneration += 1;
+    accessGeneration += 1;
+    if (inflight) inflight.abort();
+    clearPortfolio();
+    clearProtectedProposals();
+    clearDetails();
+    clearCommitOutcome();
+    $("profile").replaceChildren(new Option("Signed out", ""));
+    $("workspace").hidden = true;
+    $("sign-out").hidden = true;
+    $("context").hidden = true;
+    $("sign-in-form").hidden = false;
+    $("signed-in-identity").textContent = "";
+    $("credentials-status").textContent = message;
+    $("passcode").value = "";
+  }
+
+  async function signIn(event) {
+    event.preventDefault();
+    $("sign-in").disabled = true;
+    $("sign-in-error").hidden = true;
+    try {
+      const response = await fetch("/demo/session", { method: "POST", cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: $("username").value, passcode: $("passcode").value }) });
+      $("passcode").value = "";
+      if (response.status !== 204) {
+        $("sign-in-error").textContent = response.status === 401
+          ? "Username or passcode was not accepted. Try again."
+          : `Sign-in failed (HTTP ${response.status}). Try again.`;
+        $("sign-in-error").hidden = false;
+        return;
+      }
+      await loadProfiles();
+    } catch {
+      $("passcode").value = "";
+      $("sign-in-error").textContent = "Sign-in could not reach the service. Try again.";
+      $("sign-in-error").hidden = false;
+    } finally {
+      $("sign-in").disabled = false;
+    }
+  }
+
+  async function signOut() {
+    try {
+      const response = await fetch("/demo/session", { method: "DELETE", cache: "no-store" });
+      if (response.status !== 204) throw new Error();
+      signedOut("Signed out. Sign in to continue.");
+    } catch {
+      $("credentials-status").textContent = "Sign-out could not reach the service. Try again.";
+    }
   }
 
   function context() {
@@ -142,6 +208,7 @@
   // One HTTP call. `response` is null when no response arrived (network error
   // or abort); the caller decides what that means for its operation.
   async function call(method, path, ctx, { json, signal, key } = {}) {
+    const identityAtSend = contextGeneration;
     const headers = { Accept: "application/json" };
     const token = ctx.subject ? tokens.get(ctx.subject) : null;
     if (token) headers.Authorization = `Bearer ${token}`;
@@ -154,6 +221,9 @@
     try {
       const response = await fetch(path, init);
       const body = await response.json().catch(() => undefined);
+      if (response.status === 401 && ctx.subject && identityAtSend === contextGeneration) {
+        signedOut("Session rejected. Sign in again.");
+      }
       return { response, body };
     } catch {
       return { response: null, body: undefined };
@@ -193,8 +263,7 @@
     }
     if (status === 401) {
       return [`401 ${code}: credential rejected`, `The service did not accept ${who(ctx)}'s demo `
-        + "token. Demo tokens last one hour and are replaced on every launch: rerun "
-        + `${RELAUNCH} (your demo data is kept) and reload this page.`];
+        + "token. Sign in again to continue."];
     }
     if (status === 404) {
       return [`404 ${code}: not visible to ${who(ctx)}`, `The service did not show ${what} to `
@@ -1762,13 +1831,8 @@
   }
 
   async function start() {
-    await loadProfiles();
-    const group = session.get("clearfolio.group");
-    const subject = session.get("clearfolio.subject");
-    // A fresh tab opens as the Group 1 member; a reloaded tab keeps its own choice.
-    $("group").value = group === "1" || group === "2" ? group : DEFAULT_GROUP;
-    const wanted = subject !== null ? subject : DEFAULT_SUBJECT;
-    $("profile").value = tokens.has(wanted) ? wanted : "";
+    $("sign-in-form").addEventListener("submit", signIn);
+    $("sign-out").addEventListener("click", signOut);
     $("group").addEventListener("change", onContextChange);
     $("profile").addEventListener("change", onContextChange);
     $("refresh-portfolio").addEventListener("click", refreshPortfolio);
@@ -1790,9 +1854,7 @@
     $("refresh-scenario").addEventListener("click", refreshScenarios);
     $("commit").addEventListener("click", commitProposal);
     $("replay-commit").addEventListener("click", replayCommit);
-    refreshPortfolio();
-    showActiveProposal();
-    refreshLists();
+    await loadProfiles();
   }
 
   start();

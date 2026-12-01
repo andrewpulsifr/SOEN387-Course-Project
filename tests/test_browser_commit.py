@@ -30,6 +30,7 @@ import re
 
 import psycopg
 import pytest
+from demo_browser import open_workspace, select_account
 from playwright.sync_api import expect
 
 from contract import validate_response
@@ -143,7 +144,7 @@ def reread_as(page, profile):
     """Change the profile while a proposal is active; wait for its scenario read."""
     with page.expect_response(is_scenario_read):
         with page.expect_response(is_read):
-            page.select_option("#profile", profile)
+            select_account(page, profile)
 
 
 def api_commit(origin, url, side, security, quantity, key):
@@ -198,7 +199,7 @@ def test_member_refusal_commit_receipt_and_exact_replay(
         "Open a DRAFT proposal and choose a READY analysis to commit it.")
     expect(page.locator("#attempt-note")).to_have_text(
         "No commit attempted in Group 1 from this tab.")
-    page.select_option("#profile", "g1-approver1")
+    select_account(page, "g1-approver1")
     pid = create(page, fresh_db, side="BUY", security="C", quantity="2").json()["proposalId"]
     expect(page.locator("#commit")).to_be_disabled()
     expect(page.locator("#commit-note")).to_have_text(
@@ -326,7 +327,7 @@ def test_member_refusal_commit_receipt_and_exact_replay(
     expect(page.locator("#commit-error-heading")).to_have_text(
         "403 FORBIDDEN: author required")
     with page.expect_response(is_read) as info:
-        page.select_option("#profile", "g1-outsider")
+        select_account(page, "g1-outsider")
     assert info.value.status == 404
     refused = commit_refused(page, "#replay-commit")
     assert refused.status == 404
@@ -335,12 +336,12 @@ def test_member_refusal_commit_receipt_and_exact_replay(
         "404 NOT_FOUND: not visible to g1-outsider")
     for view in ("#proposal-view", "#scenario-view", "#portfolio-view", "#receipt"):
         expect(page.locator(view)).to_be_hidden()
-    with page.expect_response(is_read):
-        page.select_option("#profile", "")
-    refused = commit_refused(page, "#replay-commit")
-    assert refused.status == 401 and sent[5] == (first_body, first_key, False)
-    validate_response("post", COMMIT_PATH, 401, refused.json())
-    expect(page.locator("#commit-error-heading")).to_have_text("401 UNAUTHORIZED: no identity")
+    select_account(page, "")
+    expect(page.locator("#workspace")).to_be_hidden()
+    status, body = request_json(demo_origin, f"/groups/1/proposals/{pid}/commit",
+                               body=first_body.encode(), key=first_key)
+    assert status == 401
+    validate_response("post", COMMIT_PATH, 401, body)
     assert commit_state(fresh_db) == moved
 
     # CM-07: the same key with a changed body is refused over real HTTP; the
@@ -372,7 +373,7 @@ def test_outcome_unknown_after_a_real_commit_and_exact_replay(
     sent = watch_commits(page)
     open_page(page, demo_origin)
     with page.expect_response(demo_origin + "/groups/1/portfolio"):
-        page.select_option("#profile", "g1-approver1")
+        select_account(page, "g1-approver1")
     pid = create(page, fresh_db, side="BUY", security="C", quantity="1").json()["proposalId"]
     response, _ = analyze(page)
     sid = response.json()["scenarioId"]
@@ -448,7 +449,7 @@ def test_stale_conflict_stored_failure_legacy_commit_and_late_response(
     sent = watch_commits(page)
     open_page(page, demo_origin)
     with page.expect_response(demo_origin + "/groups/1/portfolio"):
-        page.select_option("#profile", "g1-approver1")
+        select_account(page, "g1-approver1")
     pid = create(page, fresh_db, side="BUY", security="C", quantity="1").json()["proposalId"]
     response, _ = analyze(page)
     old_sid = response.json()["scenarioId"]
@@ -606,7 +607,7 @@ def test_commit_keyboard_details_and_narrow_layout(
     tokens = demo_tokens(page, demo_origin)
     sent = watch_commits(page)
     open_page(page, demo_origin)
-    page.select_option("#profile", "g1-approver1")
+    select_account(page, "g1-approver1")
     pid = create(page, fresh_db, side="BUY", security="C", quantity="3").json()["proposalId"]
     response, _ = analyze(page)
     sid = response.json()["scenarioId"]

@@ -40,6 +40,7 @@ try:
 except ImportError as exc:  # pragma: no cover - exercised only on a broken setup
     pytest.fail(f"Browser tests need the pinned Playwright stack ({exc}).", pytrace=False)
 
+from demo_browser import open_workspace, select_account, account_token
 from clearfolio.db.seed import seed
 from conftest import TEST_ENV
 from live_server import live_server
@@ -108,9 +109,12 @@ def ready_origin(result):
     return match.group(1)
 
 
-def bootstrap(page, origin):
-    body = page.request.get(origin + "/demo/bootstrap").json()
-    return body["launchId"], {p["subject"]: p["token"] for p in body["profiles"]}
+def bootstrap(origin):
+    body = http_get(origin + "/demo/info")[2]
+    return body["launchId"], {
+        subject: account_token(origin, subject)
+        for subject in (f"g{g}-{suffix}" for g in (1, 2)
+                        for suffix in ("member", "approver1", "approver2", "outsider"))}
 
 
 def commit_sell_one_a(page, origin, tokens):
@@ -190,12 +194,12 @@ def test_launcher_preserves_refreshes_and_resets_only_its_own_project(
     origin = ready_origin(first)
     assert origin == f"http://127.0.0.1:{api_port}"
     with page.expect_response(origin + "/groups/1/portfolio") as info:
-        page.goto(origin + "/")
+        open_workspace(page, origin)
     assert info.value.status == 200
     expect(page.locator("#profile")).to_have_value("g1-member")
     expect(page.locator("#portfolio-cash")).to_have_text("CAD 100.00")
     assert shown_portfolio(page) == ("CAD 100.00", 0, [("A", 1)], False)
-    first_launch, first_tokens = bootstrap(page, origin)
+    first_launch, first_tokens = bootstrap(origin)
     assert sorted(first_tokens) == sorted(
         f"g{g}-{s}" for g in (1, 2) for s in ("member", "approver1", "approver2", "outsider"))
     for token in first_tokens.values():
@@ -216,15 +220,13 @@ def test_launcher_preserves_refreshes_and_resets_only_its_own_project(
     with page.expect_response(origin + "/groups/1/portfolio") as info:
         page.click("#refresh-portfolio")
     assert info.value.status == 401
-    expect(page.locator("#portfolio-error-heading")).to_have_text(
-        "401 UNAUTHORIZED: credential rejected")
-    expect(page.locator("#portfolio-error-text")).to_contain_text("rerun python3 scripts/demo.py")
-    expect(page.locator("#portfolio-view")).to_be_hidden()
+    expect(page.locator("#workspace")).to_be_hidden()
+    expect(page.locator("#sign-in-form")).to_be_visible()
     with page.expect_response(origin + "/groups/1/portfolio") as info:
-        page.reload()
+        open_workspace(page, origin)
     assert info.value.status == 200
     assert shown_portfolio(page) == ("CAD 200.00", 1, [], True)
-    second_launch, second_tokens = bootstrap(page, origin)
+    second_launch, second_tokens = bootstrap(origin)
     assert second_launch != first_launch
     assert set(second_tokens.values()).isdisjoint(first_tokens.values())
     assert snapshot(demo_db) == changed
@@ -234,7 +236,7 @@ def test_launcher_preserves_refreshes_and_resets_only_its_own_project(
     assert ready_origin(third) == origin
     assert "Fresh start: deleting only the " + demo_project in third.stdout
     with page.expect_response(origin + "/groups/1/portfolio") as info:
-        page.reload()
+        open_workspace(page, origin)
     assert info.value.status == 200
     assert shown_portfolio(page) == ("CAD 100.00", 0, [("A", 1)], False)
     reset = snapshot(demo_db)
@@ -369,10 +371,10 @@ def test_offline_rehearsal_runs_the_whole_workflow_on_prepared_images(
     assert not {"_internal", "tests", "scripts", "docs", ".env"} & set(entries), entries
     assert served == {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
                       for p in (REPO / "frontend").iterdir()}
-    status, headers, body = http_get(origin + "/demo/bootstrap")
+    status, headers, body = http_get(origin + "/demo/info")
     assert status == 200 and "no-store" in headers["Cache-Control"]
-    assert started + 3600 - 2 <= body["expiresAt"] <= ended + 3600 + 2  # one hour from launch
-    tokens = {p["subject"]: p["token"] for p in body["profiles"]}
+    _, tokens = bootstrap(origin)
+    assert http_get(origin + "/demo/bootstrap")[0] == 401
     status, _, refused = http_get(origin + "/demo/bootstrap", host="example.com")
     assert status == 404 and "profiles" not in refused  # loopback Host names only
     demo_db = database_url(db_port)
@@ -435,11 +437,11 @@ def test_offline_rehearsal_runs_the_whole_workflow_on_prepared_images(
         narrow_and_back(tab_a, shots, "03-error-403")
 
         # Tab B commits a separate SELL 1 A as an approver: receipt equals SQL.
-        tab_b = context.new_page()
+        tab_b = browser.new_context(viewport=DESKTOP).new_page()
         watch(tab_b, origin, seen)
         open_page(tab_b, origin)
         with tab_b.expect_response(origin + "/groups/1/portfolio"):
-            tab_b.select_option("#profile", "g1-approver2")
+            select_account(tab_b, "g1-approver2")
         pid_b = create(tab_b, demo_db, side="SELL", security="A", quantity="1").json()["proposalId"]
         analyze(tab_b)
         approved = tab_b.request.post(
@@ -483,8 +485,8 @@ def test_offline_rehearsal_runs_the_whole_workflow_on_prepared_images(
         assert seen["failed"] == []
         planned = [t for t in seen["console"] if PLANNED.search(t)]
         unexpected = [t for t in seen["console"] if not PLANNED.search(t)]
-        assert unexpected == [] and len(planned) == 2  # the 403 and the stale 409
-        assert {status for _, _, status in seen["network"]} <= {200, 201, 202, 403, 409}
+        assert unexpected == [] and len(planned) == 4  # two signed-out bootstraps, 403, 409
+        assert {status for _, _, status in seen["network"]} <= {200, 201, 202, 204, 401, 403, 409}
         (tmp_path / "evidence.json").write_text(json.dumps({
             "origin": origin, "browser": browser.version, "external": external,
             "planned_console": planned, "unexpected_console": unexpected,
@@ -497,8 +499,7 @@ def test_offline_rehearsal_runs_the_whole_workflow_on_prepared_images(
     # saved scenario reads back equal to its JSON before, on the same fixture.
     second = launcher("--no-open", "--project", demo_project, *ports)
     assert ready_origin(second) == origin
-    status, _, body = http_get(origin + "/demo/bootstrap")
-    new_token = next(p["token"] for p in body["profiles"] if p["subject"] == "g1-member")
+    new_token = account_token(origin, "g1-member")
     assert new_token != tokens["g1-member"]
     request = Request(origin + f"/groups/1/scenarios/{reviewed['scenarioId']}",
                       headers={"Authorization": "Bearer " + new_token})

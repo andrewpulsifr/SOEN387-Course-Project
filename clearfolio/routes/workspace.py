@@ -1,13 +1,8 @@
-"""Thin serving of the separate workspace client and the demo bootstrap (#24).
+"""Serve workspace files and translate the demo session HTTP boundary.
 
-Ch. 5 §5.3: the interface layer only translates. The workspace's HTML, CSS
-and JavaScript live in top-level `frontend/` and are sent as files; no
-markup or application script is kept here. The demo bootstrap hands the
-startup-prepared credentials to the enabled demo page only: it is no-store
-and 404 unless demo mode is on. Host loopback is enforced by the demo
-Compose file publishing the port on 127.0.0.1 only; the Host-name check here
-is a second guard against DNS rebinding, not an access control (a local
-client can set any Host header).
+The service checks configured credentials; these routes handle cookies and
+the demo/Host/Origin guards. Compose publishes the demo on host loopback.
+The Host check also rejects DNS rebinding; it is not network access control.
 """
 
 from pathlib import Path
@@ -16,6 +11,7 @@ from urllib.parse import urlsplit
 from flask import Blueprint, current_app, jsonify, request, send_from_directory
 
 from clearfolio.routes.errors import error_response
+from clearfolio.auth import InvalidToken
 
 bp = Blueprint("workspace", __name__)
 
@@ -40,12 +36,55 @@ def _loopback_host():
         return False
 
 
-@bp.get("/demo/bootstrap")
-def demo_bootstrap():
-    credentials = current_app.extensions.get("demo_credentials")
-    if credentials is None or not _loopback_host():
+@bp.before_request
+def demo_guard():
+    if not request.path.startswith("/demo/"):
+        return None
+    if "demo_sessions" not in current_app.extensions or not _loopback_host():
         return error_response("NOT_FOUND")
-    response = jsonify(credentials.bootstrap())
+    origin = request.headers.get("Origin")
+    if origin and origin != request.host_url.rstrip("/"):
+        return error_response("FORBIDDEN")
+
+
+@bp.after_request
+def demo_no_store(response):
+    if not request.path.startswith("/demo/"):
+        return response
     response.headers["Cache-Control"] = "no-store"
     response.headers["Pragma"] = "no-cache"
     return response
+
+
+@bp.get("/demo/info")
+def demo_info():
+    return jsonify(launchId=current_app.config["DEMO_LAUNCH_ID"])
+
+
+@bp.post("/demo/session")
+def sign_in():
+    sessions = current_app.extensions["demo_sessions"]
+    try:
+        cookie = sessions.sign_in(request.get_json())
+    except InvalidToken:
+        return error_response("UNAUTHORIZED")
+    response = current_app.make_response(("", 204))
+    response.set_cookie("clearfolio_demo", cookie, httponly=True, samesite="Strict",
+                        path="/demo", max_age=sessions.seconds)
+    return response
+
+
+@bp.delete("/demo/session")
+def sign_out():
+    response = current_app.make_response(("", 204))
+    response.delete_cookie("clearfolio_demo", path="/demo", httponly=True, samesite="Strict")
+    return response
+
+
+@bp.get("/demo/bootstrap")
+def demo_bootstrap():
+    try:
+        return jsonify(current_app.extensions["demo_sessions"].bootstrap(
+            request.cookies.get("clearfolio_demo")))
+    except InvalidToken:
+        return error_response("UNAUTHORIZED")

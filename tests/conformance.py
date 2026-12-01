@@ -5,9 +5,14 @@ produced by a healthy service have explicit, operation-specific exemptions.
 """
 
 from importlib.metadata import version
+from http.cookiejar import CookieJar
+import json
+import os
 from pathlib import Path
 import platform
 import subprocess
+from urllib.error import HTTPError
+from urllib.request import HTTPCookieProcessor, Request, build_opener
 
 from clearfolio.db.migrate import migrate
 from clearfolio.db.seed import seed
@@ -175,6 +180,49 @@ def describe_revision(root):
     return revision + (" (dirty)" if dirty else "")
 
 
+def exercise_demo(url, exercised, *, enabled):
+    """Cover demo-only statuses over HTTP with a real host-only cookie jar."""
+    opener = build_opener(HTTPCookieProcessor(CookieJar()))
+
+    def check(method, path, expected, data=None, headers=None):
+        request = Request(url + path, method=method.upper(), headers=headers or {},
+                          data=json.dumps(data).encode() if data is not None else None)
+        if data is not None:
+            request.add_header("Content-Type", "application/json")
+        try:
+            response = opener.open(request, timeout=5)
+        except HTTPError as error:
+            response = error
+        with response:
+            body = response.read()
+            assert response.status == expected, (method, path, response.status, body)
+            assert response.headers["Cache-Control"] == "no-store"
+            if expected != 204:
+                validate_response(method, path, expected, json.loads(body))
+            else:
+                assert body == b""
+        exercised.add((method, path, str(expected)))
+        print(f"PASS {method.upper()} {path} {expected}", flush=True)
+
+    routes = [("get", "/demo/info"), ("get", "/demo/bootstrap"),
+              ("post", "/demo/session"), ("delete", "/demo/session")]
+    if not enabled:
+        for method, path in routes:
+            check(method, path, 404)
+        return
+    check("get", "/demo/info", 200)
+    for method, path in routes:
+        check(method, path, 403, headers={"Origin": "http://foreign.example"})
+    check("get", "/demo/bootstrap", 401)
+    check("post", "/demo/session", 400, {})
+    check("post", "/demo/session", 401, {"username": "unknown", "passcode": "invalid"})
+    check("post", "/demo/session", 204, {"username": "g1-member", "passcode":
+          json.loads(os.environ["CLEARFOLIO_DEMO_PASSCODES"])["g1-member"]})
+    check("get", "/demo/bootstrap", 200)
+    check("delete", "/demo/session", 204)
+    check("get", "/demo/bootstrap", 401)
+
+
 def print_header(command):
     root = Path(__file__).resolve().parents[1]
     packages = ("Flask", "gunicorn", "psycopg", "jsonschema", "PyYAML", "PyJWT")
@@ -199,6 +247,9 @@ def run_conformance(command="python3 tests/run_conformance.py"):
                 checks = LiveChecks(url)
                 exercised = checks.exercised
                 exercise(checks)
+                exercise_demo(url, exercised, enabled=False)
+            with live_server(conninfo, config={"DEMO_MODE": True}, analysis=False) as url:
+                exercise_demo(url, exercised, enabled=True)
     except Exception as error:
         print(f"FAIL live conformance: {error}", flush=True)
         failed = True

@@ -19,7 +19,7 @@ def test_coverage_diff_reports_new_status_and_new_operation_without_exempting_th
         (method, path, str(status))
         for path, item in original["paths"].items()
         for method, operation in item.items()
-        if method in {"get", "post"}
+        if method in {"get", "post", "delete"}
         for status in operation["responses"]
     } - NAMED_EXEMPTIONS.keys()
     extended = deepcopy(original)

@@ -18,32 +18,42 @@
         <p class="descriptor">Shared Paper Portfolio</p>
       </div>
     </div>
-    <form class="context" id="context" aria-label="Demo context">
+    <form class="context" id="context" aria-label="Demo context" hidden>
       <div class="field">
-        <label for="group">Group</label>
+        <label for="group">Request group</label>
         <select id="group" name="group">
           <option value="1">Group 1</option>
           <option value="2">Group 2</option>
         </select>
       </div>
       <div class="field">
-        <label for="profile">Profile</label>
-        <select id="profile" name="profile">
-          <option value="">Unauthenticated (no token)</option>
+        <label for="profile">Signed-in account</label>
+        <select id="profile" name="profile" disabled>
+          <option value="">Signed out</option>
         </select>
       </div>
     </form>
+    <p id="signed-in-identity" role="status"></p>
+    <button type="button" class="secondary" id="sign-out" hidden>Sign out</button>
     <a class="docs-link" id="api-docs" href="/docs" target="_blank" rel="noopener">API docs</a>
   </header>
 
   <main class="sheet">
     <section class="credentials" id="credentials" aria-labelledby="credentials-heading">
-      <h2 id="credentials-heading">Demo credentials</h2>
-      <p id="credentials-status" role="status">Loading demo profiles…</p>
-      <p class="note">Profile labels describe the seeded personas only. The service checks every
-        request's signed token and the group's current membership in the database.</p>
+      <h2 id="credentials-heading">Demo sign-in</h2>
+      <p id="credentials-status" role="status">Checking demo session…</p>
+      <form id="sign-in-form">
+        <div class="field"><label for="username">Username</label>
+          <input id="username" type="text" autocomplete="username" maxlength="80" required></div>
+        <div class="field"><label for="passcode">Passcode</label>
+          <input id="passcode" type="password" autocomplete="off" maxlength="256" required></div>
+        <button type="submit" class="primary" id="sign-in">Sign in</button>
+      </form>
+      <p id="sign-in-error" role="alert" hidden></p>
+      <p class="note">Use the credentials configured for this local demo. Every protected request
+        verifies the bearer token and current database membership.</p>
     </section>
-
+    <div id="workspace" hidden>
     <section class="portfolio" id="portfolio" aria-labelledby="portfolio-heading" aria-busy="false">
       <div class="section-head">
         <h1 id="portfolio-heading">Group 1 portfolio</h1>
@@ -406,6 +416,7 @@
         </dl>
       </details>
     </section>
+    </div>
   </main>
 </body>
 </html>

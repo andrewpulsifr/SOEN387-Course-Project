@@ -27,8 +27,102 @@ tags:
   - name: proposals
   - name: scenarios
   - name: health
+  - name: demo
 
 paths:
+  /demo/session:
+    post:
+      operationId: signInDemo
+      tags: [demo]
+      summary: Sign in to the explicitly enabled loopback demo
+      description: >
+        ADR-0011 local demo exception only; ordinary deployments and non-loopback
+        Host names return 404. Requires same-origin JSON (foreign Origin returns
+        403). Checks a configured seeded username and passcode. Replaces this
+        browser profile's session with an expiring HttpOnly, SameSite=Strict,
+        host-only cookie scoped to /demo. No credential appears in the response.
+        All demo responses, including errors, are no-store. Cookie authentication
+        never authorizes domain operations; those still require a verified bearer.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [username, passcode]
+              properties:
+                username: { type: string, minLength: 1, maxLength: 80 }
+                passcode: { type: string, minLength: 1, maxLength: 256 }
+      responses:
+        '204': { description: Signed in; session cookie set. }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      operationId: signOutDemo
+      tags: [demo]
+      summary: Clear this profile's demo session cookie
+      description: >
+        Same demo and origin guards as sign-in. Idempotent, including after
+        expiry. The workspace discards its in-memory bearer; an already issued
+        bearer remains valid until its own expiry (ordinary bearer semantics).
+      security: []
+      responses:
+        '204': { description: Session cookie cleared. }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /demo/info:
+    get:
+      operationId: getDemoInfo
+      tags: [demo]
+      summary: Identify the enabled loopback demo launch without credentials
+      security: []
+      responses:
+        '200':
+          description: No-store public launch identifier, for the local launcher.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [launchId]
+                properties:
+                  launchId: { type: string }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /demo/bootstrap:
+    get:
+      operationId: getDemoSession
+      tags: [demo]
+      summary: Obtain only the signed-in account's expiring bearer
+      description: >
+        Enabled loopback demo only. Requires a valid unexpired demo session
+        cookie. Ignores query parameters; cannot select another account.
+        Foreign Origin returns 403. No-store; keep the bearer in page memory
+        only. Expiry returns 401 and the workspace returns to sign-in.
+      security:
+        - demoSession: []
+      responses:
+        '200':
+          description: The verified account and a bearer bounded by session expiry.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [subject, groupId, role, token, expiresAt]
+                properties:
+                  subject: { type: string }
+                  groupId: { type: integer }
+                  role: { type: string }
+                  token: { type: string }
+                  expiresAt: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /groups/{g}/proposals:
     parameters:
       - $ref: "#/components/parameters/GroupId"
@@ -593,6 +687,11 @@ paths:
             reason: null
 components:
   securitySchemes:
+    demoSession:
+      type: apiKey
+      in: cookie
+      name: clearfolio_demo
+      description: Demo-only expiring session; never authorizes domain operations.
     bearerAuth:
       type: http
       scheme: bearer
@@ -635,7 +734,7 @@ components:
               - properties:
                   code: { const: INVALID_REQUEST }
     Unauthorized:
-      description: Missing, forged, expired or wrong-audience bearer token.
+      description: Missing, forged, expired or wrong-audience bearer; invalid demo credentials or session.
       content:
         application/json:
           schema:
@@ -643,6 +742,15 @@ components:
               - $ref: "#/components/schemas/Error"
               - properties:
                   code: { const: UNAUTHORIZED }
+    Forbidden:
+      description: The request origin is not the demo's own origin.
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Error'
+              - properties:
+                  code: { const: FORBIDDEN }
     NotFound:
       description: >
         The group, proposal or scenario does not exist or is not visible to
