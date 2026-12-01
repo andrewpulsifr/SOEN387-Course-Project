@@ -3316,3 +3316,79 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Ticket 50 resumed Chromium sandbox restriction
 - **Body:** The resumed focused browser run could not launch Chromium: MachPortRendezvous bootstrap_check_in returned Permission denied under the workspace sandbox (six setup errors). Rerun the same tests with host execution permission; no source, browser or credential configuration changes.
 - **Ticket:** #50
+
+## X-0108 · ai-correction · 2026-12-01 16:21
+
+- **Stage:** 4
+- **Ticket:** #50
+- **Produced:** The new delayed revision-save test fetched inside the interception callback and could inspect the interception list before Playwright dispatched it.
+- **Fault:** The test assumed click completion guaranteed route callback delivery; the resume keeps the real mutation and explicitly waits for the held request before fetching and delivering or dropping its response.
+- **Fix SHA:** f87982c8902f7f7af53742671f67f4af4255fba0
+- **Found by:** review-agent
+
+## D-0192 · decision · 2026-12-01 16:26
+
+- **Stage:** 4
+- **Title:** Readable saved Apply receipts in the workspace
+- **Decision:** ADR-0014 adds an authenticated GET proposal receipt operation so applied detail can restore the original successful keyed outcome and ledger scenario for any current group Writer. It leaves closed proposal, revision and CommitResult responses and keyed command replay unchanged; missing historical outcomes are not rebuilt from live holdings.
+- **Reason:** Issue #50 and parent #45 under D-0178 require applied evidence and receipt to stay readable after reopening. Spec review exposed the tab-memory gap. CP-01, CP-04, CP-09, CP-20, CP-23, CP-26 and CP-33; ENG new read rather than adding fields to closed legacy representations or replaying an author command. The HTTP and Chromium regressions failed before implementation.
+- **ADR:** docs/adr/0014-readable-saved-apply-receipts.md
+
+## X-0109 · ai-correction · 2026-12-01 16:28
+
+- **Stage:** 4
+- **Ticket:** #50
+- **Produced:** RX-05 stale review and Apply browser responses checked status and code without validating the published error schema.
+- **Fault:** The registered evidence omitted the control-inventory contract-validation requirement. Both captured 409 responses now validate against their operation schemas.
+- **Fix SHA:** ebf8b53e7289c3a5478f7061aa77c5889cd23bc3
+- **Found by:** review-agent
+
+## X-0110 · ai-correction · 2026-12-01 16:28
+
+- **Stage:** 4
+- **Ticket:** #50
+- **Produced:** RX-03 worker-backed historical evidence lacked schema checks on captured admissions/results and SQL proof of immutable scenario association.
+- **Fault:** The registered evidence covered visible states but omitted the inventory contract and persisted-effect assertions. Admissions now bind the viewed revision; results validate and old JSON, revision links and zero ledger effects are read back from PostgreSQL.
+- **Fix SHA:** 5b8507abb8a0a1a11a646bdbff24c2b62b5d378a
+- **Found by:** review-agent
+
+## X-0111 · ai-correction · 2026-12-01 16:29
+
+- **Stage:** 4
+- **Ticket:** #50
+- **Produced:** Existing browser flows treated the legacy proposal GET as rendered completion, used ambiguous global field labels and asserted pre-revision scenario labels/conflict handling.
+- **Fault:** The workspace now completes its authoritative revision read after the legacy GET and recovers already-applied conflicts through reads. Helpers now wait for rendered proposal/scenario state, draft locators are scoped, revision labels and not-resent recovery are asserted, and profile changes settle before another deliberate read.
+- **Fix SHA:** 03af5a6faff2ca7732daaa822a41dfc625f1dd48
+- **Found by:** review-agent
+
+## X-0112 · ai-correction · 2026-12-01 16:30
+
+- **Stage:** 4
+- **Ticket:** #50
+- **Produced:** Applied proposal detail lost its receipt after reload or when another Writer opened the proposal.
+- **Fault:** Receipt rendering depended on the tab-local Apply response or exact-replay attempt. The new contract-first authenticated receipt read returns the original keyed outcome plus ledger scenario; the workspace restores it with proposal/identity guards and explicit read-failure recovery. HTTP and Chromium tests first failed on the missing read and now cover both Writers, unchanged saved values and delayed access changes.
+- **Fix SHA:** f09d54af2ef64156f4029dab40d832094961a255
+- **Found by:** review-agent
+
+## X-0113 · ai-correction · 2026-12-01 16:32
+
+- **Stage:** 4
+- **Ticket:** #50
+- **Produced:** Two older Apply browser assertions expected every receipt to remain hidden after returning to an authorized applied proposal.
+- **Fault:** Those assertions predated the required read-only receipt restoration. They now compare the restored receipt while preserving cross-group hiding, non-author replay 403, exact replay equality and unchanged ledger assertions; inventory CM-06 and CM-14 describe the new read separately from command authority.
+- **Fix SHA:** 9c48faf856b7e8cd4e5a00729b289e90fdfa4b1f
+- **Found by:** review-agent
+
+## D-0193 · decision · 2026-12-01 16:32
+
+- **Stage:** 4
+- **Title:** Class alignment #50
+- **Decision:** Matches the pre-coding Class alignment comment: the workspace consumes the published revision-aware contract, sends the explicitly viewed revision on every mutation, distinguishes saved historical evidence, and preserves independent review followed by author Apply. Both read-only Spec and Standards reviews against START 6724fc4d29104d45f82d6c2b5910d700045bc23f have no actionable remaining findings after the receipt and evidence corrections.
+- **Reason:** TAUGHT CR-32 supports validating live HTTP responses against the authored contract; REQ CR-43 requires the successful foreign-integration demonstration. EXT Chromium checks consumer interpretation of revision conflicts and immutable evidence. ENG D-0178 and successor ADR-0013 govern revisions, request clearance and approval after Portfolio-only refresh; ADR-0014 and D-0192 add a separate saved-receipt read while preserving closed legacy shapes and ADR-0010 replay. The disposable Compose flow used the actual worker/provider and independent Writer profiles; source verification was clean. The existing alignment comment was retained and no second comment posted.
+
+## D-0194 · decision · 2026-12-01 16:38
+
+- **Stage:** 4
+- **Title:** Ticket 50 verification complete
+- **Decision:** Final python3 -m pytest passed 1059 tests with zero skips in 360.53 seconds against real PostgreSQL and Chromium, after all implementation and browser assertion changes. Both independent read-only Standards and Spec review axes against START 6724fc4d29104d45f82d6c2b5910d700045bc23f report no actionable remaining findings. Readability, documentation, diff and submission-boundary passes are complete.
+- **Reason:** The isolated clearfolio-ticket50 Compose project used .env.example values and verified the actual provider/worker flow in independent Writer profiles: same-URL revisions, historical evidence, request clearance, Portfolio-only freshness recovery, confirmation, saved receipt reload, exact-byte replay and copied-link 404. Conformance exercised 67 operation/status pairs, with 23 named infrastructure exemptions and zero untested pairs. Teardown removed only disposable resources; .env, credentials and main volumes were untouched. X-0106 through X-0113 record every correction, D-0193 records Class alignment #50 and ADR-0014/D-0192 records durable receipt reading. Full evidence and changed paths: _internal/final/ticket-50-validation.md.
