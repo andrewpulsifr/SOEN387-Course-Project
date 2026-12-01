@@ -163,7 +163,7 @@ def wait(page, ms):
 
 
 def open_page(page, origin):
-    with page.expect_response(origin + "/groups/1/portfolio"):
+    with page.expect_response(origin + "/groups/1/portfolio/history"):
         open_workspace(page, origin)
     expect(page.locator("#portfolio-cash")).to_have_text("CAD 100.00")
 
@@ -278,7 +278,7 @@ def test_analyze_follows_its_own_202_and_reviews_the_saved_snapshot(
         {"scenarioId": sell_scenario["scenarioId"], "expectedVersion": 0}, key="sc-03")
     assert status == 201 and portfolio_rows(fresh_db, 1)["version"] == 1
     sent = len(scenario_gets)
-    with page.expect_response(demo_origin + "/groups/1/portfolio"):
+    with page.expect_response(demo_origin + "/groups/1/portfolio/history"):
         page.click("#detail-refresh-portfolio")
     expect(page.locator("#scenario-live-version")).to_have_text("1")
     expect(page.locator("#scenario-freshness")).to_have_class(re.compile("differs"))
@@ -633,7 +633,7 @@ def test_interrupted_analyze_access_changes_and_late_responses(
     page.route(f"**/groups/1/proposals/{pid}/scenarios", lambda route: held.append(route))
     page.click("#analyze")
     expect(page.locator("#analyze")).to_have_text("Analyzing…")
-    with page.expect_response(demo_origin + "/groups/2/portfolio"):
+    with page.expect_response(demo_origin + "/groups/2/portfolio/history"):
         page.select_option("#group", "2")
     expect_cleared(page)
     expect(page.locator("#analyze")).to_be_disabled()  # still one in flight
@@ -661,7 +661,7 @@ def test_interrupted_analyze_access_changes_and_late_responses(
     guarded = page.context.browser.new_context().new_page()
     guarded.on("console", lambda m: m.type == "error" and evidence["console"].append(m.text))
     guarded.add_init_script("AbortController.prototype.abort = function () {};")
-    with guarded.expect_response(demo_origin + "/groups/1/portfolio"):
+    with guarded.expect_response(demo_origin + "/groups/1/portfolio/history"):
         open_workspace(guarded, demo_origin)
     guarded.fill("#open-id", str(pid))
     with guarded.expect_response(is_scenario_read):

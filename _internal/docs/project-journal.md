@@ -3392,3 +3392,25 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Ticket 50 verification complete
 - **Decision:** Final python3 -m pytest passed 1059 tests with zero skips in 360.53 seconds against real PostgreSQL and Chromium, after all implementation and browser assertion changes. Both independent read-only Standards and Spec review axes against START 6724fc4d29104d45f82d6c2b5910d700045bc23f report no actionable remaining findings. Readability, documentation, diff and submission-boundary passes are complete.
 - **Reason:** The isolated clearfolio-ticket50 Compose project used .env.example values and verified the actual provider/worker flow in independent Writer profiles: same-URL revisions, historical evidence, request clearance, Portfolio-only freshness recovery, confirmation, saved receipt reload, exact-byte replay and copied-link 404. Conformance exercised 67 operation/status pairs, with 23 named infrastructure exemptions and zero untested pairs. Teardown removed only disposable resources; .env, credentials and main volumes were untouched. X-0106 through X-0113 record every correction, D-0193 records Class alignment #50 and ADR-0014/D-0192 records durable receipt reading. Full evidence and changed paths: _internal/final/ticket-50-validation.md.
+
+## I-0152 · issue · 2026-12-01 16:47
+
+- **Stage:** 4
+- **Title:** Process inventory sandbox restriction
+- **Body:** The sandbox denied ps while checking for concurrent ticket drivers. Retried read-only host process inventory; no credentials or configuration changed.
+- **Ticket:** #51
+
+## I-0153 · issue · 2026-12-01 16:50
+
+- **Stage:** 4
+- **Title:** Chromium sandbox launch denied
+- **Body:** Initial portfolio history browser regression could not launch Chromium: MachPort bootstrap_check_in permission denied. Run the unchanged installed Playwright/Chromium stack through host execution; no browser configuration or credentials changed.
+- **Ticket:** #51
+
+## D-0195 · decision · 2026-12-01 16:53
+
+- **Stage:** 4
+- **Title:** Current-allocation Portfolio history read
+- **Decision:** ADR-0015 adds an authenticated read with one nested Portfolio snapshot, configured synthetic fixture provenance and one history series. Reuse the existing repeatable-read loader and pure scenario history functions; the browser renders cash, holdings, version and chart from one response.
+- **Reason:** Issue #51 and parent #45 under D-0178/I-0134. ENG a dedicated local read avoids duplicate client financial rules and provider charges; legacy Portfolio schemas and saved scenario evidence remain unchanged. ADR-0011/0012/0013 already record the required sign-in, Write and revision supersessions. CR-08 and CR-63 originals were opened through course_source.py.
+- **ADR:** docs/adr/0015-current-allocation-history.md

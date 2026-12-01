@@ -116,7 +116,7 @@ def test_create_open_select_and_refresh_saved_proposals(
     reads = []
     page.on("request", lambda r: PROPOSAL_READ.search(r.url) and reads.append(r.url))
     posts = watch_posts(page)
-    with page.expect_response(demo_origin + "/groups/1/portfolio"):
+    with page.expect_response(demo_origin + "/groups/1/portfolio/history"):
         open_workspace(page, demo_origin)
     expect(page.locator("#portfolio-cash")).to_have_text("CAD 100.00")
 
@@ -264,7 +264,7 @@ def test_create_open_select_and_refresh_saved_proposals(
     expect(page.locator("#proposal-state")).to_have_text("COMMITTED")
     expect_saved(page, fresh_db, second["proposalId"])
     expect(page.locator("#proposal-draft-version")).to_have_text("0")
-    with page.expect_response(demo_origin + "/groups/1/portfolio"):
+    with page.expect_response(demo_origin + "/groups/1/portfolio/history"):
         page.click("#detail-refresh-portfolio")
     expect(page.locator("#portfolio-version")).to_have_text("1")
     assert portfolio_rows(fresh_db, 1)["version"] == 1
@@ -272,7 +272,7 @@ def test_create_open_select_and_refresh_saved_proposals(
     # PR-06: open another tab's proposal by ID. Each tab keeps its own list.
     other = page.context.browser.new_context().new_page()
     other.on("console", lambda m: m.type == "error" and evidence["console"].append(m.text))
-    with other.expect_response(demo_origin + "/groups/1/portfolio"):
+    with other.expect_response(demo_origin + "/groups/1/portfolio/history"):
         open_workspace(other, demo_origin)
     response = create(other, fresh_db, side="BUY", security="C", quantity="2")
     assert response.status == 201
@@ -322,14 +322,14 @@ def test_create_open_select_and_refresh_saved_proposals(
     expect(page.locator("#proposal-error")).to_be_hidden()
     expect_saved(page, fresh_db, third["proposalId"])
     sent = len(reads)
-    with page.expect_response(demo_origin + "/groups/2/portfolio"):
+    with page.expect_response(demo_origin + "/groups/2/portfolio/history"):
         page.select_option("#group", "2")
     expect(page.locator("#proposal-view")).to_be_hidden()
     expect(page.locator("#remembered-label")).to_have_text("Opened in this tab (Group 2)")
     expect(page.locator("#remembered option")).to_have_text(["None opened in Group 2"])
     expect(page.locator("#refresh-proposal")).to_be_disabled()
     assert len(reads) == sent
-    with page.expect_response(demo_origin + "/groups/2/portfolio"):
+    with page.expect_response(demo_origin + "/groups/2/portfolio/history"):
         select_account(page, "g2-member")
     for proposal_id in (first["proposalId"], 999999):  # cross-group, then unknown
         page.fill("#open-id", str(proposal_id))
@@ -344,7 +344,7 @@ def test_create_open_select_and_refresh_saved_proposals(
     expect(page.locator("#remembered option")).to_have_text(["None opened in Group 2"])
     page.screenshot(path=tmp_path / "proposal-404.png", full_page=True)
     # Back in Group 1 as g1-member the tab's own Group 1 selection is read again.
-    with page.expect_response(demo_origin + "/groups/1/portfolio"):
+    with page.expect_response(demo_origin + "/groups/1/portfolio/history"):
         select_account(page, "g1-member")
     expect_saved(page, fresh_db, third["proposalId"])
     with page.expect_response(is_read) as info:
@@ -365,7 +365,7 @@ def test_create_in_flight_interrupted_and_late_responses(
 ):
     tokens = demo_tokens(page, demo_origin)
     posts = watch_posts(page)
-    with page.expect_response(demo_origin + "/groups/1/portfolio"):
+    with page.expect_response(demo_origin + "/groups/1/portfolio/history"):
         open_workspace(page, demo_origin)
     expect(page.locator("#portfolio-cash")).to_have_text("CAD 100.00")
     before = both_portfolios(fresh_db)
@@ -438,9 +438,9 @@ def test_create_in_flight_interrupted_and_late_responses(
     page.fill("#quantity", "4")
     page.click("#create-proposal")
     expect(page.locator("#proposal-status")).to_contain_text("Creating BUY 4 B")
-    with page.expect_response(demo_origin + "/groups/2/portfolio"):
+    with page.expect_response(demo_origin + "/groups/2/portfolio/history"):
         page.select_option("#group", "2")
-    with page.expect_response(demo_origin + "/groups/2/portfolio"):
+    with page.expect_response(demo_origin + "/groups/2/portfolio/history"):
         select_account(page, "g2-member")
     expect(page.locator("#create-proposal")).to_be_disabled()  # still one in flight
     with page.expect_response(is_create) as info:
@@ -459,7 +459,7 @@ def test_create_in_flight_interrupted_and_late_responses(
     expect(page.locator("#remembered option")).to_have_text(["None opened in Group 2"])
     assert not page.locator("#detail-request").inner_text().startswith("POST")
     assert both_portfolios(fresh_db) == before
-    with page.expect_response(demo_origin + "/groups/1/portfolio"):
+    with page.expect_response(demo_origin + "/groups/1/portfolio/history"):
         select_account(page, "g1-member")
     expect_saved(page, fresh_db, lost["body"]["proposalId"])
     with page.expect_response(is_read):
@@ -472,7 +472,7 @@ def test_create_in_flight_interrupted_and_late_responses(
     guarded = page.context.browser.new_context().new_page()
     guarded.on("console", lambda m: m.type == "error" and evidence["console"].append(m.text))
     guarded.add_init_script("AbortController.prototype.abort = function () {};")
-    with guarded.expect_response(demo_origin + "/groups/1/portfolio"):
+    with guarded.expect_response(demo_origin + "/groups/1/portfolio/history"):
         open_workspace(guarded, demo_origin)
     for proposal_id in (single["proposalId"], lost["body"]["proposalId"]):
         guarded.fill("#open-id", str(proposal_id))
@@ -539,7 +539,7 @@ def test_details_keyboard_and_narrow_layout_for_proposals(
     page, demo_origin, fresh_db, evidence, tmp_path,
 ):
     tokens = demo_tokens(page, demo_origin)
-    with page.expect_response(demo_origin + "/groups/1/portfolio"):
+    with page.expect_response(demo_origin + "/groups/1/portfolio/history"):
         open_workspace(page, demo_origin)
     expect(page.locator("#portfolio-cash")).to_have_text("CAD 100.00")
     before = both_portfolios(fresh_db)
@@ -583,7 +583,7 @@ def test_details_keyboard_and_narrow_layout_for_proposals(
     # PR-15 (expected error demos): a new identity starts with empty details, and
     # Create is refused by the service for an outsider (404) and with no token (401).
     held = []
-    reads = (f"**/groups/1/proposals/{body['proposalId']}", "**/groups/1/portfolio")
+    reads = (f"**/groups/1/proposals/{body['proposalId']}", "**/groups/1/portfolio/history")
     for pattern in reads:
         page.route(pattern, lambda route: held.append(route))
     select_account(page, "g1-outsider")
@@ -606,7 +606,7 @@ def test_details_keyboard_and_narrow_layout_for_proposals(
         ("g1-outsider", 404, "404 NOT_FOUND: not visible to g1-outsider"),
     ):
         if page.locator("#profile").input_value() != profile:
-            with page.expect_response(demo_origin + "/groups/1/portfolio"):
+            with page.expect_response(demo_origin + "/groups/1/portfolio/history"):
                 select_account(page, profile)
         response = create(page, fresh_db)
         assert response.status == status
@@ -662,7 +662,7 @@ def test_copy_legacy_draft_uses_saved_terms_and_current_identity(
             "INSERT INTO proposals (group_id, side, security_id, quantity, draft_version, legacy) "
             "VALUES (1,'SELL','A',2,0,TRUE) RETURNING id").fetchone()[0]
     before = both_portfolios(fresh_db)
-    with page.expect_response(demo_origin + "/groups/1/portfolio"):
+    with page.expect_response(demo_origin + "/groups/1/portfolio/history"):
         open_workspace(page, demo_origin)
     page.fill("#open-id", str(legacy_id))
     with page.expect_response(is_read):

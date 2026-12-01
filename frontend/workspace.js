@@ -66,6 +66,28 @@
   let browsingDetails = false; // restore a group's active detail after a group round trip
 
   const $ = (id) => document.getElementById(id);
+  // Reuse the same accessible chart markup and controls as proposal history.
+  // IDs and their label/ARIA references belong to this independent instance.
+  const portfolioHistoryRoot = $("history").cloneNode(true);
+  for (const element of [portfolioHistoryRoot, ...portfolioHistoryRoot.querySelectorAll("*")]) {
+    if (element.id) element.id = `portfolio-${element.id}`;
+    for (const attribute of ["for", "aria-labelledby", "aria-describedby"]) {
+      if (element.hasAttribute(attribute)) element.setAttribute(attribute,
+        element.getAttribute(attribute).split(" ").map((id) => `portfolio-${id}`).join(" "));
+    }
+  }
+  $("portfolio-history-slot").replaceWith(portfolioHistoryRoot);
+  const portfolioHistoryHeading = document.createElement("h2");
+  portfolioHistoryHeading.id = "portfolio-history-heading";
+  portfolioHistoryHeading.textContent = "Historical analysis";
+  $("portfolio-history-heading").replaceWith(portfolioHistoryHeading);
+  $("portfolio-history-assumptions").lastElementChild.textContent =
+    "Current-allocation illustration including cash: cash has zero return. This historical illustration "
+    + "is not a forecast or recorded portfolio performance, and does not guarantee future results.";
+  $("portfolio-history-summary-reference").textContent = "over the full window";
+  $("portfolio-history-table-disclosure").querySelector("summary").textContent =
+    "Data table: every analyzed date";
+  const portfolioCharts = window.ClearFolioHistory.create(portfolioHistoryRoot, "portfolio-");
   const session = {
     get(key) { try { return window.sessionStorage.getItem(key); } catch { return null; } },
     set(key, value) { try { window.sessionStorage.setItem(key, value); } catch { /* optional */ } },
@@ -338,6 +360,8 @@
   // ---- portfolio ----
 
   function clearPortfolio(preserveError = false) {
+    portfolioCharts.clear();
+    $("portfolio-history-state").textContent = "";
     $("portfolio-view").hidden = true;
     if (!preserveError) $("portfolio-error").hidden = true;
     $("portfolio-cash").textContent = "";
@@ -374,6 +398,14 @@
     $("portfolio-view").hidden = false;
   }
 
+  function isPortfolioAnalysis(body, group) {
+    return body && isPortfolio(body.snapshot, group)
+      && isText(body.fixtureVersion) && isDate(body.valuationDate)
+      && body.dateRange && isDate(body.dateRange.start) && isDate(body.dateRange.end)
+      && body.valuationDate === body.dateRange.end && body.observationCount === 60
+      && isHistory(body.history, body, ["portfolio"]);
+  }
+
   function showError(heading, text) {
     $("portfolio-error-heading").textContent = heading;
     $("portfolio-error-text").textContent = text;
@@ -387,7 +419,7 @@
     const controller = new AbortController();
     inflight = controller;
     const ctx = context();
-    const path = `/groups/${ctx.group}/portfolio`;
+    const path = `/groups/${ctx.group}/portfolio/history`;
     const button = $("refresh-portfolio");
     clearPortfolio();
     livePortfolio = null;
@@ -411,9 +443,14 @@
         + "Check that the demo is running, then select Refresh portfolio.");
       return;
     }
-    if (response.status === 200 && isPortfolio(body, ctx.group)) {
-      renderPortfolio(body);
-      livePortfolio = { version: body.version, at: new Date() };
+    if (response.status === 200 && isPortfolioAnalysis(body, ctx.group)) {
+      // One response owns every displayed value; no separately fetched holdings
+      // can be paired with this history. Generation guards reject obsolete reads.
+      renderPortfolio(body.snapshot);
+      portfolioCharts.render(body.history, body, [["portfolio", "Portfolio"]]);
+      $("portfolio-history-state").textContent = `Current allocation at Portfolio version ${body.snapshot.version}. `
+        + "Synthetic fixture illustration; no scenario job or trade is created by this read.";
+      livePortfolio = { version: body.snapshot.version, at: new Date() };
       renderFreshness();
       $("portfolio-status").textContent = `Live portfolio read as ${ctx.subject} at `
         + `${new Date().toLocaleTimeString()}.`;
@@ -1174,8 +1211,8 @@
         || (Number.isFinite(value.rollingVolatility) && value.rollingVolatility >= 0));
   }
 
-  // A present history must be complete and agree with the scenario's window.
-  function isHistory(history, scenario) {
+  // A present history must be complete and agree with its source's window.
+  function isHistory(history, scenario, series = ["current", "proposed"]) {
     if (history === null || typeof history !== "object" || Array.isArray(history)) return false;
     if (Object.entries(HISTORY_METHOD).some(([key, value]) => history[key] !== value)) return false;
     const { points } = history;
@@ -1184,13 +1221,12 @@
     const warmingUp = (i, v) => (v.rollingVolatility === null) === (i < history.rollingWindow);
     const valid = points.every((p, i) => p !== null && typeof p === "object" && isDate(p.date)
       && (i === 0 || p.date > points[i - 1].date)
-      && isHistoryValue(p.current) && isHistoryValue(p.proposed)
-      && warmingUp(i, p.current) && warmingUp(i, p.proposed));
+      && series.every((name) => isHistoryValue(p[name]) && warmingUp(i, p[name])));
     if (!valid) return false;
     const [first] = points;
     return first.date === scenario.dateRange.start
       && points[points.length - 1].date === scenario.dateRange.end
-      && [first.current, first.proposed].every((v) => v.growthIndex === 100
+      && series.map((name) => first[name]).every((v) => v.growthIndex === 100
         && v.rollingVolatility === null);
   }
 

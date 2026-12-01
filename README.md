@@ -240,8 +240,27 @@ charts), Reviews and Apply. The Growth index and Rolling volatility share a
 date inspector: use arrow keys, Home/End or click either chart. Legacy READY
 analyses without history retain their summary and provenance with an explicit
 chart-unavailable message. Draft and ID lookup controls remain below the detail
-for creating or opening another proposal. The shared chart renderer also accepts
-one saved portfolio series; the portfolio chart read is a later slice.
+for creating or opening another proposal.
+
+Portfolio shows **Historical analysis** between cash/version and Holdings, using
+the same Growth index, Rolling volatility, keyboard/pointer date inspector and
+data table with one Portfolio series. `GET /groups/{g}/portfolio/history` returns
+one authorized snapshot (cash, shares and version) with its fixture provenance
+and calculated history. Refresh and successful Apply replace that whole view
+together; an obsolete response cannot restore an earlier version. The read is
+local and read-only, with no scenario, provider charge or ledger effect.
+
+This illustrates the current allocation over the server's configured synthetic
+fixture, including cash with zero return. Weights use final-date values including
+cash and remain fixed: hypothetical daily rebalancing of fractional positions,
+without costs. Growth compounds these returns from an index of 100. Rolling
+volatility is sample standard deviation over 20 trailing daily returns
+(denominator 19), in daily decimals, not annualized. The first 20 price dates
+are unavailable; later true zero values remain zero. Synthetic dates include
+weekends. This is neither recorded ledger performance nor a forecast. Saved
+proposal history continues to describe its original scenario, even after Apply.
+See [the allocation-history decision](docs/adr/0015-current-allocation-history.md)
+and [the independent fixture oracle](docs/risk-fixture-oracle.md).
 
 On detail, **Save revision** edits side, security and quantity for the author.
 **Revision history** retains every revision's terms, verdicts, reasons and saved

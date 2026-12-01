@@ -81,7 +81,7 @@ def test_late_unauthorized_response_cannot_sign_out_a_new_session(page, fresh_db
             headers = {**route.request.headers, "authorization": "Bearer invalid"}
             held.append((route, route.fetch(headers=headers)))
 
-        page.route("**/groups/1/portfolio", reject_old_bearer)
+        page.route("**/groups/1/portfolio/history", reject_old_bearer)
         page.click("#refresh-portfolio")
         expect(page.locator("#portfolio-status")).to_contain_text("Loading")
         deadline = time.monotonic() + 3
@@ -92,6 +92,6 @@ def test_late_unauthorized_response_cannot_sign_out_a_new_session(page, fresh_db
         expect(page.locator("#portfolio-cash")).to_have_text("CAD 100.00")
         assert held[0][1].status == 401
         held[0][0].fulfill(response=held[0][1])
-        page.unroute("**/groups/1/portfolio")
+        page.unroute("**/groups/1/portfolio/history")
         expect(page.locator("#signed-in-identity")).to_have_text("g1-approver1 · Group 1")
         expect(page.locator("#workspace")).to_be_visible()

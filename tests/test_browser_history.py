@@ -321,7 +321,7 @@ def test_buy_b_charts_inspector_and_table_show_the_saved_history(
                    "rebalanced daily", "fractional positions", "no trading costs",
                    "not a forecast", "does not guarantee that either allocation will do better"):
         assert phrase in assumptions, phrase
-    expect(page.locator(".legend")).to_have_text(
+    expect(page.locator("#history .legend")).to_have_text(
         "Current: solid Pine line Proposed: dashed Copper line")
     stable = chart_state(page)
 
@@ -597,7 +597,7 @@ def test_legacy_invalid_inaccessible_and_late_reads_clear_the_plots(
     guarded = page.context.browser.new_context().new_page()
     guarded.on("console", lambda m: m.type == "error" and evidence["console"].append(m.text))
     guarded.add_init_script("AbortController.prototype.abort = function () {};")
-    with guarded.expect_response(demo_origin + "/groups/1/portfolio"):
+    with guarded.expect_response(demo_origin + "/groups/1/portfolio/history"):
         open_workspace(guarded, demo_origin)
     guarded.fill("#open-id", str(pid))
     with guarded.expect_response(is_scenario_read):
@@ -620,7 +620,7 @@ def test_legacy_invalid_inaccessible_and_late_reads_clear_the_plots(
     guarded.unroute(f"**/groups/1/scenarios/{first['scenarioId']}")
     held = hold(guarded, first["scenarioId"])
     guarded.select_option("#scenario-select", str(first["scenarioId"]))
-    with guarded.expect_response(demo_origin + "/groups/2/portfolio"):
+    with guarded.expect_response(demo_origin + "/groups/2/portfolio/history"):
         guarded.select_option("#group", "2")
     with guarded.expect_response(is_scenario_read) as info:
         held[0].continue_()
@@ -672,7 +672,7 @@ def test_history_keyboard_order_and_narrow_layout(
 
     # HC-07 (narrow): the inspector and both charts stack inside 390 px.
     page.set_viewport_size({"width": 390, "height": 844})
-    field = page.locator(".inspector .field").bounding_box()
+    field = page.locator("#history .inspector .field").bounding_box()
     out = page.locator("#history-readout").bounding_box()
     assert out["y"] >= field["y"] + field["height"] - 1
     growth = page.locator("#growth-chart").bounding_box()
@@ -680,7 +680,7 @@ def test_history_keyboard_order_and_narrow_layout(
     assert risk["y"] >= growth["y"] + growth["height"] - 1
     assert page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth")
     for selector in ("#history-date", "#history-readout", "#growth-chart", "#risk-chart",
-                     "#history-assumptions", ".table-scroll", "#history-table-disclosure"):
+                     "#history-assumptions", "#history .table-scroll", "#history-table-disclosure"):
         box = page.locator(selector).bounding_box()
         assert box["x"] >= 0 and box["x"] + box["width"] <= 390, selector
     expect_charts(page, body, inspected=value)  # resizing changes no value or domain

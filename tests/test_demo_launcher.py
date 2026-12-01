@@ -193,7 +193,7 @@ def test_launcher_preserves_refreshes_and_resets_only_its_own_project(
     first = launcher("--fresh", "--no-open", "--project", demo_project, *ports)
     origin = ready_origin(first)
     assert origin == f"http://127.0.0.1:{api_port}"
-    with page.expect_response(origin + "/groups/1/portfolio") as info:
+    with page.expect_response(origin + "/groups/1/portfolio/history") as info:
         open_workspace(page, origin)
     assert info.value.status == 200
     expect(page.locator("#profile")).to_have_value("g1-member")
@@ -205,7 +205,7 @@ def test_launcher_preserves_refreshes_and_resets_only_its_own_project(
     for token in first_tokens.values():
         assert token not in first.stdout + first.stderr
     commit_sell_one_a(page, origin, first_tokens)
-    with page.expect_response(origin + "/groups/1/portfolio"):
+    with page.expect_response(origin + "/groups/1/portfolio/history"):
         page.click("#refresh-portfolio")
     expect(page.locator("#portfolio-cash")).to_have_text("CAD 200.00")
     demo_db = database_url(db_port)
@@ -217,12 +217,12 @@ def test_launcher_preserves_refreshes_and_resets_only_its_own_project(
     # error demo), and a reload receives the new ones over the kept data.
     second = launcher("--no-open", "--project", demo_project, *ports)
     assert ready_origin(second) == origin
-    with page.expect_response(origin + "/groups/1/portfolio") as info:
+    with page.expect_response(origin + "/groups/1/portfolio/history") as info:
         page.click("#refresh-portfolio")
     assert info.value.status == 401
     expect(page.locator("#workspace")).to_be_hidden()
     expect(page.locator("#sign-in-form")).to_be_visible()
-    with page.expect_response(origin + "/groups/1/portfolio") as info:
+    with page.expect_response(origin + "/groups/1/portfolio/history") as info:
         open_workspace(page, origin)
     assert info.value.status == 200
     assert shown_portfolio(page) == ("CAD 200.00", 1, [], True)
@@ -235,7 +235,7 @@ def test_launcher_preserves_refreshes_and_resets_only_its_own_project(
     third = launcher("--fresh", "--no-open", "--project", demo_project, *ports)
     assert ready_origin(third) == origin
     assert "Fresh start: deleting only the " + demo_project in third.stdout
-    with page.expect_response(origin + "/groups/1/portfolio") as info:
+    with page.expect_response(origin + "/groups/1/portfolio/history") as info:
         open_workspace(page, origin)
     assert info.value.status == 200
     assert shown_portfolio(page) == ("CAD 100.00", 0, [("A", 1)], False)
@@ -440,7 +440,7 @@ def test_offline_rehearsal_runs_the_whole_workflow_on_prepared_images(
         tab_b = browser.new_context(viewport=DESKTOP).new_page()
         watch(tab_b, origin, seen)
         open_page(tab_b, origin)
-        with tab_b.expect_response(origin + "/groups/1/portfolio"):
+        with tab_b.expect_response(origin + "/groups/1/portfolio/history"):
             select_account(tab_b, "g1-approver2")
         pid_b = create(tab_b, demo_db, side="SELL", security="A", quantity="1").json()["proposalId"]
         analyze(tab_b)

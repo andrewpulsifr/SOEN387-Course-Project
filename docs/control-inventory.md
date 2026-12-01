@@ -376,6 +376,26 @@ recovery also run in its companion test. Each row is registered in the inventory
 check. Browser helpers accept confirmation deliberately and wait for rendered
 receipt state before returning.
 
+### Portfolio historical analysis (#51)
+
+The workspace now reads `/groups/{g}/portfolio/history` for its Portfolio sheet;
+the earlier WS/CM/TT/LA rows' portfolio fetches and fault controls use this read.
+Its `snapshot` has the existing Portfolio shape. The standalone Portfolio API
+and Swagger operation retain their original representation.
+
+| Row | Setup | Action | Control state | Visible result | HTTP evidence | Database evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| PH-01 | Seeded current Portfolio | Sign in on Portfolio | One Portfolio series between summary and Holdings | Version 0, configured synthetic fixture, cash-inclusive oracle growth | Authenticated history 200 validates; all displayed values from its snapshot/history | No scenarios, outbox, outcomes or ledger writes |
+| PH-02 | PH-01 | Focus date inspector; Home, arrows across dates 19/20, End | Keyboard focus; early rolling unavailable | Index 100 initially; null before 20 returns, then daily-decimal volatility | Same validated history points | No writes |
+| PH-03 | PH-01 | Click chart midpoint; open data table; resize to 390 px | Pointer and disclosure operable | Correct date; 61 rows; warm-up gaps; controls fit without page overflow | Same validated history points | No writes |
+| PH-04 | Version 0; author and independent reviewer | Analyze SELL 1 A, approve, confirm Apply; return to Portfolio and detail | Apply refreshes sheet and one-series charts together | CAD 200, no shares, version 1; flat growth 100 and later zero risk; paired detail remains saved | Provider-backed READY, validated commit 201 and history 200 | One SELL ledger row and matching cash/holdings/version |
+| PH-05 | Abort disabled; real old history response held | Change snapshot, sign out/in to new context; deliver old read | Busy, refresh disabled and plots cleared while loading | Only new version and its chart survive late delivery | Both real history responses validate; old 200 ignored | Updated snapshot; no read-created jobs or ledger |
+| PH-06 | PH-05 | Abort history (expected error demo), then Refresh; malformed warm-up and recovery | Error clears sheet/plots; explicit refresh enabled | No response/Invalid response, then matching snapshot and chart | Recovered history 200 validates; targeted malformed control | No writes |
+
+Executed by `tests/test_browser_portfolio_history.py`, registered in the
+inventory check. Existing paired history tests continue to cover unavailable
+legacy history without substituting live Portfolio data.
+
 ### Inventory maintenance rules
 
 Each later workspace ticket that adds a button, form, selector, link,

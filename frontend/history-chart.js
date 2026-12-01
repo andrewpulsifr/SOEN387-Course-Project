@@ -3,16 +3,16 @@
 // Draws saved history from a scenario pair or one portfolio as date-aligned
 // SVG line views (growth index from 100; rolling sample daily volatility over
 // 20 observations), a keyboard date inspector and an HTML data table. Every
-// plotted or listed figure is a saved value from the service: this file
+// plotted or listed figure is a returned value from the service: this file
 // computes no return, weight, growth or volatility. Geometry uses the
 // unrounded saved numbers; only visible labels are rounded. workspace.js
 // validates the history first and calls render() and clear() so the charts
-// change together with the scenario tables.
+// change together with the corresponding snapshot or scenario tables.
 "use strict";
 
 window.ClearFolioHistory = (() => {
-  // Each view owns its controls and inspection state. #51 can create a second
-  // renderer with a root and ID prefix; no scenario or portfolio math lives here.
+  // Each view owns its controls and inspection state through a root and ID
+  // prefix; no scenario or portfolio math lives here.
   function create(root = document, prefix = "") {
     const SVG = "http://www.w3.org/2000/svg";
     const VIEW = { width: 640, height: 240, left: 64, right: 104, top: 16, bottom: 32 };

@@ -63,6 +63,8 @@ def shown_portfolio(page):
     """Rendered portfolio snapshot, including when its page is inactive."""
     expect(page.locator("#portfolio")).to_have_attribute("aria-busy", "false")
     expect(page.locator("#portfolio-version")).to_have_text(re.compile(r"^\d+$"))
+    version = int(page.locator("#portfolio-version").inner_text())
+    expect(page.locator("#portfolio-history-state")).to_contain_text(f"version {version}.")
     rows = page.locator("#holdings-body tr")
     holdings = [(rows.nth(i).locator("th").inner_text(),
                  int(rows.nth(i).locator("td").inner_text())) for i in range(rows.count())]
@@ -73,7 +75,7 @@ def shown_portfolio(page):
         else:
             expect(page.locator("#no-holdings")).to_be_visible()
     return (page.locator("#portfolio-cash").inner_text(),
-            int(page.locator("#portfolio-version").inner_text()),
+            version,
             holdings,
             page.locator("#no-holdings").evaluate("element => !element.hidden"))
 
@@ -89,7 +91,7 @@ def select_context(page, origin, *, group=None, profile=None):
     """Change a selector and return the portfolio response that change caused."""
     target = group if group is not None else (
         profile[1] if profile else page.locator("#group").input_value())
-    with page.expect_response(f"{origin}/groups/{target}/portfolio") as info:
+    with page.expect_response(f"{origin}/groups/{target}/portfolio/history") as info:
         if group is not None:
             page.select_option("#group", group)
         else:
@@ -157,11 +159,11 @@ def test_selectors_refresh_and_details_show_real_verdicts(
         "cash_cents": 10000, "version": 0, "holdings": [("A", 1)], "ledger": 0}
 
     # WS-01: a fresh tab opens as the Group 1 member and reads the live portfolio.
-    with page.expect_response(demo_origin + "/groups/1/portfolio") as info:
+    with page.expect_response(demo_origin + "/groups/1/portfolio/history") as info:
         open_workspace(page, demo_origin)
     response = info.value
     assert response.status == 200
-    validate_response("get", "/groups/{g}/portfolio", 200, response.json())
+    validate_response("get", "/groups/{g}/portfolio/history", 200, response.json())
     assert response.request.header_value("authorization").startswith("Bearer ")
     expect(page.locator("#group")).to_have_value("1")
     expect(page.locator("#profile")).to_have_value("g1-member")
@@ -191,16 +193,16 @@ def test_selectors_refresh_and_details_show_real_verdicts(
         {"scenarioId": accepted["scenarioId"], "expectedVersion": 0}, key="ws-02")
     assert status == 201
     held = []
-    page.route("**/groups/1/portfolio", lambda route: held.append(route))
+    page.route("**/groups/1/portfolio/history", lambda route: held.append(route))
     page.click("#refresh-portfolio")
     expect(page.locator("#refresh-portfolio")).to_be_disabled()
     expect(page.locator("#portfolio")).to_have_attribute("aria-busy", "true")
     expect(page.locator("#portfolio-status")).to_contain_text("Loading Group 1 as g1-member")
     expect(page.locator("#portfolio-view")).to_be_hidden()
-    with page.expect_response(demo_origin + "/groups/1/portfolio") as info:
+    with page.expect_response(demo_origin + "/groups/1/portfolio/history") as info:
         held[0].continue_()
     assert info.value.status == 200
-    page.unroute("**/groups/1/portfolio")
+    page.unroute("**/groups/1/portfolio/history")
     expect(page.locator("#refresh-portfolio")).to_be_enabled()
     expect(page.locator("#portfolio-cash")).to_have_text("CAD 200.00")
     assert shown_portfolio(page) == ("CAD 200.00", 1, [], True)
@@ -212,7 +214,7 @@ def test_selectors_refresh_and_details_show_real_verdicts(
     # the profile selector does not follow the group selector.
     response = select_context(page, demo_origin, group="2")
     assert response.status == 404
-    validate_response("get", "/groups/{g}/portfolio", 404, response.json())
+    validate_response("get", "/groups/{g}/portfolio/history", 404, response.json())
     expect(page.locator("#profile")).to_have_value("g1-member")
     expect(page.locator("#portfolio-error-heading")).to_have_text(
         "404 NOT_FOUND: not visible to g1-member")
@@ -231,7 +233,7 @@ def test_selectors_refresh_and_details_show_real_verdicts(
     # WS-05: sign-out hides the workspace; the cookie never authorizes domain reads.
     select_account(page, "")
     expect(page.locator("#workspace")).to_be_hidden()
-    response = page.request.get(demo_origin + "/groups/2/portfolio")
+    response = page.request.get(demo_origin + "/groups/2/portfolio/history")
     assert response.status == 401
 
     # WS-06: every seeded identity against its own group: members and approvers
@@ -252,10 +254,10 @@ def test_selectors_refresh_and_details_show_real_verdicts(
     details = page.locator("#request-details")
     expect(page.locator("#details-list")).to_be_hidden()
     response = click_and_capture(page, page.locator("#refresh-portfolio"),
-                                 demo_origin + "/groups/2/portfolio")
+                                 demo_origin + "/groups/2/portfolio/history")
     page.click("#request-details summary")
     expect(details).to_have_attribute("open", "")
-    expect(page.locator("#detail-request")).to_have_text("GET /groups/2/portfolio")
+    expect(page.locator("#detail-request")).to_have_text("GET /groups/2/portfolio/history")
     expect(page.locator("#detail-identity")).to_have_text("g2-outsider")
     expect(page.locator("#detail-authorization")).to_have_text("Bearer token sent (value hidden)")
     expect(page.locator("#detail-status")).to_have_text(re.compile(r"^404 "))
@@ -287,20 +289,20 @@ def test_tabs_keep_their_own_context_and_late_responses_never_render(
     page, demo_origin, fresh_db, evidence,
 ):
     tokens = demo_tokens(page, demo_origin)
-    with page.expect_response(demo_origin + "/groups/1/portfolio"):
+    with page.expect_response(demo_origin + "/groups/1/portfolio/history"):
         open_workspace(page, demo_origin)
     expect(page.locator("#portfolio-cash")).to_have_text("CAD 100.00")
 
     # WS-09: a second tab changes only its own context, and keeps it on reload.
     other = page.context.browser.new_context().new_page()
     other.on("console", lambda m: m.type == "error" and evidence["console"].append(m.text))
-    with other.expect_response(demo_origin + "/groups/1/portfolio"):
+    with other.expect_response(demo_origin + "/groups/1/portfolio/history"):
         open_workspace(other, demo_origin)
     select_context(other, demo_origin, group="2")
     select_context(other, demo_origin, profile="g2-approver1")
     expect(other.locator("#portfolio-cash")).to_have_text("CAD 100.00")
     assert shown_portfolio(other) == ("CAD 100.00", 0, [], True)
-    with other.expect_response(demo_origin + "/groups/2/portfolio") as info:
+    with other.expect_response(demo_origin + "/groups/2/portfolio/history") as info:
         other.reload()
     assert info.value.status == 200
     expect(other.locator("#group")).to_have_value("2")
@@ -309,7 +311,7 @@ def test_tabs_keep_their_own_context_and_late_responses_never_render(
     # The first tab is untouched and re-reads its own context.
     expect(page.locator("#group")).to_have_value("1")
     expect(page.locator("#profile")).to_have_value("g1-member")
-    with page.expect_response(demo_origin + "/groups/1/portfolio") as info:
+    with page.expect_response(demo_origin + "/groups/1/portfolio/history") as info:
         page.reload()
     assert info.value.status == 200
     expect(page.locator("#profile")).to_have_value("g1-member")
@@ -320,7 +322,7 @@ def test_tabs_keep_their_own_context_and_late_responses_never_render(
     # WS-10: a deliberately delayed Group 1 response arrives after the context
     # moved to Group 2; the sheet shows only the Group 2 result.
     held = []
-    page.route("**/groups/1/portfolio", lambda route: held.append(route))
+    page.route("**/groups/1/portfolio/history", lambda route: held.append(route))
     page.click("#refresh-portfolio")
     expect(page.locator("#portfolio-status")).to_contain_text("Loading Group 1")
     response = select_context(page, demo_origin, group="2")
@@ -333,9 +335,9 @@ def test_tabs_keep_their_own_context_and_late_responses_never_render(
         held[0].continue_()  # the page aborted it; the service still answers if it can
     except PlaywrightError:  # an aborted request may refuse continuation
         pass
-    page.unroute("**/groups/1/portfolio")
+    page.unroute("**/groups/1/portfolio/history")
     expect(page.locator("#portfolio-heading")).to_have_text("Group 2 portfolio")
-    expect(page.locator("#detail-request")).to_have_text("GET /groups/2/portfolio")
+    expect(page.locator("#detail-request")).to_have_text("GET /groups/2/portfolio/history")
     assert shown_portfolio(page) == ("CAD 100.00", 0, [], True)
     expect(page.locator("#portfolio-error")).to_be_hidden()
     assert_no_token_leak(page, tokens)
@@ -345,27 +347,27 @@ def test_tabs_keep_their_own_context_and_late_responses_never_render(
     # its context generation is no longer current.
     guarded = page.context.browser.new_context().new_page()
     guarded.add_init_script("AbortController.prototype.abort = function () {};")
-    with guarded.expect_response(demo_origin + "/groups/1/portfolio"):
+    with guarded.expect_response(demo_origin + "/groups/1/portfolio/history"):
         open_workspace(guarded, demo_origin)
     expect(guarded.locator("#portfolio-cash")).to_have_text("CAD 100.00")
     held = []
-    guarded.route("**/groups/1/portfolio", lambda route: held.append(route))
+    guarded.route("**/groups/1/portfolio/history", lambda route: held.append(route))
     guarded.click("#refresh-portfolio")
     expect(guarded.locator("#portfolio-status")).to_contain_text("Loading Group 1")
     assert select_context(guarded, demo_origin, group="2").status == 404
     assert select_context(guarded, demo_origin, profile="g2-member").status == 200
     expect(guarded.locator("#portfolio-cash")).to_have_text("CAD 100.00")
-    with guarded.expect_response(demo_origin + "/groups/1/portfolio") as info:
+    with guarded.expect_response(demo_origin + "/groups/1/portfolio/history") as info:
         held[0].continue_()
     delivered = info.value
-    assert delivered.status == 200 and delivered.json()["holdings"] == [
+    assert delivered.status == 200 and delivered.json()["snapshot"]["holdings"] == [
         {"securityId": "A", "quantity": 1}]
     delivered.finished()
-    guarded.unroute("**/groups/1/portfolio")
+    guarded.unroute("**/groups/1/portfolio/history")
     # Let the page's promise chain for the late response run to completion.
     guarded.evaluate("() => new Promise(r => setTimeout(r, 100))")
     expect(guarded.locator("#portfolio-heading")).to_have_text("Group 2 portfolio")
-    expect(guarded.locator("#detail-request")).to_have_text("GET /groups/2/portfolio")
+    expect(guarded.locator("#detail-request")).to_have_text("GET /groups/2/portfolio/history")
     assert shown_portfolio(guarded) == ("CAD 100.00", 0, [], True)
     expect(guarded.locator("#portfolio-error")).to_be_hidden()
     guarded.close()
@@ -377,14 +379,14 @@ def test_tabs_keep_their_own_context_and_late_responses_never_render(
 @pytest.mark.browser
 def test_failure_states_clear_the_view_and_recover(page, demo_origin, fresh_db, evidence):
     """Targeted response control for states a healthy service cannot produce."""
-    with page.expect_response(demo_origin + "/groups/1/portfolio"):
+    with page.expect_response(demo_origin + "/groups/1/portfolio/history"):
         open_workspace(page, demo_origin)
     expect(page.locator("#portfolio-cash")).to_have_text("CAD 100.00")
-    route = "**/groups/1/portfolio"
+    route = "**/groups/1/portfolio/history"
 
     def recover():
         page.unroute(route)
-        with page.expect_response(demo_origin + "/groups/1/portfolio") as info:
+        with page.expect_response(demo_origin + "/groups/1/portfolio/history") as info:
             page.click("#refresh-portfolio")
         assert info.value.status == 200
         expect(page.locator("#portfolio-error")).to_be_hidden()
@@ -409,7 +411,7 @@ def test_failure_states_clear_the_view_and_recover(page, demo_origin, fresh_db, 
 
     # WS-16: a contract 503 is explained, with the view cleared.
     body = {"code": "SERVICE_UNAVAILABLE", "message": "The service is temporarily unavailable."}
-    validate_response("get", "/groups/{g}/portfolio", 503, body)
+    validate_response("get", "/groups/{g}/portfolio/history", 503, body)
     page.route(route, lambda r: r.fulfill(status=503, json=body))
     page.click("#refresh-portfolio")
     expect(page.locator("#portfolio-error-heading")).to_have_text(
@@ -424,7 +426,7 @@ def test_failure_states_clear_the_view_and_recover(page, demo_origin, fresh_db, 
         "The demo session could not be loaded (network error)")
     expect(page.locator("#workspace")).to_be_hidden()
     page.unroute("**/demo/bootstrap")
-    with page.expect_response(demo_origin + "/groups/1/portfolio") as info:
+    with page.expect_response(demo_origin + "/groups/1/portfolio/history") as info:
         page.reload()
     assert info.value.status == 200
     expect(page.locator("#profile option")).to_have_count(1)
@@ -432,7 +434,7 @@ def test_failure_states_clear_the_view_and_recover(page, demo_origin, fresh_db, 
 
     # Only the deliberately aborted requests failed; the network-error console
     # lines belong to those planned aborts.
-    planned = {demo_origin + "/groups/1/portfolio", demo_origin + "/demo/bootstrap"}
+    planned = {demo_origin + "/groups/1/portfolio/history", demo_origin + "/demo/bootstrap"}
     assert set(evidence["failed"]) <= planned and evidence["failed"]
     evidence["console"] = [t for t in evidence["console"] if "net::ERR_FAILED" not in t
                            and "status of 503" not in t]

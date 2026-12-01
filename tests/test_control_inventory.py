@@ -13,6 +13,7 @@ import test_browser_analysis
 import test_browser_commit
 import test_browser_history
 import test_browser_navigation
+import test_browser_portfolio_history
 import test_browser_proposals
 import test_browser_reviews
 import test_browser_scenario
@@ -27,7 +28,8 @@ INVENTORY = REPO / "docs" / "control-inventory.md"
 BROWSER_MODULES = (test_browser_swagger, test_browser_scenario, test_browser_workspace,
                    test_browser_proposals, test_browser_analysis, test_browser_history,
                    test_browser_commit, test_browser_stale, test_demo_launcher, test_browser_reviews,
-                   test_browser_navigation, test_browser_workspace_revisions)
+                   test_browser_navigation, test_browser_workspace_revisions,
+                   test_browser_portfolio_history)
 ROW = re.compile(r"^\| ([A-Z]{2,}-\d{2}) \|", re.MULTILINE)
 
 

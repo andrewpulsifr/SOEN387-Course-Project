@@ -100,7 +100,7 @@ def commit_ok(page, origin, button="#commit"):
         read_approval(page)
         page.once("dialog", lambda dialog: dialog.accept())
     with page.expect_response(is_read):
-        with page.expect_response(origin + "/groups/1/portfolio"):
+        with page.expect_response(origin + "/groups/1/portfolio/history"):
             with page.expect_response(is_commit) as info:
                 page.click(button)
     assert info.value.status == 201, info.value.text()
@@ -286,7 +286,7 @@ def test_member_refusal_commit_receipt_and_exact_replay(
     assert first_key != member_key and first_body == member_body
     expect_attempt(page, pid, sid, 0, first_key)
     with page.expect_response(is_read):
-        with page.expect_response(demo_origin + "/groups/1/portfolio"):
+        with page.expect_response(demo_origin + "/groups/1/portfolio/history"):
             with page.expect_response(is_commit) as info:
                 held[0].continue_()
     page.unroute(f"**/groups/1/proposals/{pid}/commit")
@@ -328,7 +328,7 @@ def test_member_refusal_commit_receipt_and_exact_replay(
     # CM-05: the receipt is not live state: another trade moves the portfolio,
     # and Refresh portfolio shows it while the receipt keeps its own values.
     api_commit(demo_origin, fresh_db, "SELL", "A", 1, "cm-05")
-    with page.expect_response(demo_origin + "/groups/1/portfolio"):
+    with page.expect_response(demo_origin + "/groups/1/portfolio/history"):
         page.click("#detail-refresh-portfolio")
     expect(page.locator("#portfolio-version")).to_have_text("2")
     expect(page.locator("#portfolio-cash")).to_have_text("CAD 180.00")
@@ -391,7 +391,7 @@ def test_outcome_unknown_after_a_real_commit_and_exact_replay(
     posts = watch_posts(page)
     sent = watch_commits(page)
     open_page(page, demo_origin)
-    with page.expect_response(demo_origin + "/groups/1/portfolio"):
+    with page.expect_response(demo_origin + "/groups/1/portfolio/history"):
         select_account(page, "g1-approver1")
     pid = create(page, fresh_db, side="BUY", security="C", quantity="1").json()["proposalId"]
     response, _ = analyze(page)
@@ -469,7 +469,7 @@ def test_stale_conflict_stored_failure_legacy_commit_and_late_response(
     tokens = demo_tokens(page, demo_origin)
     sent = watch_commits(page)
     open_page(page, demo_origin)
-    with page.expect_response(demo_origin + "/groups/1/portfolio"):
+    with page.expect_response(demo_origin + "/groups/1/portfolio/history"):
         select_account(page, "g1-approver1")
     pid = create(page, fresh_db, side="BUY", security="C", quantity="1").json()["proposalId"]
     response, _ = analyze(page)
@@ -480,7 +480,7 @@ def test_stale_conflict_stored_failure_legacy_commit_and_late_response(
     # refresh shows the new live version but never rewrites the reviewed one;
     # the service's real 409 is shown with the reviewed values kept.
     api_commit(demo_origin, fresh_db, "SELL", "A", 1, "cm-10")
-    with page.expect_response(demo_origin + "/groups/1/portfolio"):
+    with page.expect_response(demo_origin + "/groups/1/portfolio/history"):
         page.click("#detail-refresh-portfolio")
     expect(page.locator("#portfolio-version")).to_have_text("1")
     expect(page.locator("#scenario-live-version")).to_have_text("1")
@@ -588,7 +588,7 @@ def test_stale_conflict_stored_failure_legacy_commit_and_late_response(
     page.click("#commit")
     expect(page.locator("#commit")).to_have_text("Committing…")
     late_key = sent[-1][1]
-    with page.expect_response(demo_origin + "/groups/2/portfolio"):
+    with page.expect_response(demo_origin + "/groups/2/portfolio/history"):
         page.select_option("#group", "2")
     expect_no_outcome(page)
     expect(page.locator("#commit-status")).to_have_text("")
