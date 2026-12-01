@@ -23,6 +23,8 @@ from live_server import live_server, request_json, wait_scenario
 HTTP_METHODS = {"get", "put", "post", "delete", "options", "head", "patch", "trace"}
 IN_PROCESS_EVIDENCE = "covered in-process by #3, #6, #7 and #15"
 NAMED_EXEMPTIONS = {
+    ("get", "/groups/{g}/portfolio/history", "500"): "INTERNAL_ERROR",
+    ("get", "/groups/{g}/portfolio/history", "503"): "SERVICE_UNAVAILABLE",
     ("get", "/groups/{g}/proposals/{p}/receipt", "500"): "INTERNAL_ERROR",
     ("get", "/groups/{g}/proposals/{p}/receipt", "503"): "SERVICE_UNAVAILABLE",
     ("get", "/groups/{g}/proposals/{p}/revisions", "500"): "INTERNAL_ERROR",
@@ -96,6 +98,7 @@ def exercise(checks):
     """Set up business states only through HTTP, using the unchanged demo seed."""
     create = "/groups/{g}/proposals"
     portfolio = "/groups/{g}/portfolio"
+    history = portfolio + "/history"
     proposal = create + "/{p}"
     scenarios = proposal + "/scenarios"
     scenario = "/groups/{g}/scenarios/{s}"
@@ -116,6 +119,7 @@ def exercise(checks):
         ("get", create, "/groups/2/proposals", None),
         ("post", review, "/groups/2/proposals/1/reviews", {"verdict": "APPROVE"}),
         ("get", portfolio, "/groups/2/portfolio", None),
+        ("get", history, "/groups/2/portfolio/history", None),
         ("get", proposal, "/groups/2/proposals/1", None),
         ("get", revisions, "/groups/2/proposals/1/revisions", None),
         ("get", receipt, "/groups/2/proposals/1/receipt", None),
@@ -133,6 +137,7 @@ def exercise(checks):
     check("post", create, "/groups/2/proposals", 422, subject=member,
           body={**trade, "securityId": "UNKNOWN"}, code="INVALID_TRADE")
     check("get", portfolio, "/groups/2/portfolio", 200, subject=member)
+    check("get", history, "/groups/2/portfolio/history", 200, subject=member)
     check("get", create, "/groups/2/proposals?author=other", 400, subject=member,
           code="INVALID_REQUEST")
     check("get", create, "/groups/2/proposals?author=me", 200, subject=member)

@@ -307,6 +307,40 @@ paths:
         "500": { $ref: "#/components/responses/InternalError" }
         "503": { $ref: "#/components/responses/ServiceUnavailable" }
 
+  /groups/{g}/portfolio/history:
+    parameters:
+      - $ref: "#/components/parameters/GroupId"
+    get:
+      operationId: getPortfolioHistory
+      tags: [portfolio]
+      summary: Analyze the current allocation over the configured synthetic fixture
+      description: >
+        Authenticated, group-scoped, read-only current-allocation illustration.
+        snapshot contains cash, holdings and version from one repeatable-read
+        database snapshot. history uses exactly that allocation, including cash
+        with zero return, and the server's configured packaged synthetic fixture.
+        It creates no scenario, outbox entry, provider charge or ledger write.
+        Fixed valuation-date weights, hypothetical daily rebalancing, fractional
+        analytical positions and no costs; not recorded ledger performance,
+        buy-and-hold performance or a forecast. Growth begins at 100; rolling
+        sample volatility uses 20 daily return observations (denominator 19),
+        is a daily decimal, not annualized, and is null before 20 returns exist.
+        Dates may include weekends. Render snapshot and history together;
+        never attach this history to a separately fetched Portfolio version.
+        The existing Portfolio and saved scenario representations are unchanged.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: One coherent current snapshot and its synthetic history.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PortfolioAnalysis" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+
   /groups/{g}/proposals/{p}:
     parameters:
       - $ref: "#/components/parameters/GroupId"
@@ -999,6 +1033,59 @@ components:
         holdings:
           type: array
           items: { $ref: "#/components/schemas/Holding" }
+
+    PortfolioAnalysis:
+      type: object
+      additionalProperties: false
+      required: [snapshot, fixtureVersion, valuationDate, dateRange, observationCount, history]
+      properties:
+        snapshot: { $ref: "#/components/schemas/Portfolio" }
+        fixtureVersion: { type: string, minLength: 1 }
+        valuationDate: { $ref: "#/components/schemas/IsoDate" }
+        dateRange:
+          type: object
+          additionalProperties: false
+          required: [start, end]
+          properties:
+            start: { $ref: "#/components/schemas/IsoDate" }
+            end: { $ref: "#/components/schemas/IsoDate" }
+        observationCount: { const: 60 }
+        history: { $ref: "#/components/schemas/PortfolioHistory" }
+
+    PortfolioHistory:
+      type: object
+      additionalProperties: false
+      required: [methodVersion, weighting, rebalancing, positions, costs, growthBase,
+                 growthUnits, volatilityUnits, rollingWindow, degreesOfFreedomAdjustment, points]
+      properties:
+        methodVersion: { const: fixed-weight-daily-rebalanced-v1 }
+        weighting: { const: fixed valuation-date weights }
+        rebalancing: { const: daily }
+        positions: { const: fractional analytical }
+        costs: { const: none }
+        growthBase: { const: 100 }
+        growthUnits: { const: growth index }
+        volatilityUnits: { const: daily decimal }
+        rollingWindow: { const: 20 }
+        degreesOfFreedomAdjustment: { const: 1 }
+        points:
+          type: array
+          minItems: 61
+          maxItems: 61
+          prefixItems:
+            - allOf:
+                - $ref: "#/components/schemas/PortfolioHistoryPoint"
+                - properties:
+                    portfolio: { $ref: "#/components/schemas/HistoryBaseValue" }
+          items: { $ref: "#/components/schemas/PortfolioHistoryPoint" }
+
+    PortfolioHistoryPoint:
+      type: object
+      additionalProperties: false
+      required: [date, portfolio]
+      properties:
+        date: { $ref: "#/components/schemas/IsoDate" }
+        portfolio: { $ref: "#/components/schemas/HistoryValue" }
 
     ProposalRequest:
       type: object

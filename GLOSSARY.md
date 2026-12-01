@@ -24,6 +24,13 @@ A group's cash in CAD and long-only security holdings at a particular version.
 **Portfolio version**:
 The version of a portfolio's cash and holdings against which a scenario and Apply are evaluated. A Portfolio-only refresh preserves approval for the same proposal revision.
 
+**Portfolio historical analysis**:
+A read-only illustration of the current cash and holdings over the configured
+synthetic fixture, labelled with the snapshot version. It uses fixed
+valuation-date weights including zero-return cash, hypothetical daily
+rebalancing, fractional analytical positions and no costs. It is not recorded
+ledger performance or saved proposal scenario evidence.
+
 **Proposal**:
 A proposed BUY or SELL specifying a security and quantity. Its trade terms and original draft portfolio version are preserved, and it reserves neither cash nor shares.
 _Avoid_: Order, reservation

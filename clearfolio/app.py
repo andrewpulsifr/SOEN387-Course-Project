@@ -41,9 +41,10 @@ def create_app(config=None, *, proposal_repository_factory=PostgresProposalRepos
     app.extensions["token_auth"] = TokenAuth.from_environment()
     if app.config["DEMO_MODE"]:
         app.extensions["demo_sessions"] = DemoSessions(app.extensions["token_auth"], app.config)
+    app.extensions["price_fixture"] = select_fixture(app.config["PRICE_FIXTURE"])
     app.extensions["proposal_service"] = ProposalService(
         proposal_repository_factory(app.config["DATABASE_URL"]),
-        select_fixture(app.config["PRICE_FIXTURE"]),
+        app.extensions["price_fixture"],
     )
 
     request_log.register(app)

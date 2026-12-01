@@ -52,7 +52,16 @@ existing route name `commit`; the UI label does not rename the operation.
 | `POST /groups/{g}/proposals/{p}/reviews` | `{proposalId, reviewer, verdict, reason}` | 200 |
 | `POST /groups/{g}/proposals/{p}/commit` | Existing `CommitResult` receipt | 201 |
 
-Portfolio and health operations retain their representations. Each operation's
+`GET /groups/{g}/portfolio/history` adds a dedicated authenticated read for the
+Portfolio page. Its `PortfolioAnalysis` contains the unchanged Portfolio shape
+under `snapshot`, plus fixture provenance and one server-calculated history
+series. All values use that snapshot's cash, holdings and version. It is a local
+read with no scenario admission, provider charge or ledger effect; unauthorized
+and hidden groups retain 401 and 404, with the usual 500/503 infrastructure errors.
+The history method and limits are specified in
+[ADR-0015](adr/0015-current-allocation-history.md).
+
+Existing Portfolio and health operations retain their representations. Each operation's
 OpenAPI responses pin its full status/code set; no 405, 413 or 415 is introduced.
 Errors stay `{code, message}`, with `currentVersion` required only on
 `STALE_PORTFOLIO`. The top-level `Error.code` remains a closed enum, extended with

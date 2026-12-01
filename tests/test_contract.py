@@ -13,6 +13,7 @@ GROUP_OPERATIONS = [
     ("get", "/groups/{g}/proposals", "200"),
     ("post", "/groups/{g}/proposals", "201"),
     ("get", "/groups/{g}/portfolio", "200"),
+    ("get", "/groups/{g}/portfolio/history", "200"),
     ("get", "/groups/{g}/proposals/{p}", "200"),
     ("post", "/groups/{g}/proposals/{p}/scenarios", "202"),
     ("get", "/groups/{g}/scenarios/{s}", "200"),
@@ -51,6 +52,9 @@ CATALOG = {
 
 # Which operation may return which error codes (spec #1, accepted design §2).
 EXPECTED_ERRORS = {
+    ("get", "/groups/{g}/portfolio/history"): {
+        "401": {"UNAUTHORIZED"}, "404": {"NOT_FOUND"},
+    },
     ("get", "/groups/{g}/proposals"): {
         "400": {"INVALID_REQUEST"}, "401": {"UNAUTHORIZED"}, "404": {"NOT_FOUND"},
     },

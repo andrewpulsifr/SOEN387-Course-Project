@@ -62,18 +62,18 @@ def calculate(inputs, fixture):
     return {**inputs["metadata"], "status": "READY",
             "current": _portfolio_view(cash, holdings, current, fixture),
             "proposed": _portfolio_view(new_cash, new_holdings, proposed, fixture),
-            "history": _history(fixture, current, proposed)}
+            "history": history_series(fixture, current=current, proposed=proposed)}
 
 
 def _money(cents):
     return f"{cents // 100}.{cents % 100:02d}"
 
 
-def _history(fixture, current, proposed):
-    """Paired growth and rolling volatility per price date (contract ScenarioHistory)."""
+def history_series(fixture, **allocations):
+    """Growth and rolling volatility per date for one or more named allocations."""
     series = {view: (risk.growth_index(metrics.daily_returns),
                      risk.rolling_volatility(metrics.daily_returns))
-              for view, metrics in (("current", current), ("proposed", proposed))}
+              for view, metrics in allocations.items()}
     return {
         "methodVersion": "fixed-weight-daily-rebalanced-v1",
         "weighting": "fixed valuation-date weights", "rebalancing": "daily",
