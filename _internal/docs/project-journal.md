@@ -2867,3 +2867,28 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Class alignment #43
 - **Decision:** REQ CR-43-CR-48: reopened original outline section 6.3 p5 via course_source.py and prepared exactly three offline slides, the real Compose workflow/failures/security/race/crash demonstrations and an individually explainable focused change. Actual paced terminal rehearsal: 600.007 seconds with a 179.997-second defense cue gap; final timing guard validates those measured cues. Final runner passed seven live groups; external defense copy showed one expected red test then 98 green tests. Live source change remains unapplied. Both independent read-only codex exec review axes against START 897c87f2ab6df8cea59ed5f65bc28033bb6f54a9 found zero actionable findings at candidate ee169b8.
 - **Reason:** The pre-coding comment matches the result. ENG supporting slides/scripts stay under export-ignored _internal; recordings/logs stay in the external owner run folder. ADR-0007/0009 govern author Apply and single-charge worker recovery while provider memory survives. Full real-database/Chromium suite passed 983 tests with no skips; guard tests passed 19. Source hashes were unchanged for reused read CR rows. No new policy, service behavior or submitted material; individual speech and the instructor-directed live change remain for defense. Self-review timing corrections are X-0081 and X-0082; the latter points to the fixed candidate snapshot before this journal-only finalization amendment.
+
+## I-0134 · issue · 2026-11-30 17:20
+
+- **Title:** Workspace follow-up supersedes specific demo and proposal decisions
+- **Body:** Owner approved credential-checked demo sign-in, a shared Write role, and revisions of trade terms on the same proposal on 2026-11-30. The current ADR-0004 prohibits login endpoints in the ordinary service, ADR-0007 and D-0107 to D-0109 use an approver role, immutable proposal terms and proposal-wide approval, and the milestone DoD 4 names role-specific denial. The follow-up spec limits sign-in to local demo mode and retains the public bearer boundary; requires independent Write-holder approval, author-only Apply and revision-aware freshness; and preserves 401, 403 and 404 evidence with self-review and non-author Apply denials. Resolve the documentation and contract changes explicitly in the owning tickets. CP-04, CP-11, CP-13, CP-20, CP-23, CP-32 and CP-33; verified CR-06, CR-24, CR-26, CR-43, CR-45 and CR-64. ADR-0007 already documents the interpretation of the proposal requirement that an approver participates in the commit. The owner confirmed independent approval and author-only Apply in the follow-up interview.
+
+## D-0178 · decision · 2026-11-30 17:20
+
+- **Title:** ClearFolio workspace follow-up scope
+- **Decision:** Capture the owner-approved workspace workflow as a parent spec for ticket creation. The local demo has credential-checked sign-in, separate browser-profile sessions and signed-in group identity. Existing members share Write permission. The Proposals page filters My proposals and Awaiting my review and links to individual proposals. Authors revise before Apply on the same proposal; revision-specific analysis and approval gate Apply; the same reviewer clears an outstanding request; portfolio-only refresh keeps current-revision approval. Scenario charts precede Reviews, and the portfolio page shows charts based on current cash and holdings.
+- **Reason:** CP-01, CP-03, CP-04, CP-09, CP-11, CP-12, CP-20, CP-23, CP-25, CP-26, CP-29, CP-32, CP-33, CP-34 and CP-35; CR-06, CR-17, CR-21, CR-24, CR-26, CR-29, CR-43 to CR-46, CR-50 and CR-76. I-0134 records the explicit scope differences. Keep ADR-0003, ADR-0009 and ADR-0010 contracts and write the superseding decision records in the owning implementation tickets.
+- **ADR:** ADR-0004, ADR-0006 and ADR-0007 (superseded only as described in the follow-up spec)
+
+## D-0179 · decision · 2026-11-30 17:28
+
+- **Title:** Publish the ClearFolio workspace follow-up spec
+- **Decision:** Published and verified open parent issue #45 at https://github.com/andrewpulsifr/SOEN387-Course-Project/issues/45. The owner confirmed the Chromium, public HTTP and PostgreSQL concurrency seams. The issue records seven proposed tickets and stays outside the executable ticket queue.
+- **Reason:** D-0178 and I-0134 capture scope and supersession. The owner split revision backend and UI work, made Portfolio depend on the shared chart controls from proposal detail, and added successor ADR and journal-pointer acceptance criteria to local demo sign-in, Write permission and the revision backend. Preserve CP-01, CP-03, CP-04, CP-09, CP-11, CP-12, CP-20, CP-23, CP-32 and CP-33; verified CR-06, CR-17, CR-21, CR-24, CR-26, CR-29, CR-43 to CR-46 and CR-76.
+
+## D-0180 · decision · 2026-12-01 00:53
+
+- **Stage:** 3
+- **Title:** Publish the approved ClearFolio workspace tickets
+- **Decision:** Published and verified issues #46–#52 as seven native sub-issues of workspace spec #45, all labeled ready-for-agent. Verified seven native blocking links: #47 by #46, #48 by #47, #49 by #48, #50 by #49, #51 by #47, and #52 by #50 and #51. The parent remains open and outside the queue. #46 is the only startable workspace ticket.
+- **Reason:** The owner approved the seven-slice breakdown. D-0178, D-0179 and I-0134 govern the follow-up. Each issue has scoped CP or definition-of-done criteria and verified CR references. CR-03, CR-06, CR-17, CR-21, CR-24, CR-26, CR-29, CR-43–CR-46, CR-50 and CR-76 support the contract, authorization, concurrency, migration, outbox, rehearsal and collection decisions. No new course source was required.
