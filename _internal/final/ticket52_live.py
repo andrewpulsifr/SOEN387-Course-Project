@@ -34,6 +34,7 @@ def packaged_demo(package, run_dir):
     from rehearse import Rehearsal, failures, race, verify_trace
     from playwright.sync_api import sync_playwright, expect
     from test_integrated_demo import test_two_writer_revision_demo
+    from test_browser_analysis import analyze
     from demo_browser import open_workspace
     from consumer_readers import milestone_read
 
@@ -70,8 +71,11 @@ def packaged_demo(package, run_dir):
             context.on("request", lambda r: origins.add(r.url.split("/", 3)[2]))
             open_workspace(page, proof.url)
             page.goto(proof.url + f"/workspace/groups/1/proposals/{failed_proposal}")
-            expect(page.locator("#scenario-state")).to_have_text("FAILED")
+            expect(page.locator("#scenario-error-heading")).to_have_text(
+                f"Scenario {failed_id} is FAILED: no results to compare")
             page.screenshot(path=run_dir / "failed.png", full_page=True)
+            _, recovered = analyze(page)
+            assert recovered.json()["status"] == "READY"
             test_two_writer_revision_demo(page, proof.url, proof.conninfo)
             assert origins == {proof.url.split("//")[1]}, origins
             page.screenshot(path=run_dir / "signed-out.png", full_page=True)
