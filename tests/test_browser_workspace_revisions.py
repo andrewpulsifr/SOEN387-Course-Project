@@ -58,6 +58,10 @@ def test_same_url_history_requests_freshness_confirmation_and_receipt(page, demo
         page.click("#refresh-proposal")
         expect(page.locator("#proposal-review-status")).to_have_text("APPROVED")
         save_terms(page, demo_origin, p, 1)
+        with psycopg.connect(fresh_db) as conn:
+            assert conn.execute("SELECT revision, side, security_id, quantity FROM proposal_revisions "
+                                "WHERE proposal_id=%s ORDER BY revision", (p,)).fetchall() == [
+                (1, "BUY", "B", 1), (2, "SELL", "A", 1)]
         expect(page).to_have_url(url)
         expect(page.locator("#proposal-revision")).to_have_text("2")
         expect(page.locator("#apply-blocker")).to_contain_text("Analysis required")
@@ -231,3 +235,48 @@ def test_async_progress_failure_and_old_evidence_do_not_gate_new_revision(page, 
             expect(page.locator("#scenario-revision")).to_contain_text("Historical revision 2")
             expect(page.locator("#analyze")).to_be_visible()
             expect(page.locator("#analyze")).to_be_enabled()
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize("lose_response", [False, True])
+def test_revision_save_loading_and_unknown_outcome_never_resends(page, demo_origin, fresh_db, lose_response):
+    open_workspace(page, demo_origin)
+    p = create(page, fresh_db, side="BUY", security="B", quantity="1").json()["proposalId"]
+    expect(page.locator("#proposal-revision")).to_have_text("1")
+    page.select_option("#edit-side", "SELL")
+    page.select_option("#edit-security", "A")
+    held = []
+    path = demo_origin + f"/groups/1/proposals/{p}/revisions"
+    def hold(route):
+        if route.request.method == "POST":
+            held.append((route, route.fetch()))
+        else:
+            route.continue_()
+    page.route(path, hold)
+    page.click("#save-revision")
+    expect(page.locator("#save-revision")).to_be_disabled()
+    expect(page.locator("#analyze")).to_be_disabled()
+    expect(page.locator("#submit-review")).to_be_disabled()
+    page.locator("#save-revision").evaluate("button => button.click()")
+    assert len(held) == 1 and held[0][1].status == 200
+    if lose_response:
+        held[0][0].abort()
+        expect(page.locator("#revision-notice")).to_contain_text("outcome is unknown")
+        page.click("#refresh-proposal")
+    else:
+        held[0][0].fulfill(response=held[0][1])
+    expect(page.locator("#proposal-revision")).to_have_text("2")
+    expect(page.locator("#analyze")).to_be_enabled()
+    assert len(held) == 1
+    with psycopg.connect(fresh_db) as conn:
+        assert conn.execute("SELECT count(*) FROM proposal_revisions WHERE proposal_id=%s", (p,)).fetchone() == (2,)
+        assert conn.execute("SELECT count(*) FROM ledger_transactions").fetchone() == (0,)
+
+
+EXECUTED_ROWS = {
+    **{row: test_same_url_history_requests_freshness_confirmation_and_receipt
+       for row in ("RX-01", "RX-02", "RX-04", "RX-06")},
+    "RX-03": test_async_progress_failure_and_old_evidence_do_not_gate_new_revision,
+    "RX-05": test_stale_review_and_apply_refresh_current_terms_without_retry,
+    "RX-07": test_revision_save_loading_and_unknown_outcome_never_resends,
+}

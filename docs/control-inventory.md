@@ -353,6 +353,30 @@ resolve), and every request to another origin is aborted and recorded.
 
 ## Extending the inventory
 
+### Revision workspace (#50)
+
+All workspace commands now send the explicitly viewed `expectedRevision`, including
+revision 1 in the earlier CM/TT examples. Fresh **Commit proposal** actions require
+confirmation of the displayed terms, revision, scenario and Portfolio version;
+cancel sends nothing. Retry/replay retains its original exact body and key.
+
+| Row | Setup | Action | Control state | Visible result | HTTP evidence | Database evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| RX-01 | Author DRAFT revision 1 with READY and independent approval | Edit side, security, quantity; **Save revision**; reload same URL; keyboard Tab across edit fields at 390 px | Author editor shown; reviewer/applied editor hidden; old result cannot enable Apply | Revision 2 SELL 1 A; Analysis required; no overflow | POST revisions includes viewed revision 1; GET revisions shows current 2 | Immutable rows BUY 1 B and SELL 1 A; no draft ledger effect |
+| RX-02 | RX-01 | Open **Revision history** and **View scenario** for revision 1 | Historical result selectable; Apply disabled | Earlier terms, reviewer verdict and saved READY labelled Historical revision 1 | GET saved scenario, not a new admission | Old scenario/results and review retained |
+| RX-03 | Real provider, worker manually stepped | Analyze, edit before worker result; inspect old READY; fail new attempt; edit again and inspect older legacy FAILED | QUEUED visible; historical READY cannot enable Apply; older FAILED cannot hide fresh Analyze | Current versus historical revision labels; Analysis required | 202 with expectedRevision; real worker produces READY/FAILED; optional failure absent in legacy fixture | Immutable old worker result remains associated with old revision |
+| RX-04 | Revision 2 READY; two signed-in Writers | Awaiting my review; Request changes with empty then supplied reason; Approve same revision | Reason required; request stays queued until same reviewer approves | Missing approval, outstanding request, then approved state | Review includes viewed revision 2; queue refreshed from service | Verdict history retained; current latest verdict governs |
+| RX-05 | Review and Apply pages still show revision 1; another tab edits | Submit old review; confirm old Apply | Conflict refreshes current terms; no automatic resend | Current revision 2, Analysis required and not-resent notice | One 409 STALE_REVISION per old intent, followed by reads | No ledger effect or extra review; stale edit/analysis companion test also proves no extra revision/scenario |
+| RX-06 | Revision 2 approved; Portfolio version advances | Refresh snapshot; Analyze again; cancel then confirm Apply; return to Portfolio | Approval retained; stale Portfolio then Ready to Apply; cancel sends nothing | Saved receipt, scenario provenance; updated cash and version | One new keyed commit with viewed revision 2 and analyzed version 1, 201 | Exactly the accepted trade; new Portfolio version 2 |
+| RX-07 | Author edit response held after real write, then delivered or dropped | Save; attempt second click; release/drop response; explicitly refresh after unknown outcome | Save, Analyze and review locked in flight; no automatic retry | Saved revision, or outcome-unknown notice then current revision after refresh | Exactly one POST revisions; reads recover actual saved state | Exactly two revision rows and zero ledger rows |
+
+Executed by `tests/test_browser_workspace_revisions.py`; stale edit and analysis
+recovery also run in its companion test. Each row is registered in the inventory
+check. Browser helpers accept confirmation deliberately and wait for rendered
+receipt state before returning.
+
+### Inventory maintenance rules
+
 Each later workspace ticket that adds a button, form, selector, link,
 disclosure or chart interaction:
 
