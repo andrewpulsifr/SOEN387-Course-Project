@@ -956,7 +956,10 @@
       reviewScenarios(body);
       $("proposal-status").textContent = `Saved proposal ${id} read as ${ctx.subject} at `
         + `${new Date().toLocaleTimeString()}.`;
-      return true;
+      if (body.state === "COMMITTED" && $("receipt").hidden) {
+        await loadReceipt(id, mine, accessAtSend);
+      }
+      return mine === proposalGeneration && accessAtSend === accessGeneration;
     }
     if (response.status === 200) {
       showProposalError("Invalid response", "The service returned a proposal this page cannot "
@@ -1907,7 +1910,25 @@
         && isText(h.securityId) && Number.isSafeInteger(h.quantity) && h.quantity >= 1);
   }
 
-  function showReceipt(body, request, replay) {
+  async function loadReceipt(id, generation, access) {
+    const ctx = context();
+    const { response, body } = await call("GET", `/groups/${ctx.group}/proposals/${id}/receipt`, ctx);
+    if (generation !== proposalGeneration || access !== accessGeneration) return;
+    if (response && response.status === 200 && body && isCommitResult(body.receipt, { proposalId: id })
+      && currentScenarios().some((s) => s.scenarioId === body.scenarioId)) {
+      showReceipt(body.receipt);
+      // Show the evidence actually used by Apply, even if a newer attempt failed.
+      if (selectedScenario !== body.scenarioId) {
+        loadScenario(body.scenarioId, statusUrlFor(body.scenarioId), "Loading applied scenario evidence…");
+      }
+    } else if (response && response.status === 401) {
+      clearProtectedProposals(true);
+    } else {
+      $("commit-status").textContent = "Saved receipt unavailable. Refresh proposal to try reading it again. No command was sent.";
+    }
+  }
+
+  function showReceipt(body, request = null, replay = false) {
     $("receipt-title").textContent = `Commit receipt: transaction ${body.transactionId}`;
     $("receipt-transaction").textContent = String(body.transactionId);
     $("receipt-proposal").textContent = String(body.proposalId);
@@ -1921,10 +1942,11 @@
     $("receipt-holdings-body").replaceChildren(...rows);
     $("receipt-holdings").hidden = rows.length === 0;
     $("receipt-no-holdings").hidden = rows.length !== 0;
-    $("receipt-note").textContent = `${replay ? "Replayed" : "Saved"} outcome of the commit sent `
+    $("receipt-note").textContent = request ? `${replay ? "Replayed" : "Saved"} outcome of the commit sent `
       + `with key ${request.key}, received at ${new Date().toLocaleTimeString()}. This receipt `
       + "records the trade's result and does not change with later trades; the live portfolio "
-      + "above shows the current state.";
+      + "above shows the current state."
+      : "Saved Apply receipt read from the service. Cash and holdings record the original trade outcome; the live Portfolio may have changed. No command was sent.";
     $("receipt").hidden = false;
   }
 

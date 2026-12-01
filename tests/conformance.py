@@ -23,6 +23,8 @@ from live_server import live_server, request_json, wait_scenario
 HTTP_METHODS = {"get", "put", "post", "delete", "options", "head", "patch", "trace"}
 IN_PROCESS_EVIDENCE = "covered in-process by #3, #6, #7 and #15"
 NAMED_EXEMPTIONS = {
+    ("get", "/groups/{g}/proposals/{p}/receipt", "500"): "INTERNAL_ERROR",
+    ("get", "/groups/{g}/proposals/{p}/receipt", "503"): "SERVICE_UNAVAILABLE",
     ("get", "/groups/{g}/proposals/{p}/revisions", "500"): "INTERNAL_ERROR",
     ("get", "/groups/{g}/proposals/{p}/revisions", "503"): "SERVICE_UNAVAILABLE",
     ("post", "/groups/{g}/proposals/{p}/revisions", "500"): "INTERNAL_ERROR",
@@ -100,6 +102,7 @@ def exercise(checks):
     commit = proposal + "/commit"
     review = proposal + "/reviews"
     revisions = proposal + "/revisions"
+    receipt = proposal + "/receipt"
     trade = {"side": "BUY", "securityId": "C", "quantity": 1}
     member, approver, outsider = "g2-member", "g2-approver1", "g2-outsider"
     check = checks.check
@@ -115,6 +118,7 @@ def exercise(checks):
         ("get", portfolio, "/groups/2/portfolio", None),
         ("get", proposal, "/groups/2/proposals/1", None),
         ("get", revisions, "/groups/2/proposals/1/revisions", None),
+        ("get", receipt, "/groups/2/proposals/1/receipt", None),
         ("post", revisions, "/groups/2/proposals/1/revisions", {"expectedRevision": 1, **trade}),
         ("post", scenarios, "/groups/2/proposals/1/scenarios", {}),
         ("get", scenario, "/groups/2/scenarios/1", None),
@@ -168,7 +172,9 @@ def exercise(checks):
           body=terms, key="member", code="FORBIDDEN")
     check("post", commit, path + "/commit", 422, subject=member,
           body={**terms, "scenarioId": 2**63}, key="out-of-range", code="INVALID_TRADE")
-    check("post", commit, path + "/commit", 201, subject=member, body=terms, key="first")
+    applied = check("post", commit, path + "/commit", 201, subject=member, body=terms, key="first")
+    assert check("get", receipt, path + "/receipt", 200, subject=approver) == {
+        "receipt": applied, "scenarioId": accepted["scenarioId"]}
     check("post", commit, path + "/commit", 409, subject=member,
           body=terms, key="second", code="PROPOSAL_ALREADY_COMMITTED")
     check("post", scenarios, path + "/scenarios", 409, subject=member,
@@ -284,7 +290,9 @@ def run_conformance(command="python3 tests/run_conformance.py"):
     for method, path, status in sorted(exempt):
         code = NAMED_EXEMPTIONS[(method, path, status)]
         evidence = ("covered in-process by #49 tests/test_revisions.py"
-                    if path.endswith("/revisions") else IN_PROCESS_EVIDENCE)
+                    if path.endswith("/revisions") else
+                    "covered by #50 tests/test_proposal_receipts.py"
+                    if path.endswith("/receipt") else IN_PROCESS_EVIDENCE)
         print(f"EXEMPT {method.upper()} {path} {status} {code}: {evidence}", flush=True)
     for method, path, status in sorted(missing):
         print(f"FAIL UNTESTED {method.upper()} {path} {status}", flush=True)

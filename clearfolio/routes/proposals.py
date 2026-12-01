@@ -46,6 +46,12 @@ def read(g_id, p_id):
     return jsonify(current_app.extensions["proposal_service"].read(g_id, p_id, g.subject))
 
 
+@bp.get("/groups/<int:g_id>/proposals/<int:p_id>/receipt")
+@authenticated
+def receipt(g_id, p_id):
+    return jsonify(current_app.extensions["proposal_service"].receipt(g_id, p_id, g.subject))
+
+
 @bp.post("/groups/<int:g_id>/proposals/<int:p_id>/commit")
 @authenticated
 def commit(g_id, p_id):

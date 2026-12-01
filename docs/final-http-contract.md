@@ -45,6 +45,7 @@ existing route name `commit`; the UI label does not rename the operation.
 | `GET /groups/{g}/proposals` | `{proposals: [ProposalSummary, ...]}` | 200 |
 | `GET /groups/{g}/proposals/{p}` | `Proposal` | 200 |
 | `GET /groups/{g}/proposals/{p}/revisions` | `{proposal, currentRevision, revisions}` | 200 |
+| `GET /groups/{g}/proposals/{p}/receipt` | `{receipt, scenarioId}` (original CommitResult and applied scenario) | 200 |
 | `POST /groups/{g}/proposals/{p}/revisions` | `{proposalId, revision, side, securityId, quantity}` | 200 |
 | `POST /groups/{g}/proposals/{p}/scenarios` | `{scenarioId, statusUrl}`, `Location: statusUrl` | 202 |
 | `GET /groups/{g}/scenarios/{s}` | `Scenario` in any of four states | 200 |

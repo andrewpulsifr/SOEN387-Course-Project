@@ -4,7 +4,7 @@ import time
 
 import psycopg
 import pytest
-from demo_browser import open_workspace
+from demo_browser import open_workspace, select_account
 from playwright.sync_api import expect
 
 from contract import validate_response
@@ -117,6 +117,7 @@ def test_same_url_history_requests_freshness_confirmation_and_receipt(page, demo
         page.click("#detail-refresh-portfolio")
         expect(page.locator("#apply-blocker")).to_contain_text("stale Portfolio")
         refreshed, _ = analyze(page)
+        applied_scenario_id = refreshed.json()["scenarioId"]
         expect(page.locator("#proposal-review-status")).to_have_text("APPROVED")
         expect(page.locator("#apply-blocker")).to_contain_text("Ready to Apply")
         # RX-06: cancel sends nothing; confirm sends one revision-bound Apply.
@@ -130,13 +131,25 @@ def test_same_url_history_requests_freshness_confirmation_and_receipt(page, demo
             page.click("#commit")
         assert info.value.status == 201
         validate_response("post", "/groups/{g}/proposals/{p}/commit", 201, info.value.json())
-        assert info.value.request.post_data_json == {"scenarioId": refreshed.json()["scenarioId"],
+        assert info.value.request.post_data_json == {"scenarioId": applied_scenario_id,
                                                     "expectedVersion": 1, "expectedRevision": 2}
         assert len(sent) == 1
         expect_receipt(page, info.value.json())
         expect(page.locator("#proposal-state")).to_have_text("COMMITTED")
         expect(page.locator("#edit-form")).to_be_hidden()
         expect(page.locator("#scenario-provenance")).to_be_visible()
+        receipt = info.value.json()
+        with page.expect_response(demo_origin + f"/groups/1/proposals/{p}/receipt") as saved_receipt:
+            page.reload()
+        assert saved_receipt.value.status == 200
+        validate_response("get", "/groups/{g}/proposals/{p}/receipt", 200, saved_receipt.value.json())
+        assert saved_receipt.value.json() == {"receipt": receipt,
+                                             "scenarioId": applied_scenario_id}
+        expect_receipt(page, receipt)
+        expect(page.locator("#scenario-select")).to_have_value(str(applied_scenario_id))
+        reviewer.reload()
+        expect_receipt(reviewer, receipt)
+        assert len(sent) == 1
         page.get_by_role("link", name="Portfolio", exact=True).click()
         expect(page.locator("#portfolio-version")).to_have_text("2")
         expect(page.locator("#portfolio-cash")).to_have_text("CAD 200.00")
@@ -316,10 +329,58 @@ def test_revision_save_loading_and_unknown_outcome_never_resends(page, demo_orig
         assert conn.execute("SELECT count(*) FROM ledger_transactions").fetchone() == (0,)
 
 
+@pytest.mark.browser
+def test_receipt_read_recovers_and_ignores_an_obsolete_identity(page, demo_origin, fresh_db):
+    open_workspace(page, demo_origin)
+    p = create(page, fresh_db, side="BUY", security="B", quantity="1").json()["proposalId"]
+    admitted, _ = analyze(page)
+    s = admitted.json()["scenarioId"]
+    review(demo_origin, p)
+    status, receipt = request_json(demo_origin, f"/groups/1/proposals/{p}/commit", "g1-member",
+                                  {"scenarioId": s, "expectedVersion": 0, "expectedRevision": 1},
+                                  key="receipt-recovery")
+    assert status == 201
+    path = demo_origin + f"/groups/1/proposals/{p}/receipt"
+    page.route(path, lambda route: route.abort())
+    page.click("#refresh-proposal")
+    expect(page.locator("#commit-status")).to_contain_text("Saved receipt unavailable")
+    expect(page.locator("#proposal-state")).to_have_text("COMMITTED")
+    expect(page.locator("#scenario-state")).to_have_text("READY")
+    expect(page.locator("#receipt")).to_be_hidden()
+    page.unroute(path)
+    with page.expect_response(path) as restored:
+        page.click("#refresh-proposal")
+    assert restored.value.status == 200
+    validate_response("get", "/groups/{g}/proposals/{p}/receipt", 200, restored.value.json())
+    expect_receipt(page, receipt)
+
+    held = []
+    page.route(path, lambda route: held.append(route))
+    page.reload()
+    expect(page.locator("#proposal-state")).to_have_text("COMMITTED")
+    deadline = time.monotonic() + 5
+    while not held and time.monotonic() < deadline:
+        page.wait_for_timeout(10)
+    assert len(held) == 1
+    response = held[0].fetch()
+    assert response.status == 200
+    select_account(page, "g1-outsider")
+    expect(page.locator("#proposal-error-heading")).to_contain_text("404 NOT_FOUND")
+    held[0].fulfill(response=response)
+    page.unroute(path)
+    page.evaluate("() => new Promise(resolve => setTimeout(resolve, 100))")
+    expect(page.locator("#receipt")).to_be_hidden()
+    expect(page.locator("#proposal-view")).to_be_hidden()
+    expect(page.locator("#revision-history-list")).to_be_empty()
+    with psycopg.connect(fresh_db) as conn:
+        assert conn.execute("SELECT count(*) FROM ledger_transactions").fetchone() == (1,)
+
+
 EXECUTED_ROWS = {
     **{row: test_same_url_history_requests_freshness_confirmation_and_receipt
        for row in ("RX-01", "RX-02", "RX-04", "RX-06")},
     "RX-03": test_async_progress_failure_and_old_evidence_do_not_gate_new_revision,
     "RX-05": test_stale_review_and_apply_refresh_current_terms_without_retry,
     "RX-07": test_revision_save_loading_and_unknown_outcome_never_resends,
+    "RX-08": test_receipt_read_recovers_and_ignores_an_obsolete_identity,
 }

@@ -1,10 +1,8 @@
 """Saved Apply receipts remain readable without executing the command again."""
 
 import psycopg
-import pytest
-
 from contract import validate_response
-from live_server import live_server, request_json
+from live_server import live_server
 from test_portfolio import portfolio_db  # noqa: F401
 from test_revisions import analyze, apply, call, create, origin, review  # noqa: F401
 

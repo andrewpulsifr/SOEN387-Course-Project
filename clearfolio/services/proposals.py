@@ -48,6 +48,20 @@ class ProposalService:
         except DatabaseUnavailable:
             raise ServiceUnavailable() from None
 
+    def receipt(self, group_id, proposal_id, subject):
+        try:
+            with self.repository.session(read_only=True) as session:
+                self._authorize(session, group_id, subject)
+                proposal = session.load(group_id, proposal_id)
+                if proposal is None or _proposal(proposal)["state"] != "COMMITTED":
+                    raise NotFound()
+                saved = session.receipt(group_id, proposal_id)
+                if saved is None:
+                    raise NotFound()
+                return {"receipt": saved[0], "scenarioId": saved[1]}
+        except DatabaseUnavailable:
+            raise ServiceUnavailable() from None
+
     def revisions(self, group_id, proposal_id, subject):
         try:
             with self.repository.session(read_only=True) as session:

@@ -255,7 +255,11 @@ again at the fresh version. Every command includes the viewed revision. A stale
 revision response refreshes current terms without resending the rejected action.
 **Commit proposal** asks for confirmation of the terms, revision, scenario and
 Portfolio version before sending one keyed Apply. Its receipt and provenance
-stay readable; **Retry/replay last commit** explicitly retrieves that tab's saved
+stay readable after reload and for another group Writer through
+`GET /groups/{g}/proposals/{p}/receipt`, which returns the saved outcome and the
+scenario used by Apply. An unavailable historical outcome is explained instead
+of reconstructing it from live holdings. See ADR-0014.
+**Retry/replay last commit** explicitly retrieves that tab's saved
 outcome using the frozen body and key. The service rechecks current authorization.
 
 ### Frontend and backend

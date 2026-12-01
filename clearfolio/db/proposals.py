@@ -60,6 +60,19 @@ class ProposalSession:
     def portfolio(self, group_id):
         return load_portfolio(self.conn, group_id)
 
+    def receipt(self, group_id, proposal_id):
+        # The successful keyed outcome is the immutable post-trade snapshot.
+        # Match ledger identity rather than rebuilding it from today's holdings.
+        return self.conn.execute(
+            "SELECT o.response_body, l.scenario_id FROM ledger_transactions l "
+            "JOIN idempotency_outcomes o ON o.group_id=l.group_id "
+            "AND o.method='POST' AND o.status_code=201 "
+            "AND o.response_body->>'transactionId'=l.id::text "
+            "AND o.response_body->>'proposalId'=l.proposal_id::text "
+            "WHERE l.group_id=%s AND l.proposal_id=%s ORDER BY o.id LIMIT 1",
+            (group_id, proposal_id),
+        ).fetchone()
+
     def list(self, group_id):
         return self.conn.execute(
             "SELECT " + PROPOSAL_COLUMNS + " FROM proposals WHERE group_id=%s ORDER BY id",
