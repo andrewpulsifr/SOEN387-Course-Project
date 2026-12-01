@@ -78,16 +78,17 @@ def test_change_request_needs_bounded_nonblank_reason(client, portfolio_db, reas
 def test_authorization_precedes_input_and_replay(client, portfolio_db):
     p = ready(client, portfolio_db, author="g1-approver2")
     checked(review(client, p, key="saved"))
-    for subject in ("g1-member", "g1-approver2"):
-        checked(review(client, p, subject=subject, key="saved", raw="{bad"), 403, "FORBIDDEN")
+    checked(review(client, p, subject="g1-approver2", key="saved", raw="{bad"), 403, "FORBIDDEN")
+    checked(review(client, p, subject="g1-member", raw="{bad"), 400, "INVALID_REQUEST")
+    checked(review(client, p, subject="g1-member", key="saved"), 409, "IDEMPOTENCY_KEY_REUSED")
     checked(review(client, p, subject="g1-outsider"), 404, "NOT_FOUND")
     service = client.application.extensions["proposal_service"]
     with pytest.raises(Forbidden):
         service.review(1, p, "g1-approver2", {"verdict": "APPROVE"})
     with psycopg.connect(portfolio_db) as conn:
-        conn.execute("UPDATE memberships SET role='member' WHERE user_id="
+        conn.execute("DELETE FROM memberships WHERE user_id="
                      "(SELECT id FROM users WHERE subject='g1-approver1')")
-    checked(review(client, p, key="saved"), 403, "FORBIDDEN")
+    checked(review(client, p, key="saved"), 404, "NOT_FOUND")
 
 
 def test_review_conflicts_and_committed_precedence(client, portfolio_db):

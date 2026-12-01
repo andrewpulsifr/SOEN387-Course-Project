@@ -3076,3 +3076,25 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Proposal workspace navigation verification complete
 - **Decision:** Issue #47 implementation candidate 2b47d17 passed the final full python3 -m pytest suite: 1003 passed, zero skips in 310.87 seconds, against real PostgreSQL and Chromium. An earlier full run passed 1003 in 307.11 seconds. The focused browser suite passed 31; the review regression first failed, then both navigation tests passed after the fix. Standards and Spec independently reviewed the full START-to-candidate diff and reported no remaining actionable findings.
 - **Reason:** CP-01, CP-04, CP-11, CP-20, CP-23, CP-26, CP-33, CP-34 and CP-35 are exercised through route/list/direct-link/reload, lifecycle/failure recovery, saved paired and one-series history, legacy summary, review/Apply, stale and outsider checks. Live disposable Compose with .env.example values passed provider-backed scenario, independent review, author Apply, receipt, applied-list and Back/Forward checks; HTTP conformance exercised 54 pairs with 17 existing named infrastructure exemptions and zero untested pairs. The project and only its own volume were removed. The ordinary .env and main volumes were untouched. D-0184 records class alignment; X-0088 through X-0093 record every fixed self-review or independent finding. Supporting verification is _internal/frontend/evidence/proposal-navigation-47.md.
+
+## I-0142 · issue · 2026-12-01 11:15
+
+- **Stage:** 4
+- **Title:** Process inspection unavailable in sandbox
+- **Body:** The activation check ps -axo pid,args failed with operation not permitted. The owner authorized this one-agent main-branch run; no other agent process was started. Required review will use only codex exec review.
+- **Ticket:** #48
+
+## I-0143 · issue · 2026-12-01 11:18
+
+- **Stage:** 4
+- **Title:** Chromium blocked by command sandbox
+- **Body:** Focused browser validation failed before test execution: Chromium bootstrap_check_in MachPortRendezvousServer returned Permission denied (1100), followed by SIGTRAP. Rerun required real Chromium checks using the command sandbox exception; do not skip browser tests.
+- **Ticket:** #48
+
+## D-0186 · decision · 2026-12-01 11:23
+
+- **Stage:** 4
+- **Title:** Shared Write permission successor to ADR-0007
+- **Decision:** ADR-0012 supersedes only the separate approver role and its former 403 witness. Migration 006 converts all existing drafting memberships to write, preserving stable subjects, membership keys, authorship, saved outcomes and ledger history. Writers independently review each other; only the author may Apply or replay Apply after approval. Unknown-author restrictions remain unchanged.
+- **Reason:** Issue #48 under D-0178 and I-0134; CP-01, CP-04, CP-09, CP-12, CP-18, CP-20, CP-23, CP-33 and CP-34. Reopened CR-26 Chapter 8 section 8.5 PDF p7 and CR-29 Chapter 6 section 6.8 PDF pp14-15 support service ownership checks and ordered migrations. Shared Write is ENG; legacy database role spellings remain equivalent aliases, and older app instances must be drained.
+- **ADR:** docs/adr/0012-shared-group-write-permission.md

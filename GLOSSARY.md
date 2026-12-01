@@ -40,15 +40,21 @@ _Avoid_: Merge
 A recorded execution linked to a proposal and scenario, reflecting its change to cash and holdings. The milestone permits one transaction per proposal; support for multiple transactions per proposal is planned for the future.
 _Avoid_: Database transaction
 
-**Approver**:
-A group member with permission to review another member's proposal; every proposal commit needs a current approval from an approver other than its author.
-_Avoid_: Reviewer (when meaning the role)
+**Writer / Write permission**:
+A group member who may draft, request scenarios and independently review another
+Writer's proposal. Every formerly drafting membership has Write permission.
+Stable seeded usernames containing `member` or `approver` do not name different
+permissions. See ADR-0012.
+
+**Reviewer / Approver**:
+The Writer reviewing another Writer's proposal, rather than a separate role.
+Every proposal commit needs an independent approval; the author cannot self-review.
 
 **Author**:
 The member who drafted a proposal, and the only person who may commit it.
 
 **Review**:
-An approver's verdict on another member's proposal: an approval, or a change request with a reason. Each approver's latest review counts, and an outstanding change request blocks the proposal commit.
+A Writer's verdict on another Writer's proposal: an approval, or a change request with a reason. Each reviewer's latest review counts, and an outstanding change request blocks the proposal commit.
 _Avoid_: Sign-off
 
 **Outsider**:
@@ -61,7 +67,8 @@ The final aligned fixture date, whose synthetic prices determine portfolio value
 A simulated BUY or SELL of a positive whole number of shares at a synthetic CAD price, without transaction costs.
 
 **Member**:
-A person with a membership in a group. A member may draft proposals, request scenarios and commit their own approved proposals; an approver is a member who may also review.
+A person with a membership in a group. Existing drafting members share Write
+permission; only the author may commit an independently approved proposal.
 
 **Idempotency key**:
 A client-chosen token, unique within a group, that identifies one state-changing request (a draft, a scenario request, a review or a commit) by method, path and exact body bytes, and is bound to the member who sent it. Replaying it returns the stored outcome; reusing it for a different request returns 409.

@@ -4,7 +4,7 @@ info:
   version: 1.0.0
   description: >
     A group manages a shared paper portfolio of fictional securities.
-    Members draft BUY or SELL proposals and request risk scenarios;
+    Group Writers draft BUY or SELL proposals and request risk scenarios;
     authors apply an approved proposal against a READY scenario and the portfolio
     version they reviewed. This file is the source of truth for every
     operation, schema and error code (contract first, Ch. 2).
@@ -18,6 +18,17 @@ info:
     Money is CAD as a decimal string with two places (the ledger stores
     integer cents). Risk statistics are daily decimal historical
     observations, not forecasts and not percentages.
+
+
+    ADR-0012 replaces the separate approver role with shared Write permission.
+    Every existing drafting membership is migrated to write, retaining subjects
+    and authorship. Legacy member/approver database values remain Write aliases
+    for deployment compatibility; they no longer distinguish review permission.
+    Any current Writer may review another Writer's READY proposal; self-review
+    and non-author Apply return 403. Only the author may Apply or replay Apply.
+    Current database membership and authorship are checked before saved command
+    replay; lost membership or a cross-group target returns 404, and invalid
+    authentication returns 401. Unknown-author restrictions remain in force.
 servers:
   - url: /
     description: The origin that serves this document (any API_PORT).
@@ -131,7 +142,7 @@ paths:
       tags: [proposals]
       summary: Draft a BUY or SELL proposal
       description: >
-        Members and approvers. Records the side, security, whole-share
+        Group Writers. Records the side, security, whole-share
         quantity and the current portfolio version. Reserves no cash or
         shares; feasibility is not checked at draft time. An optional
         `Idempotency-Key` binds exact request bytes, method and path to the
@@ -183,7 +194,7 @@ paths:
         Returns {proposals: [...]} with terms, state, author, latestScenario and
         reviewStatus, ordered by proposalId ascending. Optional filters intersect.
         author=me selects the caller's proposals. awaiting=me selects authored DRAFTs
-        with any READY scenario, caller an approver other than author, and caller's
+        with any READY scenario, caller a Writer other than author, and caller's
         latest verdict not APPROVE (or no verdict). Legacy drafts are excluded.
         A newer FAILED does not remove an older READY from eligibility. Both filters
         together yield an empty proposals array. Membership/eligibility is decided by
@@ -267,7 +278,7 @@ paths:
       operationId: getPortfolio
       tags: [portfolio]
       summary: Read the group's portfolio
-      description: Cash in CAD, holdings and the portfolio version. Members and approvers.
+      description: Cash in CAD, holdings and the portfolio version. Group Writers.
       security:
         - bearerAuth: []
       responses:
@@ -292,7 +303,7 @@ paths:
       description: >
         Terms, state, draft version, every scenario and the latest scenario
         summary (null until one exists). The latest is chosen
-        deterministically. Members and approvers.
+        deterministically. Group Writers.
       security:
         - bearerAuth: []
       responses:
@@ -315,7 +326,7 @@ paths:
       tags: [scenarios]
       summary: Request a risk scenario for a proposal
       description: >
-        Members and approvers. Returns 202 with a status URL to poll; the
+        Group Writers. Returns 202 with a status URL to poll; the
         `Location` header equals `statusUrl`. Admission commits QUEUED work and
         its outbox event before returning. Poll QUEUED, RUNNING, then READY or
         FAILED. Feasibility is checked locally before admission. An optional
@@ -384,7 +395,7 @@ paths:
         the audit fields needed to reproduce the result. READY results
         computed since history was added also carry the saved Current/Proposed
         growth and rolling-volatility `history`; it is returned exactly as
-        stored and never recomputed on read. Members and approvers.
+        stored and never recomputed on read. Group Writers.
       security:
         - bearerAuth: []
       responses:
@@ -555,9 +566,9 @@ paths:
       - proposals
       summary: Approve or request changes on another author’s proposal
       description: |-
-        Only a current approver other than the author may review. An authored DRAFT
+        Only a current group Writer other than the author may review. An authored DRAFT
         needs at least one READY scenario; the latest need not be READY. Lock the proposal,
-        check commitment then any READY scenario, and replace this approver's latest
+        check commitment then any READY scenario, and replace this reviewer's latest
         verdict/reason. REQUEST_CHANGES requires 1–500 characters containing a non-whitespace
         character (count the supplied string; do not trim it). APPROVE may omit reason;
         the response reason is then null. An included reason has the same bounds.

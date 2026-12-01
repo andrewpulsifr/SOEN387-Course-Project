@@ -1,5 +1,17 @@
 # Browser control inventory
 
+## Shared Write permission (#48)
+
+Executed in both author/reviewer directions by
+`tests/test_browser_reviews.py::test_two_writers_author_review_and_apply_in_independent_profiles`.
+Seeded usernames remain stable; all drafting members now hold Write (ADR-0012).
+The demo retains actionable denial controls so its 403 witness is observable.
+
+| ID | Setup | Action | Visible result | HTTP / persistence |
+| --- | --- | --- | --- | --- |
+| WR-01 | Independent signed-in Writer profile, either seeded identity | Create and analyze BUY 1 B, then attempt self-review (expected denial) | Write label; saved READY analysis; author guidance; 403 | Proposal POST 201, scenario POST 202 and saved READY GET; review POST 403 |
+| WR-02 | WR-01, second signed-in Writer profile | Open Awaiting my review, follow link and approve; attempt non-author Apply (expected denial); author refreshes, Applies and refreshes Portfolio | Review guidance, APPROVED, empty queue, author-only Apply guidance, 403, receipt, CAD 0.00/version 1 with A 1 and B 1 | Review POST 200, non-author Apply 403, author Apply 201, refreshed Portfolio GET; exactly one ledger row |
+
 ## Workspace pages and detail navigation (#47)
 
 Executed by `tests/test_browser_navigation.py` with Chromium, real PostgreSQL,

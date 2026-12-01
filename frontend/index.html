@@ -268,8 +268,9 @@
           <label for="review-reason">Reason (required when requesting changes)</label>
           <textarea id="review-reason" maxlength="500" rows="3"></textarea>
         </div>
-        <p class="note">Only a current approver other than the author may review, after any
-          READY analysis. Each approver's latest verdict counts. Reviews attach to the
+        <p id="review-permission" class="note"></p>
+        <p class="note">Any current group Writer other than the author may review, after any
+          READY analysis. Each reviewer's latest verdict counts. Reviews attach to the
           saved trade terms and survive fresh analysis.</p>
         <button type="submit" class="primary" id="submit-review">Submit review</button>
       </form>

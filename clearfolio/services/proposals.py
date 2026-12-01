@@ -176,10 +176,8 @@ class ProposalService:
             raise NotFound()
         author = _proposal(row)["author"]
         # Legacy proposals have no actor against which to check independence.
-        if author is not None:
-            self._authorize(session, group_id, subject, approver=True)
-            if author == subject:
-                raise Forbidden()
+        if author == subject:
+            raise Forbidden()
 
     def _record_review(self, session, group_id, proposal_id, subject, terms):
         row = session.lock_proposal(group_id, proposal_id)
@@ -289,17 +287,16 @@ class ProposalService:
             raise Forbidden()
 
     @staticmethod
-    def _authorize(session, group_id, subject, approver=False):
+    def _authorize(session, group_id, subject):
         role = session.membership_role(group_id, subject)
-        if role not in {"member", "approver"}:
+        # Legacy database spellings retain Write semantics during deployment.
+        if role not in {"member", "approver", "write"}:
             raise NotFound()
-        if approver and role != "approver":
-            raise Forbidden()
         return role
 
 
 def _awaiting(proposal, subject, role):
-    return (role == "approver" and proposal["author"] is not None
+    return (role in {"member", "approver", "write"} and proposal["author"] is not None
             and proposal["author"] != subject and proposal["state"] == "DRAFT"
             and any(s["status"] == "READY" for s in proposal["scenarios"])
             and not any(r["reviewer"] == subject and r["verdict"] == "APPROVE"

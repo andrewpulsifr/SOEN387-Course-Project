@@ -1,6 +1,6 @@
 # Shared Paper Portfolio
 
-**Company:** ClearFolio. **Product:** Shared Paper Portfolio, a decision workspace where a group manages a shared paper portfolio of fictional securities. Members draft long-only BUY or SELL proposals and compare current and proposed holdings through a risk scenario; independent approvers review immutable trade terms, then the author applies an approved proposal against the analyzed portfolio version.
+**Company:** ClearFolio. **Product:** Shared Paper Portfolio, a decision workspace where a group manages a shared paper portfolio of fictional securities. Writers draft long-only BUY or SELL proposals and compare current and proposed holdings through a risk scenario; another Writer independently reviews immutable trade terms, then the author applies an approved proposal against the analyzed portfolio version.
 
 SOEN 387 Phase 2 milestone service. The OpenAPI file `contracts/clearfolio-openapi.yaml` is the source of truth for every operation, schema and error code.
 
@@ -23,10 +23,10 @@ Code is layered: routes (HTTP only) → services (domain logic) → data layer (
 ## Features
 
 - Eight group operations under `/groups/{g}`: draft, list and read proposals; read the portfolio; request and read scenarios; submit a review; commit a proposal
-- Signed HS256 bearer tokens; group membership and approver role come from the database
+- Signed HS256 bearer tokens; shared group Write permission comes from the database
 - Commit protected under concurrency: portfolio row lock, expected-version check, durable `Idempotency-Key` outcomes
 - Owned drafts with optional exact-byte `Idempotency-Key` replay, scoped to the current member and group
-- Group proposal collection with `author=me` and `awaiting=me` filters, and independent approvers' latest keyed reviews
+- Group proposal collection with `author=me` and `awaiting=me` filters, and independent Writers' latest keyed reviews
 - Populated milestone upgrades preserve proposals, saved scenarios, the ledger and old Apply outcomes; unknown authors remain `null`
 - Durable QUEUED → RUNNING → READY/FAILED analysis, keyed capture intent and bounded compensation
 - Provider-call timeout with bounded retry, full-jitter backoff and durable dead letters
@@ -139,16 +139,21 @@ READY result under **Saved analyses** if its newest analysis failed; the newest
 failure remains visible beside the proposal. **Submit review** sends a keyed
 `POST /groups/{g}/proposals/{p}/reviews`: APPROVE may omit a reason;
 REQUEST_CHANGES requires 1–500 characters with a non-whitespace character.
-An included approval reason has the same bounds. Only a current approver other
+An included approval reason has the same bounds. Only a current group Writer other
 than the author may review, after any READY analysis. Each review replaces only
-that approver's verdict. An earlier authorized keyed replay returns its saved
+that reviewer's verdict. An earlier authorized keyed replay returns its saved
 response without overwriting a later verdict. Refresh the proposal to see the
 latest verdicts and reasons. Reviews attach to immutable terms and survive
-analysis refreshes. These reviews do not yet change the deployed Apply rules.
+analysis refreshes. Apply requires independent approval, no outstanding change
+request and a fresh READY scenario; only the author may Apply or replay Apply.
+Self-review and non-author Apply return 403. Invalid authentication returns 401;
+cross-group requests, copied links and lost membership return group-scoped 404.
+Current authorization is checked before recorded command replay. Unknown-author
+records retain their restricted historical behavior. See ADR-0012.
 
 Demo token subjects (the `sub` claim) are:
 
-| Group | Member | Approvers | Outsider (no membership) |
+| Group | Writer | Other Writers | Outsider (no membership) |
 | --- | --- | --- | --- |
 | 1 | `g1-member` | `g1-approver1`, `g1-approver2` | `g1-outsider` |
 | 2 | `g2-member` | `g2-approver1`, `g2-approver2` | `g2-outsider` |
@@ -156,6 +161,12 @@ Demo token subjects (the `sub` claim) are:
 Group 1 starts with CAD100 and one A at version 0, matching
 `docs/risk-fixture-oracle.md`. Group 2 starts with CAD100, no shares and
 version 0. Neither outsider belongs to either group.
+
+Migration 006 converts every existing drafting membership to `write`, preserving
+subjects, membership keys, authorship and saved outcomes. New seeds use `write`;
+the former database values `member` and `approver` remain equivalent Write aliases
+for deployment compatibility. Usernames retain their original spelling. Drain
+older application instances before enabling the new workflow (ADR-0012).
 
 Mint development tokens using the API container's configured environment
 (ordinary deployments have no login endpoint; the explicit loopback demo uses ADR-0011). Run one command for each seeded identity:

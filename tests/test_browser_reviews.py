@@ -12,6 +12,7 @@ from test_analysis_worker import CONTROL, worker
 from test_compensation import arm
 from test_portfolio import portfolio_db  # noqa: F401
 from test_price_provider import live_provider
+from test_browser_workspace import demo_origin  # noqa: F401
 
 
 @pytest.mark.browser
@@ -158,3 +159,57 @@ def test_draft_denial_clears_loaded_proposal_lists(page, portfolio_db):
 
 
 EXECUTED_ROWS["RV-06"] = test_draft_denial_clears_loaded_proposal_lists
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize("author,reviewer", [("g1-member", "g1-approver1"),
+                                            ("g1-approver1", "g1-member")])
+def test_two_writers_author_review_and_apply_in_independent_profiles(
+        page, demo_origin, fresh_db, author, reviewer):
+    from test_browser_proposals import create
+    from test_browser_analysis import analyze
+    from test_browser_commit import commit_ok, commit_refused, expect_receipt
+    from test_browser_workspace import shown_portfolio
+
+    # WR-01: either identity drafts in its own signed-in profile.
+    open_workspace(page, demo_origin, author)
+    expect(page.locator("#profile")).to_contain_text("Write")
+    p = create(page, fresh_db, side="BUY", security="B", quantity="1").json()["proposalId"]
+    analyze(page)
+    expect(page.locator("#review-permission")).to_contain_text("You authored this proposal")
+    with page.expect_response(demo_origin + f"/groups/1/proposals/{p}/reviews") as self_review:
+        page.click("#submit-review")
+    assert self_review.value.status == 403
+
+    context = page.context.browser.new_context()
+    other = context.new_page()
+    try:
+        # WR-02: other Writer finds the READY proposal and independently approves.
+        open_workspace(other, demo_origin, reviewer)
+        expect(other.locator("#profile")).to_contain_text("Write")
+        other.select_option("#proposal-filter", "awaiting")
+        other.locator("#awaiting-proposals").get_by_role("link").click()
+        expect(other.locator("#review-permission")).to_contain_text("You may independently review")
+        with other.expect_response(demo_origin + f"/groups/1/proposals/{p}/reviews") as approved:
+            other.click("#submit-review")
+        assert approved.value.status == 200
+        expect(other.locator("#awaiting-proposals")).to_be_empty()
+        expect(other.locator("#proposal-review-status")).to_have_text("APPROVED")
+        expect(other.locator("#commit-note")).to_contain_text("Only the author may Apply")
+        assert commit_refused(other).status == 403
+        page.click("#refresh-proposal")
+        expect(page.locator("#proposal-review-status")).to_have_text("APPROVED")
+        receipt = commit_ok(page, demo_origin).json()
+        expect_receipt(page, receipt)
+        page.get_by_role("link", name="Portfolio", exact=True).click()
+        page.click("#refresh-portfolio")
+        expect(page.locator("#portfolio-version")).to_have_text("1")
+        assert shown_portfolio(page) == ("CAD 0.00", 1, [("A", 1), ("B", 1)], False)
+        with psycopg.connect(fresh_db) as conn:
+            assert conn.execute("SELECT count(*) FROM ledger_transactions").fetchone() == (1,)
+    finally:
+        context.close()
+
+
+EXECUTED_ROWS.update({row: test_two_writers_author_review_and_apply_in_independent_profiles
+                      for row in ("WR-01", "WR-02")})

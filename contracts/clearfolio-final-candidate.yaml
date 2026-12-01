@@ -10,6 +10,13 @@ info:
     currentVersion only and always on STALE_PORTFOLIO. Money, risk values and history
     retain their milestone representations. Apply is the existing /commit operation.
 
+    ADR-0012 replaces separate member/approver permissions with shared Write.
+    Existing drafting memberships migrate to write without changing subjects or
+    authorship; legacy member/approver database values remain Write aliases for
+    deployment compatibility. Current membership and author checks precede replay.
+    Any Writer may independently review another Writer; only the author may Apply.
+    Unknown-author and original legacy-key restrictions remain unchanged.
+
     Shared command policy (ADR-0007, ADR-0010): keys are unique within a group for
     the database lifetime, bound to the authenticated member, method, concrete path
     and exact raw body bytes, excluding credentials. Whitespace changes count;
@@ -34,7 +41,7 @@ info:
     PROPOSAL_AUTHOR_UNKNOWN before author/reviewer checks; fresh commands on legacy
     committed proposals return PROPOSAL_ALREADY_COMMITTED; (5) current permission
     on authored targets, before parsing or replay: Apply by a non-author is 403;
-    review by the author or a non-approver is 403; (6) validate input and key before
+    review by the author is 403; (6) validate input and key before
     binding/replay; (7) replay an authorized exact command before mutable business
     checks; (8) evaluate fresh business checks. Invalid inputs never bind keys.
     The legacy exception cannot be used on a different target or group.
@@ -67,7 +74,7 @@ paths:
       - proposals
       summary: Draft a BUY or SELL proposal
       description: |-
-        Members and approvers may draft immutable trade terms at the current portfolio
+        Group Writers may draft immutable trade terms at the current portfolio
         version. Reserve no cash or shares; feasibility is not checked at draft time.
         New proposals record author as the authenticated member. Optional keyed retries
         return the original 201 proposal, not its later mutable state. See shared command policy.
@@ -185,7 +192,7 @@ paths:
         Returns {proposals: [...]} with terms, state, author, latestScenario and
         reviewStatus, ordered by proposalId ascending. Optional filters intersect.
         author=me selects the caller's proposals. awaiting=me selects authored DRAFTs
-        with any READY scenario, caller an approver other than author, and caller's
+        with any READY scenario, caller a Writer other than author, and caller's
         latest verdict not APPROVE (or no verdict). Legacy drafts are excluded.
         A newer FAILED does not remove an older READY from eligibility. Both filters
         together yield an empty proposals array. Membership/eligibility is decided by
@@ -270,7 +277,7 @@ paths:
       tags:
       - portfolio
       summary: Read the group's portfolio
-      description: Cash in CAD, holdings and the portfolio version. Members and approvers.
+      description: Cash in CAD, holdings and the portfolio version. Group Writers.
       security:
       - bearerAuth: []
       responses:
@@ -312,7 +319,7 @@ paths:
         and latestScenario (greatest scenarioId, null before analysis). A newer FAILED
         does not hide an older READY comparison. Terms and draftVersion are immutable.
         Approval attaches to the proposal, survives refreshed analysis and portfolio
-        changes, and may cover numbers the approver has not seen.
+        changes, and may cover numbers the reviewer has not seen.
       security:
       - bearerAuth: []
       responses:
@@ -1104,7 +1111,7 @@ paths:
       summary: Apply an approved proposal (author only)
       description: |-
         Only the recorded author, still a current group member, may Apply or replay.
-        No approver role is required for the author. Keep the required Idempotency-Key,
+        Shared Write permission is required for the author. Keep the required Idempotency-Key,
         CommitRequest and 201 CommitResult receipt. Require at least one latest approval,
         no outstanding change request, and a same-proposal READY scenario matching the
         locked portfolio version and expectedVersion. Approval survives refreshed analysis.
@@ -1361,9 +1368,9 @@ paths:
       - proposals
       summary: Approve or request changes on another author’s proposal
       description: |-
-        Only a current approver other than the author may review. An authored DRAFT
+        Only a current group Writer other than the author may review. An authored DRAFT
         needs at least one READY scenario; the latest need not be READY. Lock the proposal,
-        check commitment then any READY scenario, and replace this approver's latest
+        check commitment then any READY scenario, and replace this reviewer's latest
         verdict/reason. REQUEST_CHANGES requires 1–500 characters containing a non-whitespace
         character (count the supplied string; do not trim it). APPROVE may omit reason;
         the response reason is then null. An included reason has the same bounds.
@@ -1774,7 +1781,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Review'
-          description: One latest review per approver, ordered by reviewer ascending.
+          description: One latest review per reviewer, ordered by reviewer ascending.
         reviewStatus:
           type: string
           enum:

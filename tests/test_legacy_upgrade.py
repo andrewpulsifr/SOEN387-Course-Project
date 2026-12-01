@@ -16,14 +16,18 @@ from test_contract import READY_SCENARIO
 
 
 @pytest.fixture
-def milestone_db(empty_database, tmp_path):
+def milestone_db(empty_database, tmp_path, monkeypatch):
     # Apply the actual milestone steps, populate them, then run the pending upgrade.
     old = tmp_path / "milestone"
     old.mkdir()
     for name in ("001_core.sql", "002_scenarios_idempotency.sql"):
         (old / name).write_bytes((MIGRATIONS_DIR / name).read_bytes())
     migrate(empty_database, old)
-    seed(empty_database)
+    with monkeypatch.context() as historical:
+        historical.setattr("clearfolio.db.seed.SUBJECT_ROLES", (
+            ("member", "member"), ("approver1", "approver"),
+            ("approver2", "approver"), ("outsider", None)))
+        seed(empty_database)
     with psycopg.connect(empty_database) as conn:
         conn.execute("INSERT INTO proposals (id, group_id, side, security_id, quantity, "
                      "state, draft_version) VALUES "
@@ -55,7 +59,7 @@ def milestone_db(empty_database, tmp_path):
                           status, Jsonb(body)))
     before = historical_rows(empty_database)
     assert migrate(empty_database) == ["003_owned_records.sql", "004_analysis_outbox.sql",
-                                       "005_proposal_reviews.sql"]
+                                       "005_proposal_reviews.sql", "006_shared_write.sql"]
     assert migrate(empty_database) == []
     return empty_database, before
 

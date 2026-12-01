@@ -108,7 +108,7 @@ def test_bootstrap_exposes_only_the_authenticated_account(demo):
     assert response.status_code == 200
     assert response.headers["Cache-Control"] == "no-store"
     body = response.get_json()
-    assert (body["subject"], body["groupId"], body["role"]) == ("g1-member", 1, "member")
+    assert (body["subject"], body["groupId"], body["role"]) == ("g1-member", 1, "write")
     assert "profiles" not in body
     assert TokenAuth.from_environment().verify(body["token"]) == "g1-member"
 

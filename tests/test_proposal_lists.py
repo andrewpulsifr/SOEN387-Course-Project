@@ -44,7 +44,7 @@ def test_filters_share_collection_and_older_ready_keeps_draft_eligible(client, p
     assert ids(listing(client, "?author=me")) == [own]
     assert ids(listing(client, "?awaiting=me")) == [p]
     assert ids(listing(client, "?author=me&awaiting=me")) == []
-    assert ids(listing(client, "?awaiting=me", "g1-member")) == []
+    assert ids(listing(client, "?awaiting=me", "g1-member")) == [own]
     assert review(client, p).status_code == 200
     assert ids(listing(client, "?awaiting=me")) == []
     assert review(client, p, "REQUEST_CHANGES", "Recheck the risk").status_code == 200

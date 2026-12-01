@@ -43,7 +43,7 @@ Boundaries from the owner's answers:
 
 ### Commit check precedence <!-- D-0015 -->
 
-1. Authenticate (401), then authorize against current database membership and role (404 outsider or unknown subject, 403 non-approver).
+1. Authenticate (401), then authorize against current database Write membership and authorship (404 outsider or unknown subject, 403 non-author Apply or self-review). ADR-0012 supersedes separate approver permission; ADR-0007 requires independent approval before author Apply.
 2. Validate request and `Idempotency-Key` (400, 422).
 3. Claim the key, or replay a stored outcome for the same group, method, path and raw body; the same key with a different request returns 409 `IDEMPOTENCY_KEY_REUSED`.
 4. Lock the portfolio row (`SELECT ... FOR UPDATE`).
@@ -61,7 +61,7 @@ Authorized business failures are stored with the key (ADR-0005). A fresh key pla
 - `POST .../scenarios` returns 202 with body `{"scenarioId": ..., "statusUrl": ...}` and a `Location` header equal to `statusUrl`. The final-phase worker now advances QUEUED through RUNNING to READY or FAILED (ADR-0009 supersedes ADR-0002's synchronous milestone implementation).
 - Inputs are read in a read-only REPEATABLE READ snapshot; calculation runs after the snapshot is released.
 - Infeasible trade returns 409; a committed proposal rejects new analysis (see B7 above).
-- A stale approver requests a fresh scenario, reviews it and commits with a new key. No automatic acceptance and no queue.
+- A stale author requests a fresh scenario and commits with a new key after independent review. No automatic acceptance.
 - **Status enum.** The contract keeps the full scenario status enum (QUEUED, RUNNING, READY, FAILED) so Week 12 changes no schema. This follows from the locked 202 decision. The milestone only ever produces READY.
 - **Zero-value portfolio.** Weights divide by total value, which cannot be zero at scenario time: fixture prices are positive and the feasibility check runs before calculation, so an empty portfolio always gets 409 first. A test asserts that ordering. <!-- B9, D-0027 -->
 
@@ -71,7 +71,8 @@ Authorized business failures are stored with the key (ADR-0005). A fresh key pla
 - **Migration 2:** scenarios, durable idempotency outcomes with `UNIQUE(group_id, idempotency_key)`, scenario foreign keys.
 - `UNIQUE(proposal_id)` stays for the milestone alongside independent transaction IDs. A future migration removes it when multiple transactions per proposal are supported. An earlier non-unique variant is superseded. <!-- D-0022; superseded variant: D-0018 -->
 - **Startup order:** apply both migrations under the migration protocol, then run the atomic first-start seed, then serve. Restart preserves state. Unexpected partial initialization fails clearly instead of reseeding. Seed is never destructive.
-- **Seed identities:** eight subjects. Per group: one member, two approvers and one outsider; outsiders have no membership.
+- **Migration 6:** convert all existing drafting memberships to shared Write without changing subjects, memberships or authorship (ADR-0012). Legacy role spellings remain equivalent Write aliases for deployment compatibility.
+- **Seed identities:** eight stable subjects. Per group: three Writers and one outsider; outsiders have no membership. Names containing member/approver do not confer different permissions.
 - **Seed state.** Group 1: one A and CAD100, version 0, matching `docs/risk-fixture-oracle.md` so the demo scenario reproduces the oracle. Group 2: CAD100, no shares. <!-- B1, D-0023 -->
 
 ## 5. Fixtures and arithmetic <!-- D-0012, D-0019 -->

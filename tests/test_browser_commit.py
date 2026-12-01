@@ -218,6 +218,7 @@ def test_member_refusal_commit_receipt_and_exact_replay(
     expect(page.locator("#commit-guidance")).to_contain_text("Author required.")
     expect(page.locator("#commit-guidance")).to_contain_text("403 FORBIDDEN to a non-author")
     expect(page.locator("#commit-note")).to_have_text(
+        "Only the author may Apply. A non-author attempt returns 403. "
         f"Commit sends scenario {sid} and expectedVersion 0, exactly as reviewed. Refreshing the "
         "portfolio does not change them: if the portfolio has moved, the service refuses with "
         "409 STALE_PORTFOLIO and nothing is traded.")

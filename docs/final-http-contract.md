@@ -52,7 +52,7 @@ Errors stay `{code, message}`, with `currentVersion` required only on
 
 `author` and `reviewer` are authenticated subject strings. Legacy proposals have
 `author: null`; new proposals always have an author. Detail has one latest review
-per approver, ordered by reviewer. `reviewStatus` is `CHANGES_REQUESTED` if any
+per reviewer, ordered by reviewer. `reviewStatus` is `CHANGES_REQUESTED` if any
 latest review requests changes, otherwise `APPROVED` if any approves, otherwise
 `UNREVIEWED`. It does not add proposal states: those stay DRAFT and COMMITTED.
 Collection summaries include terms, state, draftVersion, author, latestScenario
@@ -61,7 +61,7 @@ the greatest scenario ID, or null; an older READY remains available for review.
 
 The collection is ordered by proposal ID ascending. `author=me` and `awaiting=me`
 intersect; together they return an empty array because self-review is forbidden.
-Awaiting means an authored DRAFT with any READY scenario, a current approver other
+Awaiting means an authored DRAFT with any READY scenario, a current group Writer other
 than the author, and no latest APPROVE by that caller. A newer FAILED does not
 remove an older READY from eligibility. Unknown/repeated query parameters and
 values other than `me` return 400 after visibility checks.
@@ -72,7 +72,7 @@ A change request needs a supplied reason of 1–500 characters including a
 non-whitespace character. The bound counts the supplied string without trimming.
 APPROVE may omit reason (response `reason: null`); an included reason has the same
 bounds. Missing, blank, oversized or incorrectly typed reasons return 400.
-Each approver replaces only their own latest verdict. Approval survives new
+Each reviewer replaces only their own latest verdict. Approval survives new
 analysis and portfolio changes, so it can cover numbers the reviewer did not see.
 
 The candidate's `info.description` pins the full command precedence from
@@ -89,7 +89,8 @@ ADR-0007 and ADR-0010:
    author/reviewer eligibility; fresh commands on legacy committed proposals
    return `PROPOSAL_ALREADY_COMMITTED`. Copy immutable terms into a new draft.
 4. For authored proposals, check current permission before parsing or replay:
-   non-author Apply is 403; review by the author or a non-approver is 403.
+   non-author Apply is 403; review by the author is 403. ADR-0012 grants shared
+   Write to all formerly drafting members; current membership precedes replay.
    Any current member may request analysis on an eligible authored DRAFT.
 5. Validate request/key before binding, then replay an authorized exact command
    before evaluating mutable business state. Input failures never bind keys.

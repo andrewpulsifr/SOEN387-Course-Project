@@ -12,8 +12,8 @@ from psycopg import sql
 from clearfolio.db.migrate import MIGRATION_LOCK_KEY
 
 SUBJECT_ROLES = (
-    ("member", "member"), ("approver1", "approver"),
-    ("approver2", "approver"), ("outsider", None),
+    ("member", "write"), ("approver1", "write"),
+    ("approver2", "write"), ("outsider", None),
 )
 SEEDED_GROUPS = (1, 2)
 
@@ -90,7 +90,10 @@ def _check_initialized(conn):
             if user_id is None:
                 _partial(f"missing subject {subject}")
             expected = set() if role is None else {(group_id, user_id, role)}
-            actual = {row for row in memberships if row[1] == user_id}
+            actual = {
+                (g, u, "write" if r in {"member", "approver", "write"} else r)
+                for g, u, r in memberships if u == user_id
+            }
             if actual != expected:
                 _partial(f"unexpected memberships for {subject}")
         cash, version = portfolios[group_id]

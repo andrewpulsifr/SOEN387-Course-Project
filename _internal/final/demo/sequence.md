@@ -7,7 +7,12 @@ This entire folder is supporting material, excluded from the submission archive.
 The requirement is CP-04/CP-23/CP-33, confirmed in CR-43–CR-48, original course
 outline §6.3, PDF p5, opened with `scripts/course_source.py`. These are REQ claims.
 The script, pacing and fallback choice are ENG. ADR-0007/0009 and the accepted
-review/Apply behavior govern the demonstrations. No new service policy is added.
+review/Apply behavior govern the demonstrations. ADR-0012 replaces the separate
+approver role with shared Write: either seeded Writer may draft and review the
+other's READY proposal; only the author may Apply after independent approval.
+The stable usernames still contain member/approver. The 403 witness is self-review
+or non-author Apply, never the former member-versus-approver distinction. Keep
+401 invalid-token and group-scoped 404/copy-link evidence in the security checks.
 
 ## Prepare before the clock
 
@@ -41,7 +46,7 @@ a person spoke or performed the instructor's eventual requested modification.
 | --- | --- | --- |
 | 0:00–1:20 | Three slides, about 25 s each | Product/roles; three layers plus outbox/provider; paid snapshot crash window. Explain review independence and author-only Apply. |
 | 1:20–3:20 | Workflow | BUY 1 B in Group 1. Worker initially absent: actual QUEUED response. Start worker, poll its statusUrl to READY. Read comparison, first/last history points and saved full `workflow/comparison.json`. Values are daily decimals, CAD and historical indices. |
-| Within workflow | Review and security | Approver's awaiting queue; REQUEST_CHANGES; author's actual 409 CHANGES_REQUESTED. Replace that review with APPROVE. Actual non-author POST returns 403 FORBIDDEN; author gets 201 receipt, CAD0, A1/B1, version 1. |
+| Within workflow | Review and security | Other Writer's awaiting queue; REQUEST_CHANGES; author's actual 409 CHANGES_REQUESTED. Replace that review with APPROVE. Actual non-author POST returns 403 FORBIDDEN; author gets 201 receipt, CAD0, A1/B1, version 1. Either Writer may author; approval must be independent. |
 | Within workflow | Replay and logs | Re-send identical scenario bytes/key after Apply: same 202, scenario, Location and admission X-Request-ID. Correlated admission, claim, snapshot/capture and job.ready events use `demo-43-1`. No bearer token is displayed. |
 | 3:20–4:30 | Fresh drafts for failures | Independent SELL 1 A drafts remain feasible after Apply. First a keyed snapshot 503, then a lost reply: both reach READY on attempt 2, one capture charge each. Three capture 503s on another draft lead to one confirmed VOIDED hold, zero charges and visible FAILED/PROVIDER_UNAVAILABLE. Assets unchanged throughout. |
 | 4:30–5:30 | Protected shared cash | Group 2 has CAD100, no holdings. Two independently authored, approved BUY 8 C proposals each cost CAD80 and are READY at v0. A start barrier fires both real commits: one 201, one 409 STALE_PORTFOLIO. Show CAD20, C8, version 1, one CAD80 ledger row. Winner is nondeterministic. |

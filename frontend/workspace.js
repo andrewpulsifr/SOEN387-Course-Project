@@ -115,7 +115,7 @@
 
   function roleLabel(profile) {
     if (profile.role === "outsider") return "no membership";
-    return `Group ${profile.groupId} ${profile.role}`;
+    return `Group ${profile.groupId} Write`;
   }
 
   function clockTime(seconds) {
@@ -605,11 +605,19 @@
     $("proposal-next-action").textContent = body.state === "COMMITTED" ? "Applied. Inspect the saved evidence below."
       : !body.scenarios.some((s) => s.status === "READY") ? "Next action: Analyze proposal, then inspect its saved result."
       : body.reviewStatus === "CHANGES_REQUESTED" ? "Next action: Resolve the outstanding change requests."
-      : body.reviewStatus !== "APPROVED" ? "Next action: Ask an independent approver to review the analysis."
+      : body.reviewStatus !== "APPROVED" ? "Next action: Ask another Writer to review the analysis."
       : "Next action: The author can Apply after checking portfolio freshness below.";
     $("proposal-view").hidden = false;
     $("proposal-review").hidden = false;
     $("proposal-review-status").textContent = body.reviewStatus || "UNREVIEWED";
+    $("review-permission").textContent = body.author === null
+      ? "Unknown author: this saved proposal cannot receive new reviews or Apply."
+      : body.state === "COMMITTED" ? "Applied proposal: saved reviews remain readable; new reviews are refused."
+      : body.author === context().subject
+        ? "You authored this proposal. Ask another Writer to review it; self-review returns 403."
+        : !body.scenarios.some((s) => s.status === "READY")
+          ? "Analysis required: a READY result must be saved before you may independently review."
+        : "You may independently review this Writer's READY proposal. Only its author may Apply.";
     $("proposal-reviews").replaceChildren(...(body.reviews || []).map((review) => {
       const item = document.createElement("li");
       item.textContent = `${review.reviewer}: ${review.verdict}`
@@ -1643,6 +1651,10 @@
             + "is not offered. Retry/replay last commit stays available for this tab's last "
             + "attempt."
             : `Choose a READY analysis of proposal ${p.proposalId} to commit it.`;
+    if (p && p.author !== null && p.author !== context().subject) {
+      $("commit-note").textContent = "Only the author may Apply. A non-author attempt returns 403. "
+        + $("commit-note").textContent;
+    }
     const replay = $("replay-commit");
     replay.textContent = committing && replaying ? "Replaying…" : "Retry/replay last commit";
     replay.disabled = committing || analyzing || record === null;
@@ -1659,7 +1671,7 @@
     $("attempt-key").textContent = r.key;
     $("attempt-note").textContent = "Retry/replay last commit resends this frozen attempt: the "
       + "same method, path, body bytes and key, whatever is selected now, with the current "
-      + "profile's token. The service checks that profile's role again; if it already stored an "
+      + "profile's token. The service checks current membership and authorship again; if it already stored an "
       + "outcome for this key it returns that outcome and does not trade again.";
   }
 
@@ -1730,7 +1742,7 @@
       case "CHANGES_REQUESTED":
         return ["changes requested", "Resolve every outstanding change request with the reviewers."];
       case "APPROVAL_REQUIRED":
-        return ["approval required", "Ask an independent approver to review this proposal."];
+        return ["approval required", "Ask another Writer to independently review this proposal."];
       case "STALE_PORTFOLIO":
         return ["the portfolio changed after this review", `The service's portfolio is at `
           + `version ${body.currentVersion}; this attempt sent the reviewed ${sent}. The reviewed `

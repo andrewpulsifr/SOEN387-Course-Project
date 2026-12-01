@@ -50,7 +50,7 @@ def test_first_start_seeds_the_demo_state(empty_database, monkeypatch):
             (g, f"g{g}-{subject}", role)
             for g in (1, 2)
             for subject, role in (
-                ("approver1", "approver"), ("approver2", "approver"), ("member", "member")
+                ("approver1", "write"), ("approver2", "write"), ("member", "write")
             )
         ]
         assert conn.execute(
@@ -127,3 +127,15 @@ def test_two_workers_start_with_one_seed(empty_database, monkeypatch):
     assert len(rows["groups"]) == 2
     assert len(rows["memberships"]) == 6
     assert len(rows["holdings"]) == 1
+
+
+@pytest.mark.parametrize("legacy_role", ["member", "approver"])
+def test_restart_accepts_legacy_write_alias_without_reseeding(empty_database, monkeypatch, legacy_role):
+    monkeypatch.setenv("CLEARFOLIO_DATABASE_URL", empty_database)
+    build_app()
+    with psycopg.connect(empty_database) as conn:
+        conn.execute("UPDATE memberships SET role=%s WHERE user_id="
+                     "(SELECT id FROM users WHERE subject='g1-member')", (legacy_role,))
+    before = snapshot(empty_database)
+    build_app()
+    assert snapshot(empty_database) == before
