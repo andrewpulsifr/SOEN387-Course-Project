@@ -80,4 +80,4 @@ extends the version-check analogy across requests. **ENG:** review history,
 cross-revision requests and approval after Portfolio-only refresh implement the
 owner-approved product rules; the course does not prescribe that workflow.
 <!-- CR-03, CR-06, CR-17, CR-18, CR-21, CR-29, CR-50; supersedes D-0108–D-0109
-     under D-0178/I-0134, parent #45 and ticket #49. Journal pointer follows. -->
+     under D-0178/I-0134, parent #45 and ticket #49. Journal pointer D-0189. -->

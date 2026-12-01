@@ -3202,3 +3202,78 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Decision:** ADR-0013 supersedes immutable proposal terms and proposal-wide approval in ADR-0007 and D-0108 through D-0109. Authors edit DRAFT terms at the same ID; immutable revision evidence and verdict history persist. Outstanding requests cross revisions until the requesting reviewer approves the current revision; Portfolio-only refresh retains that revision approval.
 - **Reason:** Issue #49 under parent #45 and D-0178/I-0134. Explicit revision history preserves closed legacy responses and saved keyed outcomes; row locks and expectedRevision protect new writes. Keep ADR-0003/0005/0006/0009/0010 guarantees. CR-03/06/17/18/21/29/50 were checked through original notes; revision workflow is EXT/ENG.
 - **ADR:** docs/adr/0013-proposal-revisions-and-review-history.md
+
+## I-0148 · issue · 2026-12-01 13:16
+
+- **Stage:** 4
+- **Title:** Ticket 49 review configuration unavailable
+- **Body:** The authorized codex exec review process could not start: the host configuration selects gpt-6.2-sol, which the account rejects as model_not_in_accessible_catalog, and optional MCP transports were unavailable. Retry with --ignore-user-config so the review uses the supported CLI defaults; no credential or persistent configuration changes.
+- **Ticket:** #49
+
+## X-0100 · ai-correction · 2026-12-01 13:17
+
+- **Stage:** 4
+- **Ticket:** #49
+- **Produced:** The stale review/admission race simulated the winning edit with SQL instead of invoking its HTTP command.
+- **Fault:** Self-review found that this did not fully exercise the public edit path across the lock wait. Both competitors now use HTTP and PostgreSQL wait edges establish their order.
+- **Fix SHA:** 16c798e
+- **Found by:** review-agent
+
+## X-0101 · ai-correction · 2026-12-01 13:18
+
+- **Stage:** 4
+- **Ticket:** #49
+- **Produced:** The first revision test set checked status invalidation but lacked an explicit Apply proof after fresh current-revision analysis with an old approval.
+- **Fault:** Self-review found this central gate needed direct HTTP evidence. The new test proves both an old approval and its exact replay remain insufficient until current-revision approval.
+- **Fix SHA:** a269258
+- **Found by:** review-agent
+
+## X-0102 · ai-correction · 2026-12-01 13:18
+
+- **Stage:** 4
+- **Ticket:** #49
+- **Produced:** The new revision conformance exemptions inherited an evidence label naming only old tickets.
+- **Fault:** Self-review found the label did not identify their actual 500/503 fault-injection tests. Revision exemptions now point to #49 tests/test_revisions.py while retaining the prior operation-specific exemptions.
+- **Fix SHA:** 8a89a65
+- **Found by:** review-agent
+
+## X-0103 · ai-correction · 2026-12-01 13:18
+
+- **Stage:** 4
+- **Ticket:** #49
+- **Produced:** The first Swagger revision test selected both the table header and rendered response status.
+- **Fault:** Validation found a strict-mode locator ambiguity. The assertion now waits for the tbody status, then compares the rendered JSON; focused Chromium and disposable Compose checks pass.
+- **Fix SHA:** 2138241
+- **Found by:** review-agent
+
+## X-0104 · ai-correction · 2026-12-01 13:18
+
+- **Stage:** 4
+- **Ticket:** #49
+- **Produced:** The no-oversell assertion attempted to compare min(quantity) with zero when a valid full SELL left no holdings.
+- **Fault:** Validation found that SQL MIN returns NULL for the empty set. The assertion now requires zero negative holdings and still verifies one ledger effect; it does not weaken the no-oversell gate.
+- **Fix SHA:** 2138241
+- **Found by:** review-agent
+
+## X-0105 · ai-correction · 2026-12-01 13:20
+
+- **Stage:** 4
+- **Ticket:** #49
+- **Produced:** Revision edit checked unsupported security and oversized quantity before detecting changed bytes on an already bound key.
+- **Fault:** The Spec review identified that this returned INVALID_TRADE instead of the documented IDEMPOTENCY_KEY_REUSED. Reproduced with failing HTTP tests, then moved trade eligibility into the command after replay lookup; new invalid commands still roll back their key.
+- **Fix SHA:** deef5cc
+- **Found by:** review-agent
+
+## D-0190 · decision · 2026-12-01 13:21
+
+- **Stage:** 4
+- **Title:** Class alignment #49
+- **Decision:** The final implementation matches the pre-coding alignment: TAUGHT contract-first live conformance and old-consumer checks, row locks, same-transaction replay outcomes, ordered migrations and atomic scenario/outbox admission. EXT expectedRevision binds immutable terms and worker inputs; ENG ADR-0013 supplies revision history and review eligibility. Thin HTTP routes retain service-owned gates.
+- **Reason:** Both review axes were run against START 25cb5818be87639a777c61a7111cac16be4c29e5 with #49 as spec and AGENTS.md plus course-sources.md as standards. The Spec replay-precedence finding was reproduced, fixed and re-reviewed without actionable findings; X-0100 through X-0105 record all six corrections. Original CR-03/06/17/18/21/29/50 notes were opened through course_source.py, with clean source verification. D-0189 points to successor ADR-0013 under D-0178/I-0134; worker compensation, independent approval and author Apply remain intact.
+
+## D-0191 · decision · 2026-12-01 13:27
+
+- **Stage:** 4
+- **Title:** Ticket 49 verification complete
+- **Decision:** Final python3 -m pytest passed 1046 tests with zero skips in 353.44 seconds. Focused revision/concurrency/upgrade/Chromium/conformance checks passed 37 tests. Both independent review axes against START have no actionable remaining findings; all six corrections have journal records. Readability and documentation passes are complete.
+- **Reason:** The disposable clearfolio-ticket49 Compose project used .env.example values and verified real provider-backed revision scenarios, Chromium Swagger, request clearance, author Apply, exact replay and db/api/worker restart with saved history unchanged. Conformance exercised 64 operation/status pairs with 21 named infrastructure exemptions and zero untested pairs. Teardown removed only that project and its volume. Source hashes and diff checks are clean; .env, credentials and main project volumes were untouched. Full evidence: _internal/final/ticket-49-validation.md.
