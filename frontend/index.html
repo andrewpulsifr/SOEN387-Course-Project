@@ -54,6 +54,10 @@
         verifies the bearer token and current database membership.</p>
     </section>
     <div id="workspace" hidden>
+    <nav id="workspace-nav" aria-label="Workspace">
+      <a id="nav-portfolio" href="/portfolio">Portfolio</a>
+      <a id="nav-proposals" href="/proposals">Proposals</a>
+    </nav>
     <section class="portfolio" id="portfolio" aria-labelledby="portfolio-heading" aria-busy="false">
       <div class="section-head">
         <h1 id="portfolio-heading">Group 1 portfolio</h1>
@@ -81,66 +85,6 @@
 
     <section class="proposal" id="proposal" aria-labelledby="proposal-heading" aria-busy="false">
       <h2 id="proposal-heading" class="section-title">Proposals</h2>
-      <form class="draft" id="draft-form" aria-labelledby="draft-heading" novalidate>
-        <h3 id="draft-heading">Draft a proposal</h3>
-        <div class="row">
-          <div class="field">
-            <label for="side">Side</label>
-            <select id="side" name="side" aria-describedby="side-error">
-              <option value="BUY" selected>BUY</option>
-              <option value="SELL">SELL</option>
-            </select>
-            <p class="field-error" id="side-error" hidden></p>
-          </div>
-          <div class="field">
-            <label for="security">Security</label>
-            <select id="security" name="security" aria-describedby="security-error">
-              <option value="A">A</option>
-              <option value="B" selected>B</option>
-              <option value="C">C</option>
-            </select>
-            <p class="field-error" id="security-error" hidden></p>
-          </div>
-          <div class="field">
-            <label for="quantity">Quantity (whole shares)</label>
-            <input id="quantity" name="quantity" type="text" inputmode="numeric" autocomplete="off"
-              value="1" class="num" aria-describedby="quantity-hint quantity-error">
-            <p class="hint" id="quantity-hint">A whole number, 1 or more. Nothing is rounded.</p>
-            <p class="field-error" id="quantity-error" hidden></p>
-          </div>
-          <div class="field action">
-            <button type="submit" class="primary" id="create-proposal">Create proposal</button>
-          </div>
-        </div>
-        <p class="note">Drafting records the terms and the current portfolio version. It reserves
-          no cash or shares; the portfolio changes only when its author applies an approved proposal.</p>
-      </form>
-
-      <div class="lookup">
-        <form class="open" id="open-form" aria-label="Open a saved proposal" novalidate>
-          <div class="field">
-            <label for="open-id">Proposal ID</label>
-            <input id="open-id" name="open-id" type="text" inputmode="numeric" autocomplete="off"
-              class="num" aria-describedby="open-id-error">
-            <p class="field-error" id="open-id-error" hidden></p>
-          </div>
-          <div class="field action">
-            <button type="submit" class="secondary" id="open-proposal">Open</button>
-          </div>
-        </form>
-        <div class="field">
-          <label for="remembered" id="remembered-label">Opened in this tab (Group 1)</label>
-          <select id="remembered" name="remembered" aria-describedby="remembered-note">
-            <option value="">None opened in Group 1</option>
-          </select>
-          <p class="hint" id="remembered-note">IDs this tab created or opened. Each choice is read
-            again from the service as the current profile.</p>
-        </div>
-        <div class="field action">
-          <button type="button" class="secondary" id="refresh-proposal" disabled>Refresh proposal</button>
-        </div>
-      </div>
-
       <p id="proposal-status" role="status" aria-live="polite"></p>
       <div id="proposal-error" class="error" role="alert" hidden>
         <h3 class="error-heading" id="proposal-error-heading"></h3>
@@ -157,48 +101,16 @@
           <div><dt>Author</dt><dd id="proposal-author"></dd></div>
           <div><dt>Drafted at portfolio version</dt><dd class="num" id="proposal-draft-version"></dd></div>
         </dl>
+        <p id="proposal-next-action" role="status"></p>
         <p id="proposal-analysis"></p>
         <p class="note">Saved terms are fixed. The draft version is the portfolio version when the
-          proposal was drafted; the live version is in the portfolio above.</p>
+          proposal was drafted; the live version is on the Portfolio page.</p>
         <div id="legacy-copy" hidden>
           <p class="note">This draft's author is unknown. Copy its saved terms into a new draft
             under the current profile to continue. The original and its analyses stay saved.</p>
           <button type="button" class="secondary" id="copy-proposal" hidden>Copy to my draft</button>
         </div>
       </div>
-    </section>
-
-    <section id="proposal-lists" aria-labelledby="lists-heading">
-      <h2 id="lists-heading" class="section-title">Proposal workspace</h2>
-      <button type="button" class="secondary" id="refresh-lists">Refresh lists</button>
-      <p id="lists-status" role="status" aria-live="polite"></p>
-      <div class="sides">
-        <div><h3>My proposals</h3><ul id="my-proposals"></ul></div>
-        <div><h3>Awaiting my review</h3><ul id="awaiting-proposals"></ul></div>
-      </div>
-    </section>
-
-    <section id="proposal-review" aria-labelledby="review-heading" hidden>
-      <h2 id="review-heading" class="section-title">Proposal reviews</h2>
-      <p id="proposal-review-status"></p>
-      <ul id="proposal-reviews"></ul>
-      <form id="review-form">
-        <div class="field">
-          <label for="review-verdict">Verdict</label>
-          <select id="review-verdict">
-            <option value="APPROVE">Approve</option>
-            <option value="REQUEST_CHANGES">Request changes</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="review-reason">Reason (required when requesting changes)</label>
-          <textarea id="review-reason" maxlength="500" rows="3"></textarea>
-        </div>
-        <p class="note">Only a current approver other than the author may review, after any
-          READY analysis. Each approver's latest verdict counts. Reviews attach to the
-          saved trade terms and survive fresh analysis.</p>
-        <button type="submit" class="primary" id="submit-review">Submit review</button>
-      </form>
     </section>
 
     <section class="scenario" id="scenario" aria-labelledby="scenario-heading" aria-busy="false">
@@ -283,7 +195,7 @@
               <li>This is a historical illustration, not a forecast. It does not guarantee that
                 either allocation will do better.</li>
             </ul>
-            <p class="legend"><span class="key current">Current: solid Pine line</span>
+            <p class="legend" id="history-legend"><span class="key current">Current: solid Pine line</span>
               <span class="key proposed">Proposed: dashed Copper line</span></p>
             <div class="inspector">
               <div class="field">
@@ -302,8 +214,8 @@
               </dl>
             </div>
             <figure class="chart" id="growth-figure">
-              <figcaption><strong>Growth index, base 100.</strong> Both allocations start at
-                100 on the first date. This is an index, not a CAD value or ledger
+              <figcaption><strong>Growth index, base 100.</strong> <span id="growth-series-description">Both allocations start at
+                100 on the first date.</span> This is an index, not a CAD value or ledger
                 performance.</figcaption>
               <svg id="growth-chart" class="history-chart" viewBox="0 0 640 240" role="img"
                 aria-labelledby="growth-chart-title growth-chart-desc"></svg>
@@ -340,8 +252,32 @@
       </div>
     </section>
 
+    <section id="proposal-review" aria-labelledby="review-heading" hidden>
+      <h2 id="review-heading" class="section-title">Proposal reviews</h2>
+      <p id="proposal-review-status"></p>
+      <ul id="proposal-reviews"></ul>
+      <form id="review-form">
+        <div class="field">
+          <label for="review-verdict">Verdict</label>
+          <select id="review-verdict">
+            <option value="APPROVE">Approve</option>
+            <option value="REQUEST_CHANGES">Request changes</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="review-reason">Reason (required when requesting changes)</label>
+          <textarea id="review-reason" maxlength="500" rows="3"></textarea>
+        </div>
+        <p class="note">Only a current approver other than the author may review, after any
+          READY analysis. Each approver's latest verdict counts. Reviews attach to the
+          saved trade terms and survive fresh analysis.</p>
+        <button type="submit" class="primary" id="submit-review">Submit review</button>
+      </form>
+    </section>
+
     <section class="commit" id="commit-section" aria-labelledby="commit-heading" aria-busy="false">
-      <h2 id="commit-heading" class="section-title">Commit</h2>
+      <h2 id="commit-heading" class="section-title">Apply</h2>
+      <button type="button" class="secondary" id="detail-refresh-portfolio">Refresh portfolio snapshot</button>
       <p class="note" id="commit-guidance"><strong>Author required.</strong> Committing applies
         the trade to the shared portfolio. Any profile may select Commit proposal: the service
         checks current group membership and proposal ownership on every attempt and replay, and answers
@@ -397,6 +333,87 @@
         <p id="receipt-no-holdings" hidden>No holdings after the trade.</p>
         <p class="note" id="receipt-note"></p>
       </div>
+    </section>
+
+    <section id="proposal-lists" aria-labelledby="lists-heading">
+      <h2 id="lists-heading" class="section-title">Proposal workspace</h2>
+      <button type="button" class="secondary" id="refresh-lists">Refresh lists</button>
+      <p id="lists-status" role="status" aria-live="polite"></p>
+      <div class="field">
+        <label for="proposal-filter">Show proposals</label>
+        <select id="proposal-filter">
+          <option value="author">My proposals</option>
+          <option value="awaiting">Awaiting my review</option>
+        </select>
+      </div>
+      <p id="list-empty" role="status"></p>
+      <div>
+        <div id="my-list"><h3>My proposals (<span id="my-count">0</span>)</h3><ul id="my-proposals"></ul></div>
+        <div id="awaiting-list" hidden><h3>Awaiting my review (<span id="awaiting-count">0</span>)</h3><ul id="awaiting-proposals"></ul></div>
+      </div>
+    </section>
+
+    <section id="proposal-tools" aria-label="Draft and open proposals">
+      <form class="draft" id="draft-form" aria-labelledby="draft-heading" novalidate>
+        <h3 id="draft-heading">Draft a proposal</h3>
+        <div class="row">
+          <div class="field">
+            <label for="side">Side</label>
+            <select id="side" name="side" aria-describedby="side-error">
+              <option value="BUY" selected>BUY</option>
+              <option value="SELL">SELL</option>
+            </select>
+            <p class="field-error" id="side-error" hidden></p>
+          </div>
+          <div class="field">
+            <label for="security">Security</label>
+            <select id="security" name="security" aria-describedby="security-error">
+              <option value="A">A</option>
+              <option value="B" selected>B</option>
+              <option value="C">C</option>
+            </select>
+            <p class="field-error" id="security-error" hidden></p>
+          </div>
+          <div class="field">
+            <label for="quantity">Quantity (whole shares)</label>
+            <input id="quantity" name="quantity" type="text" inputmode="numeric" autocomplete="off"
+              value="1" class="num" aria-describedby="quantity-hint quantity-error">
+            <p class="hint" id="quantity-hint">A whole number, 1 or more. Nothing is rounded.</p>
+            <p class="field-error" id="quantity-error" hidden></p>
+          </div>
+          <div class="field action">
+            <button type="submit" class="primary" id="create-proposal">Create proposal</button>
+          </div>
+        </div>
+        <p class="note">Drafting records the terms and the current portfolio version. It reserves
+          no cash or shares; the portfolio changes only when its author applies an approved proposal.</p>
+      </form>
+
+      <div class="lookup">
+        <form class="open" id="open-form" aria-label="Open a saved proposal" novalidate>
+          <div class="field">
+            <label for="open-id">Proposal ID</label>
+            <input id="open-id" name="open-id" type="text" inputmode="numeric" autocomplete="off"
+              class="num" aria-describedby="open-id-error">
+            <p class="field-error" id="open-id-error" hidden></p>
+          </div>
+          <div class="field action">
+            <button type="submit" class="secondary" id="open-proposal">Open</button>
+          </div>
+        </form>
+        <div class="field">
+          <label for="remembered" id="remembered-label">Opened in this tab (Group 1)</label>
+          <select id="remembered" name="remembered" aria-describedby="remembered-note">
+            <option value="">None opened in Group 1</option>
+          </select>
+          <p class="hint" id="remembered-note">IDs this tab created or opened. Each choice is read
+            again from the service as the current profile.</p>
+        </div>
+        <div class="field action">
+          <button type="button" class="secondary" id="refresh-proposal" disabled>Refresh proposal</button>
+        </div>
+      </div>
+
     </section>
 
     <section class="details" aria-labelledby="details-heading">

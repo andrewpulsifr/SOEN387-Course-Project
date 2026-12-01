@@ -260,7 +260,7 @@ def test_create_open_select_and_refresh_saved_proposals(
     expect_saved(page, fresh_db, second["proposalId"])
     expect(page.locator("#proposal-draft-version")).to_have_text("0")
     with page.expect_response(demo_origin + "/groups/1/portfolio"):
-        page.click("#refresh-portfolio")
+        page.click("#detail-refresh-portfolio")
     expect(page.locator("#portfolio-version")).to_have_text("1")
     assert portfolio_rows(fresh_db, 1)["version"] == 1
 
@@ -538,7 +538,7 @@ def test_details_keyboard_and_narrow_layout_for_proposals(
 
     # PR-13: keyboard only: focus is visible on the draft controls, and Enter in
     # the quantity field submits the form.
-    page.focus("#refresh-portfolio")
+    page.focus("#proposal-filter")
     page.keyboard.press("Tab")
     assert page.evaluate("() => document.activeElement.id") == "side"
     outline = page.evaluate(

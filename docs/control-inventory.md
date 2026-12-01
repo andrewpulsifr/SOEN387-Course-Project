@@ -1,5 +1,26 @@
 # Browser control inventory
 
+## Workspace pages and detail navigation (#47)
+
+Executed by `tests/test_browser_navigation.py` with Chromium, real PostgreSQL,
+the API and provider-backed worker. Existing scenario, history, review and Apply
+rows continue to run through the Proposals navigation link. The Portfolio page
+is separate; detail keeps the draft, lookup and filtered lists below Apply.
+
+| ID | Setup | Action | Visible result | HTTP / persistence |
+| --- | --- | --- | --- | --- |
+| NV-01 | Signed-in seeded member, no proposals | Follow Portfolio and Proposals; choose each filter; create a draft; follow its row; reload | Distinct URLs, default My proposals, counts and empty states; linked terms, author and DRAFT state; creation opens the same reloadable detail URL | Existing portfolio/list/detail GETs and proposal POST 201; protected data is reread on reload |
+| NV-02 | NV-01 proposal link, independent browser context | Enter copied link, sign in as another group's member, reload | 404 explanation; no target terms, author, scenario or raw response data | Real group-scoped detail GET 404 on entry and reload |
+| NV-03 | New proposal with READY saved history | Inspect detail; render the same saved Current values as one series; use keyboard and pointer at narrow width | Terms and next action, then analysis table and historical comparison, then Reviews and Apply; shared Growth index/Rolling volatility inspector works with one or two series without overflow | Scenario 202/status GETs and worker/provider processing; chart only formats saved values |
+
+Keyboard order now follows analysis before Reviews: Analyze, saved-analysis
+selector, Refresh analyses, date inspector, data disclosure, provenance, review
+verdict/reason/submit, Refresh portfolio snapshot, Commit proposal and replay.
+Draft controls follow the list filter. The SC-16, HC-07, CM-15 and TT-06 tests
+assert the applicable sequence; the original rows below retain their domain
+and data assertions. Apply remains labelled Commit proposal on the command button
+for compatibility with the existing demonstration and API vocabulary.
+
 ## Proposal lists and verdicts (#37)
 
 Executed by `tests/test_browser_reviews.py::test_lists_older_ready_latest_failure_and_reviews_across_tabs`

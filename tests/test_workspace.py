@@ -54,6 +54,14 @@ def test_workspace_page_is_served_from_the_frontend_directory(ordinary):
     assert response.get_data() == (workspace.FRONTEND_DIR / "index.html").read_bytes()
 
 
+@pytest.mark.parametrize("path", ["/portfolio", "/proposals", "/workspace/groups/1/proposals/42"])
+def test_workspace_routes_serve_only_the_public_shell(ordinary, path):
+    response = ordinary.get(path)
+    assert response.status_code == 200
+    assert response.get_data() == ordinary.get("/").get_data()
+    assert b"g1-member" not in response.get_data()
+
+
 def test_every_referenced_asset_is_local_and_served(ordinary):
     parser = Assets()
     parser.feed(ordinary.get("/").get_data(as_text=True))

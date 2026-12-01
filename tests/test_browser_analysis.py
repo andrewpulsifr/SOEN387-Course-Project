@@ -276,7 +276,7 @@ def test_analyze_follows_its_own_202_and_reviews_the_saved_snapshot(
     assert status == 201 and portfolio_rows(fresh_db, 1)["version"] == 1
     sent = len(scenario_gets)
     with page.expect_response(demo_origin + "/groups/1/portfolio"):
-        page.click("#refresh-portfolio")
+        page.click("#detail-refresh-portfolio")
     expect(page.locator("#scenario-live-version")).to_have_text("1")
     expect(page.locator("#scenario-freshness")).to_have_class(re.compile("differs"))
     expect(page.locator("#scenario-freshness")).to_contain_text(
@@ -715,10 +715,11 @@ def test_analysis_keyboard_details_and_narrow_layout(
     open_page(page, demo_origin)
     pid = create(page, fresh_db).json()["proposalId"]
 
-    # SC-16: keyboard only. Tab from Submit review to Analyze, press Enter;
+    # SC-16: keyboard only. Focus Analyze and press Enter;
     # Tab on to the selector, Refresh analyses and the provenance disclosure.
-    page.focus("#submit-review")
+    page.focus("#analyze")
     page.keyboard.press("Tab")
+    page.keyboard.press("Shift+Tab")
     assert page.evaluate("() => document.activeElement.id") == "analyze"
     outline = page.evaluate(
         "() => getComputedStyle(document.activeElement).outlineStyle + ' ' "

@@ -33,7 +33,7 @@ except ImportError as exc:  # pragma: no cover - exercised only on a broken setu
         pytrace=False,
     )
 
-from demo_browser import open_workspace, select_account
+from demo_browser import open_portfolio as open_workspace, select_account
 from clearfolio.db.seed import seed
 from contract import validate_response
 from live_server import approve_proposal, live_server, request_json, wait_scenario
@@ -60,14 +60,22 @@ def portfolio_rows(url, group):
 
 
 def shown_portfolio(page):
-    """What the sheet displays: (cash, version, holdings rows, no-holdings shown)."""
+    """Rendered portfolio snapshot, including when its page is inactive."""
+    expect(page.locator("#portfolio")).to_have_attribute("aria-busy", "false")
+    expect(page.locator("#portfolio-version")).to_have_text(re.compile(r"^\d+$"))
     rows = page.locator("#holdings-body tr")
     holdings = [(rows.nth(i).locator("th").inner_text(),
                  int(rows.nth(i).locator("td").inner_text())) for i in range(rows.count())]
+    if page.locator("#portfolio").is_visible():
+        expect(page.locator("#portfolio-view")).to_be_visible()
+        if holdings:
+            expect(page.locator("#no-holdings")).to_be_hidden()
+        else:
+            expect(page.locator("#no-holdings")).to_be_visible()
     return (page.locator("#portfolio-cash").inner_text(),
             int(page.locator("#portfolio-version").inner_text()),
             holdings,
-            page.locator("#no-holdings").is_visible())
+            page.locator("#no-holdings").evaluate("element => !element.hidden"))
 
 
 def expect_matches_database(page, url, group):

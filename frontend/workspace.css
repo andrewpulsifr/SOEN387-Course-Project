@@ -69,6 +69,11 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 
 a { color: var(--pine); }
 .docs-link { padding: 8px 0; font-weight: 600; }
+#workspace-nav { display: flex; gap: 24px; padding: 16px 0; border-bottom: 1px solid var(--rule); }
+#workspace-nav a { padding: 8px 0; }
+#workspace-nav [aria-current="page"] { font-weight: 700; border-bottom: 2px solid var(--pine); }
+#proposal-lists li { padding: 12px 0; border-bottom: 1px solid var(--rule); }
+#proposal-lists a { display: block; overflow-wrap: anywhere; }
 
 :focus-visible {
   outline: 3px solid var(--pine);

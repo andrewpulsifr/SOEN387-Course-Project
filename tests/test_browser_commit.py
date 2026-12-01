@@ -312,7 +312,7 @@ def test_member_refusal_commit_receipt_and_exact_replay(
     # and Refresh portfolio shows it while the receipt keeps its own values.
     api_commit(demo_origin, fresh_db, "SELL", "A", 1, "cm-05")
     with page.expect_response(demo_origin + "/groups/1/portfolio"):
-        page.click("#refresh-portfolio")
+        page.click("#detail-refresh-portfolio")
     expect(page.locator("#portfolio-version")).to_have_text("2")
     expect(page.locator("#portfolio-cash")).to_have_text("CAD 180.00")
     expect_receipt(page, receipt)
@@ -460,7 +460,7 @@ def test_stale_conflict_stored_failure_legacy_commit_and_late_response(
     # the service's real 409 is shown with the reviewed values kept.
     api_commit(demo_origin, fresh_db, "SELL", "A", 1, "cm-10")
     with page.expect_response(demo_origin + "/groups/1/portfolio"):
-        page.click("#refresh-portfolio")
+        page.click("#detail-refresh-portfolio")
     expect(page.locator("#portfolio-version")).to_have_text("1")
     expect(page.locator("#scenario-live-version")).to_have_text("1")
     expect_target(page, pid, old_sid, 0)
@@ -615,11 +615,13 @@ def test_commit_keyboard_details_and_narrow_layout(
 
     reread_as(page, "g1-member")
 
-    # CM-15: keyboard only. Tab from the provenance disclosure to Commit
+    # CM-15: keyboard only. Tab from Submit review through snapshot refresh to Commit
     # proposal and press Enter (the member's real 403); the details show the
     # frozen request without credentials. As an approver, Tab past the
     # commit control to Retry/replay last commit and press Enter.
-    page.focus("#scenario-provenance summary")
+    page.focus("#submit-review")
+    page.keyboard.press("Tab")
+    assert page.evaluate("() => document.activeElement.id") == "detail-refresh-portfolio"
     page.keyboard.press("Tab")
     assert page.evaluate("() => document.activeElement.id") == "commit"
     outline = page.evaluate(
@@ -640,7 +642,7 @@ def test_commit_keyboard_details_and_narrow_layout(
     expect(page.locator("#detail-body")).to_contain_text('"code": "FORBIDDEN"')
     page.screenshot(path=tmp_path / "commit-forbidden.png", full_page=True)
     reread_as(page, "g1-approver1")
-    page.focus("#scenario-provenance summary")
+    page.focus("#detail-refresh-portfolio")
     page.keyboard.press("Tab")
     assert page.evaluate("() => document.activeElement.id") == "commit"
     page.keyboard.press("Tab")

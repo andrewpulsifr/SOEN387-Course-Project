@@ -126,10 +126,15 @@ opens the new owned draft and leaves the old record and saved analyses intact.
 Create and Copy each send a fresh draft key; the page never retries them
 automatically. Direct API clients can replay a draft using the same key and bytes.
 
-The workspace's **My proposals** and **Awaiting my review** lists use
+The Proposals page (`/proposals`) defaults to **My proposals** (drafts and
+applied proposals); **Awaiting my review** selects the service's current queue.
+Counts and empty states accompany each filter. The lists use
 `GET /groups/{g}/proposals?author=me` and `?awaiting=me`. **Refresh lists** reloads
 both under the current tab's identity. Each entry shows saved terms, author,
-state, latest analysis and review status. Open an entry, then choose an older
+state, latest analysis and review status. Each row links to
+`/workspace/groups/{g}/proposals/{p}`; creation opens that detail URL too.
+Direct entry, reload and browser Back/Forward reauthorize all protected reads.
+Open an entry, then choose an older
 READY result under **Saved analyses** if its newest analysis failed; the newest
 failure remains visible beside the proposal. **Submit review** sends a keyed
 `POST /groups/{g}/proposals/{p}/reviews`: APPROVE may omit a reason;
@@ -199,6 +204,16 @@ identity and group beside Sign out. Use separate browser profiles for the
 author and reviewer. The workspace also supports proposals, analysis,
 reviews, Apply, request details and the API docs.
 
+Use the **Portfolio** (`/portfolio`) and **Proposals** navigation links to move
+between pages. Proposal detail starts with saved terms, author and the next
+action, then Scenario analysis (Current/Proposed table and saved historical
+charts), Reviews and Apply. The Growth index and Rolling volatility share a
+date inspector: use arrow keys, Home/End or click either chart. Legacy READY
+analyses without history retain their summary and provenance with an explicit
+chart-unavailable message. Draft and ID lookup controls remain below the detail
+for creating or opening another proposal. The shared chart renderer also accepts
+one saved portfolio series; the portfolio chart read is a later slice.
+
 ### Frontend and backend
 
 | Directory | Holds | Never holds |
@@ -206,8 +221,8 @@ reviews, Apply, request details and the API docs.
 | `frontend/` | The workspace page (`index.html`), its stylesheet, its script and the folio mark. Plain files, no build step, served from the same origin. | SQL, the signing secret, token minting, financial calculations or permission rules |
 | `clearfolio/` | HTTP routes, services, domain and risk calculations, persistence, and demo credential checking and sessions (`clearfolio/services/demo.py`) | Workspace markup or application JavaScript |
 
-`clearfolio/routes/workspace.py` only sends the frontend files (`/` and
-`/frontend/...`) and translates the demo session endpoints. The page calls the
+`clearfolio/routes/workspace.py` only sends the public frontend shell at the
+workspace routes, serves `/frontend/...`, and translates the demo session endpoints. The page calls the
 documented operations; the service decides every 401, 403 and 404.
 
 ### Launch

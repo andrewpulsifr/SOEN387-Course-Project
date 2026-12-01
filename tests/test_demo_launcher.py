@@ -40,7 +40,7 @@ try:
 except ImportError as exc:  # pragma: no cover - exercised only on a broken setup
     pytest.fail(f"Browser tests need the pinned Playwright stack ({exc}).", pytrace=False)
 
-from demo_browser import open_workspace, select_account, account_token
+from demo_browser import open_portfolio as open_workspace, select_account, account_token
 from clearfolio.db.seed import seed
 from conftest import TEST_ENV
 from live_server import live_server

@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 from http.cookiejar import CookieJar
 from urllib.request import HTTPCookieProcessor, Request, build_opener
 
@@ -19,13 +20,23 @@ def sign_in(page, subject="g1-member"):
     expect(page.locator("#signed-in-identity")).to_contain_text(subject)
 
 
-def open_workspace(page, origin, subject="g1-member"):
+def open_portfolio(page, origin, subject="g1-member"):
     page.set_default_timeout(8000)
     with page.expect_response(lambda response: response.url.endswith("/demo/bootstrap")) as info:
         page.goto(origin)
     expect(page.locator("#credentials-status")).not_to_have_text("Checking demo session…")
     if page.locator("#sign-in-form").is_visible():
         sign_in(page, subject)
+    expect(page.locator("#portfolio")).to_have_attribute("aria-busy", "false")
+    expect(page.locator("#lists-status")).to_have_text(re.compile(
+        r"Lists read|access lost|lists unavailable|No response"))
+
+
+def open_workspace(page, origin, subject="g1-member"):
+    """Enter the proposal workspace through its visible navigation link."""
+    open_portfolio(page, origin, subject)
+    page.get_by_role("link", name="Proposals", exact=True).click()
+    expect(page.locator("#proposal-tools")).to_be_visible()
 
 
 def account_token(origin, subject):

@@ -2987,3 +2987,17 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Demo sign-in verification complete
 - **Decision:** Issue #46 is complete at implementation candidate 5464617. The final python3 -m pytest run passed 998 tests with zero skips in 322.23 seconds, including real PostgreSQL, Chromium profiles, session expiry, ordinary Swagger bearer flow, offline packaged demo and submission archive checks. Live conformance passed with 54 exercised pairs, 17 existing named infrastructure exemptions and zero untested pairs. Both independent review axes against START 01d83b0d90945ad2ade168a855e51a0c56a14c79 reported no actionable findings on the final candidate.
 - **Reason:** ADR-0011 and D-0181 scope the local exception; D-0182 records class alignment. Self-review corrections X-0083 through X-0087 are fixed and recorded. Original course passages were reopened and source hashes verified clean. The disposable clearfolio-ticket46 project used .env.example values and was torn down including only its own volume; launcher test projects cleaned up. The ordinary .env and main project volumes were untouched. Supporting evidence is _internal/frontend/evidence/demo-sign-in-46.md; the closing commit adds only journal and evidence.
+
+## I-0139 · issue · 2026-12-01 09:51
+
+- **Stage:** 4
+- **Title:** Process inventory sandbox denial
+- **Body:** The read-only ps process inventory was denied by the command sandbox before implementation. Continue the owner-authorized single-ticket run without starting another implementation process; only the explicitly authorized codex exec review will be used for review.
+- **Ticket:** #47
+
+## I-0140 · issue · 2026-12-01 09:52
+
+- **Stage:** 4
+- **Title:** Chromium launch denied inside command sandbox
+- **Body:** The test-first browser run failed at Chromium startup: MachPortRendezvous bootstrap_check_in Permission denied (1100). No page was opened. Rerun the same tests outside the command sandbox with the existing Playwright setup; do not skip browser or database checks.
+- **Ticket:** #47

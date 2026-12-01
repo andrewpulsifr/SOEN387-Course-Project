@@ -41,10 +41,11 @@ def test_lists_older_ready_latest_failure_and_reviews_across_tabs(page, portfoli
             try:
                 open_workspace(reviewer, origin)
                 select_account(reviewer, "g1-approver1")
+                reviewer.select_option("#proposal-filter", "awaiting")
                 queue = reviewer.locator("#awaiting-proposals")
                 expect(queue).to_contain_text(f"Proposal {p}")
                 # RV-02: an older saved READY remains navigable beside latest FAILED.
-                queue.get_by_role("button", name=f"Open proposal {p}", exact=True).click()
+                queue.get_by_role("link").click()
                 expect(reviewer.locator("#proposal-analysis")).to_contain_text("FAILED")
                 reviewer.select_option("#scenario-select", str(old["scenarioId"]))
                 expect(reviewer.locator("#scenario-state")).to_have_text("READY")
@@ -96,7 +97,7 @@ def test_list_denial_clears_details_and_invalidates_earlier_success(
         assert status == 201
         path = f"/groups/1/proposals/{proposal['proposalId']}"
         open_workspace(page, origin)
-        page.locator("#my-proposals").get_by_role("button").click()
+        page.locator("#my-proposals").get_by_role("link").click()
         expect(page.locator("#proposal-view")).to_be_visible()
         expect(page.locator("#detail-body")).to_contain_text('"author": "g1-member"')
         held = []
@@ -142,7 +143,7 @@ def test_draft_denial_clears_loaded_proposal_lists(page, portfolio_db):
         assert status == 201
         open_workspace(page, origin)
         expect(page.locator("#my-proposals")).to_contain_text(f"Proposal {proposal['proposalId']}")
-        page.locator("#my-proposals").get_by_role("button").click()
+        page.locator("#my-proposals").get_by_role("link").click()
         expect(page.locator("#proposal-view")).to_be_visible()
         with psycopg.connect(portfolio_db) as conn:
             conn.execute("DELETE FROM memberships WHERE user_id="

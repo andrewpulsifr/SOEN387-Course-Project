@@ -74,7 +74,9 @@ def test_outbound_network_calls_are_confined_to_provider_adapters():
 def test_workspace_route_only_serves_files_and_the_bootstrap():
     source = text(PACKAGE / "routes" / "workspace.py")
     assert re.findall(r"@bp\.(\w+)\(\"([^\"]+)\"", source) == [
-        ("get", "/"), ("get", "/frontend/<path:name>"), ("get", "/demo/info"),
+        ("get", "/"), ("get", "/portfolio"), ("get", "/proposals"),
+        ("get", "/workspace/groups/<int:group_id>/proposals/<int:proposal_id>"),
+        ("get", "/frontend/<path:name>"), ("get", "/demo/info"),
         ("post", "/demo/session"), ("delete", "/demo/session"), ("get", "/demo/bootstrap")]
     assert "clearfolio.db" not in source and "clearfolio.services.proposals" not in source
 

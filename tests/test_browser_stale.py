@@ -134,7 +134,7 @@ def test_two_tabs_stale_approval_conflict_and_deliberate_recovery(
     expect(page.locator("#scenario-freshness")).to_contain_text(
         "This compares what this page last loaded; the service may have changed since")
     with page.expect_response(demo_origin + "/groups/1/portfolio"):
-        page.click("#refresh-portfolio")
+        page.click("#detail-refresh-portfolio")
     assert shown_portfolio(page) == ("CAD 200.00", 1, [], True)
     expect(page.locator("#scenario-live-version")).to_have_text("1")
     expect(page.locator("#scenario-freshness")).to_have_class(re.compile(r"\bdiffers\b"))
@@ -200,12 +200,11 @@ def test_two_tabs_stale_approval_conflict_and_deliberate_recovery(
     assert commit_state(fresh_db) == after and outcomes(fresh_db) == stored
     expect_stale_label(page, old_sid, stale_key, 0, 1)
 
-    # TT-06: keyboard: Tab from Submit review to Analyze again and press
+    # TT-06: keyboard: focus Analyze again and press
     # Enter. The original proposal is analyzed again; its own 202 is selected;
     # no commit is sent. Replaying the old attempt while the new scenario is
     # shown still sends only the old frozen request and gets its stored 409.
-    page.focus("#submit-review")
-    page.keyboard.press("Tab")
+    page.focus("#analyze")
     assert page.evaluate("() => document.activeElement.id") == "analyze"
     with page.expect_response(is_read):
         with page.expect_response(is_scenario_read) as read:
@@ -275,7 +274,7 @@ def test_two_tabs_stale_approval_conflict_and_deliberate_recovery(
     expect(tab_b.locator("#profile")).to_have_value("g1-approver2")
     expect_receipt(tab_b, receipt_b)
     with tab_b.expect_response(demo_origin + "/groups/1/portfolio"):
-        tab_b.click("#refresh-portfolio")
+        tab_b.click("#detail-refresh-portfolio")
     assert shown_portfolio(tab_b) == ("CAD 100.00", 2, [("B", 1)], False)
     assert_no_token_leak(tab_b, tokens)
     tab_b.close()
@@ -347,7 +346,7 @@ def test_late_responses_and_access_refusals_across_context_changes(
                 f"**/groups/1/scenarios/{sid_2a}")
     for pattern in patterns:
         tab.route(pattern, lambda route: held.append(route))
-    tab.click("#refresh-portfolio")
+    tab.click("#detail-refresh-portfolio")
     tab.select_option("#scenario-select", str(sid_2a))
     tab.click("#refresh-proposal")
     expect(tab.locator("#proposal-status")).to_contain_text(f"Refreshing proposal {pid_2}")

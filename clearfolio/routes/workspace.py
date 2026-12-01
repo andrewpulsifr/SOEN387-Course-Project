@@ -20,7 +20,10 @@ LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
 
 
 @bp.get("/")
-def serve_page():
+@bp.get("/portfolio")
+@bp.get("/proposals")
+@bp.get("/workspace/groups/<int:group_id>/proposals/<int:proposal_id>")
+def serve_page(group_id=None, proposal_id=None):
     return send_from_directory(FRONTEND_DIR, "index.html", max_age=0)
 
 
