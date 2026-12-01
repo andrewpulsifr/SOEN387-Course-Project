@@ -3187,3 +3187,10 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Shared Write verification #48
 - **Decision:** Final full python3 -m pytest passed 1010 tests with zero skips in 310.39 seconds. Both independent Standards and Spec reviews passed against START 02a37b8177a04077d299e2401de5a3f39be7b8e4. The disposable Compose/Chromium flow passed both Writer directions, provider-backed READY, self-review/non-author Apply 403, author receipts, Portfolio refresh and copied-link 404. Conformance exercised 54 pairs, with 17 named infrastructure exemptions and zero untested pairs.
 - **Reason:** Acceptance criteria for #48 are covered by populated migration, public HTTP and two-profile Chromium tests, the successor ADR-0012 and D-0186 pointer, updated contract/glossary/demo and D-0187 Class alignment entry. X-0094 through X-0099 record fixed findings; I-0142 through I-0146 record recovered environment failures. Final evidence is _internal/frontend/evidence/shared-write-48.md. Only disposable project resources were removed; .env, credentials and main volumes were preserved. Older app instances must be drained before enabling write memberships.
+
+## I-0147 · issue · 2026-12-01 13:02
+
+- **Stage:** 4
+- **Title:** Ticket 49 sandbox verification limits
+- **Body:** The sandbox refused the process inventory (ps: operation not permitted) and the baseline full suite reported browser/live-server setup errors. Rerun tests with host execution permissions to allow Chromium and local listener processes; no application or environment credentials are changed.
+- **Ticket:** #49

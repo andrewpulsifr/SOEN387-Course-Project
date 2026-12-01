@@ -29,6 +29,20 @@ info:
     Current database membership and authorship are checked before saved command
     replay; lost membership or a cross-group target returns 404, and invalid
     authentication returns 401. Unknown-author restrictions remain in force.
+
+
+    ADR-0013 adds explicit revision history at GET proposals/{p}/revisions and
+    author edits at POST proposals/{p}/revisions. Legacy response schemas and
+    recorded command outcomes are unchanged. Revision 1 accepts legacy writes.
+    After a substantive edit, scenario, review and Apply requests must include
+    expectedRevision. Authorized exact keyed replay precedes all mutable gates,
+    including revision checks, and never restores earlier terms or verdicts.
+    A fresh write checks commitment, unknown author, then revision: omitted on
+    an edited proposal is REVISION_REQUIRED; a different revision is STALE_REVISION.
+    Both are 409 with {code, message}; read history and use a new key to recover.
+    Same-key changed bytes/path/subject remain IDEMPOTENCY_KEY_REUSED.
+    New conflicts on edited proposals are an explicit behavioral extension,
+    independent of the optional failure and metricUnits compatibility evidence.
 servers:
   - url: /
     description: The origin that serves this document (any API_PORT).
@@ -194,8 +208,9 @@ paths:
         Returns {proposals: [...]} with terms, state, author, latestScenario and
         reviewStatus, ordered by proposalId ascending. Optional filters intersect.
         author=me selects the caller's proposals. awaiting=me selects authored DRAFTs
-        with any READY scenario, caller a Writer other than author, and caller's
-        latest verdict not APPROVE (or no verdict). Legacy drafts are excluded.
+        with any READY scenario for the current revision, caller a Writer other
+        than author, and caller's latest verdict not APPROVE for that revision
+        (or no verdict). Legacy drafts are excluded.
         A newer FAILED does not remove an older READY from eligibility. Both filters
         together yield an empty proposals array. Membership/eligibility is decided by
         the service. Unknown/repeated filters or values other than me are 400.
@@ -317,6 +332,80 @@ paths:
         "500": { $ref: "#/components/responses/InternalError" }
         "503": { $ref: "#/components/responses/ServiceUnavailable" }
 
+  /groups/{g}/proposals/{p}/revisions:
+    parameters:
+      - $ref: '#/components/parameters/GroupId'
+      - $ref: '#/components/parameters/ProposalId'
+    get:
+      operationId: getProposalRevisions
+      tags: [proposals]
+      summary: Read current proposal and immutable revision evidence
+      description: >
+        Group Writers. One consistent snapshot; revisions ascending from 1.
+        Each contains immutable terms, all saved scenario summaries (newest first)
+        and verdict history in recording order. Follow statusUrl to saved results;
+        no current holdings are substituted for missing legacy history. The nested
+        proposal uses the unchanged legacy schema. Its reviewStatus uses the latest
+        verdict per reviewer: any outstanding request across revisions wins, else
+        approval counts only for the current revision. draftVersion is never rebased.
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Current identity, revision and retained evidence, including after Apply.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProposalRevisions' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+    post:
+      operationId: reviseProposal
+      tags: [proposals]
+      summary: Author revises DRAFT terms at the same proposal ID
+      description: >
+        Only the author; current authorization precedes input parsing and replay.
+        Unknown-author records cannot be edited. Optional group/subject-bound key
+        uses the shared exact-byte command policy. Lock the proposal and recheck
+        DRAFT and expectedRevision. A substantive side/security/quantity change
+        increments revision once, preserving all prior evidence. Identical terms
+        return the current revision without invalidating analysis or approval.
+        New terms require explicit analysis and independent approval. An outstanding
+        change request survives until its reviewer approves the current revision.
+        Invalid trade or infrastructure failure rolls back the command and key.
+        No Portfolio lock is needed; Apply and admission lock Portfolio then proposal.
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: '#/components/parameters/OptionalIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RevisionRequest' }
+      responses:
+        '200':
+          description: Saved revision terms, or exact original keyed outcome.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RevisionTerms' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Commitment, unknown author, stale revision or key mismatch, in shared precedence.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Error'
+                  - properties:
+                      code:
+                        enum: [PROPOSAL_ALREADY_COMMITTED, PROPOSAL_AUTHOR_UNKNOWN, STALE_REVISION, IDEMPOTENCY_KEY_REUSED]
+        '422': { $ref: '#/components/responses/InvalidTrade' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
   /groups/{g}/proposals/{p}/scenarios:
     parameters:
       - $ref: "#/components/parameters/GroupId"
@@ -332,6 +421,11 @@ paths:
         FAILED. Feasibility is checked locally before admission. An optional
         group-scoped key binds exact bytes, method, path and current member;
         an identical authorized retry replays the original 202 and headers.
+        Admission locks Portfolio then proposal and checks expectedRevision under
+        that lock. Revision 1 permits an empty/omitted body; edited terms require
+        expectedRevision. Immutable worker inputs include proposalRevision and trade
+        terms. A late older-revision result stays historical with the same provider
+        charging/retry/compensation policy; it never opens current review or Apply.
       parameters:
         - name: Idempotency-Key
           in: header
@@ -346,6 +440,8 @@ paths:
             schema:
               type: object
               additionalProperties: false
+              properties:
+                expectedRevision: { $ref: '#/components/schemas/RevisionNumber' }
       responses:
         "202":
           description: The scenario was accepted. Poll `statusUrl`.
@@ -373,7 +469,7 @@ paths:
                   - $ref: "#/components/schemas/Error"
                   - properties:
                       code:
-                        enum: [PROPOSAL_ALREADY_COMMITTED, PROPOSAL_AUTHOR_UNKNOWN, INSUFFICIENT_CASH, INSUFFICIENT_SHARES, IDEMPOTENCY_KEY_REUSED]
+                        enum: [PROPOSAL_ALREADY_COMMITTED, PROPOSAL_AUTHOR_UNKNOWN, REVISION_REQUIRED, STALE_REVISION, INSUFFICIENT_CASH, INSUFFICIENT_SHARES, IDEMPOTENCY_KEY_REUSED]
         "500": { $ref: "#/components/responses/InternalError" }
         "503": { $ref: "#/components/responses/ServiceUnavailable" }
 
@@ -439,7 +535,11 @@ paths:
         this check precedes body and key parsing. Lock portfolio then proposal.
         After commitment, check outstanding change requests, absence of approval,
         expected portfolio version, scenario match, READY status, analyzed version
-        and local fixture feasibility in that order. Approval survives refresh.
+        and local fixture feasibility in that order. Before review gates, check
+        expectedRevision. Approval must name the current revision and survives a
+        Portfolio-only refresh. Any latest REQUEST_CHANGES blocks across revisions
+        until that reviewer approves the current revision. Scenario match includes
+        its revision; a different revision is SCENARIO_MISMATCH.
       security:
         - bearerAuth: []
       parameters:
@@ -497,6 +597,8 @@ paths:
                         enum:
                           - PROPOSAL_ALREADY_COMMITTED
                           - PROPOSAL_AUTHOR_UNKNOWN
+                          - REVISION_REQUIRED
+                          - STALE_REVISION
                           - CHANGES_REQUESTED
                           - APPROVAL_REQUIRED
                           - STALE_PORTFOLIO
@@ -567,13 +669,17 @@ paths:
       summary: Approve or request changes on another author’s proposal
       description: |-
         Only a current group Writer other than the author may review. An authored DRAFT
-        needs at least one READY scenario; the latest need not be READY. Lock the proposal,
+        needs at least one READY scenario for its current revision; the latest need
+        not be READY. Lock the proposal, check expectedRevision after commitment and
+        unknown author, then check READY. Preserve each verdict as history and
         check commitment then any READY scenario, and replace this reviewer's latest
         verdict/reason. REQUEST_CHANGES requires 1–500 characters containing a non-whitespace
         character (count the supplied string; do not trim it). APPROVE may omit reason;
         the response reason is then null. An included reason has the same bounds.
         200 returns this saved review. reviewStatus is CHANGES_REQUESTED if any latest
-        review requests changes, else APPROVED if any approves, else UNREVIEWED.
+        review requests changes across revisions, else APPROVED if any latest verdict
+        approves the current revision, else UNREVIEWED. Only current-revision approval
+        by the requesting reviewer clears their outstanding request.
         Optional keyed replay returns the original 200 review without writing it again,
         even after a newer verdict or Apply. Fresh review after Apply is 409.
         See shared authorization, legacy and replay precedence.
@@ -654,6 +760,8 @@ paths:
                       enum:
                       - PROPOSAL_AUTHOR_UNKNOWN
                       - PROPOSAL_ALREADY_COMMITTED
+                      - REVISION_REQUIRED
+                      - STALE_REVISION
                       - SCENARIO_NOT_READY
                       - IDEMPOTENCY_KEY_REUSED
               examples:
@@ -875,6 +983,58 @@ components:
           type: integer
           minimum: 1
           description: Whole shares; below 1 is 400 INVALID_REQUEST.
+
+    RevisionNumber:
+      type: integer
+      minimum: 1
+      maximum: 2147483647
+
+    RevisionRequest:
+      type: object
+      required: [expectedRevision, side, securityId, quantity]
+      additionalProperties: false
+      properties:
+        expectedRevision: { $ref: '#/components/schemas/RevisionNumber' }
+        side: { $ref: '#/components/schemas/Side' }
+        securityId: { $ref: '#/components/schemas/SecurityId' }
+        quantity: { type: integer, minimum: 1 }
+
+    RevisionTerms:
+      type: object
+      required: [proposalId, revision, side, securityId, quantity]
+      additionalProperties: false
+      properties:
+        proposalId: { $ref: '#/components/schemas/Id' }
+        revision: { $ref: '#/components/schemas/RevisionNumber' }
+        side: { $ref: '#/components/schemas/Side' }
+        securityId: { $ref: '#/components/schemas/SecurityId' }
+        quantity: { type: integer, minimum: 1 }
+
+    ProposalRevisions:
+      type: object
+      required: [proposal, currentRevision, revisions]
+      additionalProperties: false
+      properties:
+        proposal: { $ref: '#/components/schemas/Proposal' }
+        currentRevision: { $ref: '#/components/schemas/RevisionNumber' }
+        revisions:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            additionalProperties: false
+            required: [revision, side, securityId, quantity, scenarios, reviews]
+            properties:
+              revision: { $ref: '#/components/schemas/RevisionNumber' }
+              side: { $ref: '#/components/schemas/Side' }
+              securityId: { $ref: '#/components/schemas/SecurityId' }
+              quantity: { type: integer, minimum: 1 }
+              scenarios:
+                type: array
+                items: { $ref: '#/components/schemas/ScenarioSummary' }
+              reviews:
+                type: array
+                items: { $ref: '#/components/schemas/Review' }
 
     ScenarioSummary:
       type: object
@@ -1162,6 +1322,7 @@ components:
       properties:
         scenarioId: { $ref: "#/components/schemas/Id" }
         expectedVersion: { $ref: "#/components/schemas/Version" }
+        expectedRevision: { $ref: '#/components/schemas/RevisionNumber' }
 
     CommitResult:
       type: object
@@ -1193,6 +1354,8 @@ components:
             - NOT_FOUND
             - PROPOSAL_ALREADY_COMMITTED
             - PROPOSAL_AUTHOR_UNKNOWN
+            - REVISION_REQUIRED
+            - STALE_REVISION
             - CHANGES_REQUESTED
             - APPROVAL_REQUIRED
             - STALE_PORTFOLIO
@@ -1223,6 +1386,7 @@ components:
       - verdict
       additionalProperties: false
       properties:
+        expectedRevision: { $ref: '#/components/schemas/RevisionNumber' }
         verdict:
           type: string
           enum:
