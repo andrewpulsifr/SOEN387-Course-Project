@@ -43,7 +43,7 @@ def test_write_upgrade_preserves_existing_memberships_and_authored_data(empty_da
         assert request_json(origin, path + "/commit", "g1-approver1",
             {"scenarioId": admitted["scenarioId"], "expectedVersion": 0}, key="old-apply")[0] == 201
     tables = ("users", "groups", "portfolios", "holdings", "proposals", "scenarios",
-              "proposal_reviews", "idempotency_outcomes", "ledger_transactions", "analysis_outbox")
+              "proposal_reviews", "idempotency_outcomes", "ledger_transactions", "outbox")
     def snapshot(conn):
         return {table: conn.execute(sql.SQL("SELECT * FROM {} ORDER BY 1").format(
             sql.Identifier(table))).fetchall() for table in tables}
