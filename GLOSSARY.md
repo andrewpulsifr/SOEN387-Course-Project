@@ -22,14 +22,19 @@ A collaboration boundary whose members share a portfolio and its proposals, scen
 A group's cash in CAD and long-only security holdings at a particular version.
 
 **Portfolio version**:
-The revision of a portfolio's cash and holdings against which a scenario and an approval are evaluated.
+The version of a portfolio's cash and holdings against which a scenario and Apply are evaluated. A Portfolio-only refresh preserves approval for the same proposal revision.
 
 **Proposal**:
 A proposed BUY or SELL specifying a security and quantity. Its trade terms and original draft portfolio version are preserved, and it reserves neither cash nor shares.
 _Avoid_: Order, reservation
 
+**Proposal revision**:
+Immutable side, security and quantity under one proposal identity. A substantive
+author edit while DRAFT increments the revision; original terms and evidence stay
+readable. Review and Apply require analysis for the current revision. See ADR-0013.
+
 **Scenario**:
-A proposal-linked analysis of current and proposed holdings at a recorded portfolio version and valuation date; its current view describes that snapshot rather than the latest live portfolio. A READY scenario preserves its inputs and results; a proposal may have several scenarios.
+A proposal- and revision-linked analysis of current and proposed holdings at a recorded portfolio version and valuation date; its current view describes that snapshot rather than the latest live portfolio. A READY scenario preserves its inputs and results; a proposal may have several scenarios.
 _Avoid_: Forecast
 
 **Proposal commit**:
@@ -54,7 +59,10 @@ Every proposal commit needs an independent approval; the author cannot self-revi
 The member who drafted a proposal, and the only person who may commit it.
 
 **Review**:
-A Writer's verdict on another Writer's proposal: an approval, or a change request with a reason. Each reviewer's latest review counts, and an outstanding change request blocks the proposal commit.
+A Writer's verdict on another Writer's current proposal revision: an approval, or
+a change request with a reason. Each reviewer's latest review counts; approval is
+revision-specific, while an outstanding request blocks Apply across edits until
+that reviewer approves the current revision. Earlier verdicts remain in history.
 _Avoid_: Sign-off
 
 **Outsider**:
@@ -71,7 +79,7 @@ A person with a membership in a group. Existing drafting members share Write
 permission; only the author may commit an independently approved proposal.
 
 **Idempotency key**:
-A client-chosen token, unique within a group, that identifies one state-changing request (a draft, a scenario request, a review or a commit) by method, path and exact body bytes, and is bound to the member who sent it. Replaying it returns the stored outcome; reusing it for a different request returns 409.
+A client-chosen token, unique within a group, that identifies one state-changing request (a draft, a revision, a scenario request, a review or a commit) by method, path and exact body bytes, and is bound to the member who sent it. Replaying it returns the stored outcome; reusing it for a different request returns 409.
 
 **Outbox**:
 The table in which a scenario request records the work the worker must do, in the same database transaction that creates the scenario. The worker claims one pending entry at a time and records each attempt's outcome on it.

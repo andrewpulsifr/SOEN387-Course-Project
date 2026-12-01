@@ -3194,3 +3194,11 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Ticket 49 sandbox verification limits
 - **Body:** The sandbox refused the process inventory (ps: operation not permitted) and the baseline full suite reported browser/live-server setup errors. Rerun tests with host execution permissions to allow Chromium and local listener processes; no application or environment credentials are changed.
 - **Ticket:** #49
+
+## D-0189 · decision · 2026-12-01 13:13
+
+- **Stage:** 4
+- **Title:** Revision-scoped proposal validity and retained history
+- **Decision:** ADR-0013 supersedes immutable proposal terms and proposal-wide approval in ADR-0007 and D-0108 through D-0109. Authors edit DRAFT terms at the same ID; immutable revision evidence and verdict history persist. Outstanding requests cross revisions until the requesting reviewer approves the current revision; Portfolio-only refresh retains that revision approval.
+- **Reason:** Issue #49 under parent #45 and D-0178/I-0134. Explicit revision history preserves closed legacy responses and saved keyed outcomes; row locks and expectedRevision protect new writes. Keep ADR-0003/0005/0006/0009/0010 guarantees. CR-03/06/17/18/21/29/50 were checked through original notes; revision workflow is EXT/ENG.
+- **ADR:** docs/adr/0013-proposal-revisions-and-review-history.md

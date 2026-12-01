@@ -1,6 +1,6 @@
 # Shared Paper Portfolio
 
-**Company:** ClearFolio. **Product:** Shared Paper Portfolio, a decision workspace where a group manages a shared paper portfolio of fictional securities. Writers draft long-only BUY or SELL proposals and compare current and proposed holdings through a risk scenario; another Writer independently reviews immutable trade terms, then the author applies an approved proposal against the analyzed portfolio version.
+**Company:** ClearFolio. **Product:** Shared Paper Portfolio, a decision workspace where a group manages a shared paper portfolio of fictional securities. Writers draft long-only BUY or SELL proposals and compare current and proposed holdings through a risk scenario; another Writer independently reviews a proposal revision, then the author applies an approved proposal against the analyzed portfolio version.
 
 SOEN 387 Phase 2 milestone service. The OpenAPI file `contracts/clearfolio-openapi.yaml` is the source of truth for every operation, schema and error code.
 
@@ -89,13 +89,13 @@ plan and fixture copy; its effects never touch the group ledger. A separately de
 
 Stop with `docker compose down`.
 
-On first start, the API applies the five ordered migrations (each in its own
+On first start, the API applies the seven ordered migrations (each in its own
 transaction) and seeds the demo data atomically before serving. Migration 3
 marks existing proposals and Apply outcomes as legacy without inventing identities.
 Later starts preserve data; incomplete seed
 state fails startup with a `Partial initialization` message instead of
 overwriting data. Readiness returns 200 only while the database is reachable
-and all five migrations are recorded; otherwise it returns 503 `NOT_READY`.
+and all seven migrations are recorded; otherwise it returns 503 `NOT_READY`.
 
 New proposals record the authenticated subject as `author`. Drafting reserves
 nothing. A supplied draft key replays the original 201 status and body for
@@ -112,10 +112,10 @@ visible legacy target gets generic `IDEMPOTENCY_KEY_REUSED`, including when the
 proposal is committed. The old response and ledger are never changed or disclosed.
 Only the recorded author, still a current group member, may Apply or replay an owned
 proposal. Non-authors receive 403 before input parsing or replay, including approvers.
-Apply locks the portfolio then proposal and checks commitment, outstanding change
+Apply locks the portfolio then proposal and checks commitment, proposal revision, outstanding change
 requests, approval, expected version, scenario ownership, READY status, analyzed
-version and fixture-price feasibility, in that order. Approval survives fresh analysis;
-changing trade terms requires a new proposal. Cash, holdings, version, proposal state,
+version and fixture-price feasibility, in that order. Approval survives fresh analysis
+for the same revision. Cash, holdings, version, proposal state,
 one ledger transaction and the keyed receipt commit together. Exact authorized replay
 returns the saved success or conflict without another trade. A delayed authorized
 review replay also returns its saved verdict without changing current reviews.
@@ -143,13 +143,31 @@ An included approval reason has the same bounds. Only a current group Writer oth
 than the author may review, after any READY analysis. Each review replaces only
 that reviewer's verdict. An earlier authorized keyed replay returns its saved
 response without overwriting a later verdict. Refresh the proposal to see the
-latest verdicts and reasons. Reviews attach to immutable terms and survive
-analysis refreshes. Apply requires independent approval, no outstanding change
+latest verdicts and reasons. Reviews attach to one immutable revision and survive
+Portfolio-only analysis refreshes. Apply requires current-revision independent approval, no outstanding change
 request and a fresh READY scenario; only the author may Apply or replay Apply.
 Self-review and non-author Apply return 403. Invalid authentication returns 401;
 cross-group requests, copied links and lost membership return group-scoped 404.
 Current authorization is checked before recorded command replay. Unknown-author
 records retain their restricted historical behavior. See ADR-0012.
+
+The revision backend is available through Swagger and curl; workspace editing
+controls follow in the next slice. Read `GET /groups/{g}/proposals/{p}/revisions`
+for `currentRevision`, the unchanged nested `proposal`, and revision histories
+with terms, scenario links and verdicts. The author can POST complete terms plus
+`expectedRevision` to that same endpoint, with an optional `Idempotency-Key`.
+A substantive edit increments the revision; identical terms keep it. Earlier
+terms and evidence remain readable after further edits and Apply.
+
+After editing, include `expectedRevision` in scenario, review and Apply bodies.
+Omission returns 409 `REVISION_REQUIRED`; an obsolete value returns 409
+`STALE_REVISION`. Read the new terms and use a new key. Exact authorized retries
+still return their saved outcome without changing the current revision or verdict.
+Fresh analysis is explicit: only a READY result for the current revision opens
+review, and Apply also requires the live Portfolio version. An outstanding change
+request survives edits until its reviewer approves the current revision. Drain
+older application instances before enabling edits. See
+[ADR-0013](docs/adr/0013-proposal-revisions-and-review-history.md).
 
 Demo token subjects (the `sub` claim) are:
 

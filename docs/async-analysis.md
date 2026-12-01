@@ -8,6 +8,13 @@ retries return the saved 202, correlation ID and Location even after the proposa
 commits; a changed request or another member's key returns 409. No provider call
 or risk calculation runs on the request path.
 
+Admission locks Portfolio then proposal, checks the expected proposal revision,
+and stores that revision and its terms with the worker inputs (ADR-0013). Revision
+1 still permits the legacy empty body; after editing, send `expectedRevision`.
+The scenario's revision association also covers pre-upgrade inputs without
+rewriting them. A late older-revision job stays historical and cannot open review
+or Apply for current terms. Charging, capture and compensation remain unchanged.
+
 Run `docker compose up -d --build --wait` with the provider credentials from
 `.env.example`. Compose starts the API, PostgreSQL, provider and separate
 `python3 -m clearfolio.worker` process. Existing READY history is preserved.

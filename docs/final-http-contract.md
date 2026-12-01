@@ -19,6 +19,11 @@ optional for APPROVE and required for REQUEST_CHANGES; an included reason is
 Apply and replay, approval/change-request gates, portfolio-then-proposal locking,
 and atomic receipts into the served contract, with live race reconciliation.
 
+Issue #49 adds the revision contract to the **served** OpenAPI document. The
+candidate remains the earlier final-phase review artifact, not the workspace
+revision specification. ADR-0013 supersedes immutable proposal terms and
+proposal-wide approval; use the served contract for all new revision clients.
+
 Run `python3 -m pytest tests/test_final_contract.py` to validate both documents as
 OpenAPI and validate every candidate request, response and response-header example
 against its schema. The negative examples check review validation, null views,
@@ -39,6 +44,8 @@ existing route name `commit`; the UI label does not rename the operation.
 | `POST /groups/{g}/proposals` | `Proposal`, including `author`, `reviews`, `reviewStatus` | 201 |
 | `GET /groups/{g}/proposals` | `{proposals: [ProposalSummary, ...]}` | 200 |
 | `GET /groups/{g}/proposals/{p}` | `Proposal` | 200 |
+| `GET /groups/{g}/proposals/{p}/revisions` | `{proposal, currentRevision, revisions}` | 200 |
+| `POST /groups/{g}/proposals/{p}/revisions` | `{proposalId, revision, side, securityId, quantity}` | 200 |
 | `POST /groups/{g}/proposals/{p}/scenarios` | `{scenarioId, statusUrl}`, `Location: statusUrl` | 202 |
 | `GET /groups/{g}/scenarios/{s}` | `Scenario` in any of four states | 200 |
 | `POST /groups/{g}/proposals/{p}/reviews` | `{proposalId, reviewer, verdict, reason}` | 200 |
@@ -49,20 +56,23 @@ OpenAPI responses pin its full status/code set; no 405, 413 or 415 is introduced
 Errors stay `{code, message}`, with `currentVersion` required only on
 `STALE_PORTFOLIO`. The top-level `Error.code` remains a closed enum, extended with
 `PROPOSAL_AUTHOR_UNKNOWN`, `CHANGES_REQUESTED` and `APPROVAL_REQUIRED`.
+The served revision contract also adds `REVISION_REQUIRED` and `STALE_REVISION`.
 
 `author` and `reviewer` are authenticated subject strings. Legacy proposals have
 `author: null`; new proposals always have an author. Detail has one latest review
 per reviewer, ordered by reviewer. `reviewStatus` is `CHANGES_REQUESTED` if any
-latest review requests changes, otherwise `APPROVED` if any approves, otherwise
+latest review requests changes across revisions, otherwise `APPROVED` if any
+latest verdict approves the current revision, otherwise
 `UNREVIEWED`. It does not add proposal states: those stay DRAFT and COMMITTED.
 Collection summaries include terms, state, draftVersion, author, latestScenario
 and reviewStatus. Detail also includes scenarios and reviews. Latest scenario is
-the greatest scenario ID, or null; an older READY remains available for review.
+the newest timestamp with ID tie-break, or null; an older READY for the current
+revision remains available for review.
 
 The collection is ordered by proposal ID ascending. `author=me` and `awaiting=me`
 intersect; together they return an empty array because self-review is forbidden.
-Awaiting means an authored DRAFT with any READY scenario, a current group Writer other
-than the author, and no latest APPROVE by that caller. A newer FAILED does not
+Awaiting means an authored DRAFT with any current-revision READY scenario, a current group Writer other
+than the author, and no latest APPROVE for that revision by that caller. A newer FAILED does not
 remove an older READY from eligibility. Unknown/repeated query parameters and
 values other than `me` return 400 after visibility checks.
 
@@ -72,8 +82,30 @@ A change request needs a supplied reason of 1–500 characters including a
 non-whitespace character. The bound counts the supplied string without trimming.
 APPROVE may omit reason (response `reason: null`); an included reason has the same
 bounds. Missing, blank, oversized or incorrectly typed reasons return 400.
-Each reviewer replaces only their own latest verdict. Approval survives new
-analysis and portfolio changes, so it can cover numbers the reviewer did not see.
+Each reviewer replaces only their own latest verdict and retains the old verdict
+in history. Approval survives new analysis and Portfolio changes for the same
+revision, so it can cover numbers the reviewer did not see. An edit requires new
+analysis and approval. Outstanding requests cross edits until the same reviewer
+approves the current revision.
+
+The author POSTs `{expectedRevision, side, securityId, quantity}` to `/revisions`.
+Complete identical terms keep the revision; changed terms increment it. GET on
+that path exposes revisions ascending, with scenario summaries newest first and
+review history in recording order, in one consistent database snapshot. Scenario
+links return their original saved result, including valid legacy results without
+history. The original `draftVersion` never changes. No revision metadata is added
+to closed legacy response schemas or previously saved command outcomes.
+
+`expectedRevision` is optional on scenario, review and Apply requests only while
+the proposal is unedited revision 1. After an edit, a fresh omitted revision is
+409 `REVISION_REQUIRED`; a different explicit revision is 409 `STALE_REVISION`.
+Both use `{code, message}`. After current authorization and validation, exact keyed
+replay precedes commitment, author-known and revision gates. For fresh commands,
+those three gates precede the existing READY/review/Portfolio checks. A scenario
+from another revision returns `SCENARIO_MISMATCH` at Apply's scenario-match gate.
+Edits/reviews lock proposal; admission/Apply lock Portfolio then proposal. Inputs
+snapshot the revision and terms; late work stays historical with the existing
+provider/recovery semantics. Drain older instances before enabling edits.
 
 The candidate's `info.description` pins the full command precedence from
 ADR-0007 and ADR-0010:
@@ -108,7 +140,7 @@ Keys are unique within a group for the database lifetime and bound to the member
 method, concrete path and exact body bytes; credentials are excluded. Whitespace
 changes, changed paths and cross-member reuse return 409 after current permission
 checks. Another group has an independent namespace. Apply requires a valid key;
-draft, analysis and review accept optional keys. Missing optional keys mean fresh
+draft, revision, analysis and review accept optional keys. Missing optional keys mean fresh
 commands, while malformed supplied keys are 400. An absent analysis body and `{}`
 are different byte sequences. Concurrent identical keyed commands serialize to
 one effect and replay the same result. Save authorized successes and business 409s

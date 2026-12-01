@@ -47,19 +47,22 @@ Boundaries from the owner's answers:
 2. Validate request and `Idempotency-Key` (400, 422).
 3. Claim the key, or replay a stored outcome for the same group, method, path and raw body; the same key with a different request returns 409 `IDEMPOTENCY_KEY_REUSED`.
 4. Lock the portfolio row (`SELECT ... FOR UPDATE`).
-5. Reload the proposal; if resolved, 409 `PROPOSAL_ALREADY_COMMITTED`.
+5. Lock/reload the proposal; if resolved, 409 `PROPOSAL_ALREADY_COMMITTED`. Reject
+   unknown authors, then check expected proposal revision (ADR-0013). Edited
+   proposals require an explicit revision. Outstanding requests block across
+   revisions; approval must be independent and for the current revision.
 6. Check `expectedVersion` against the portfolio version; mismatch is 409 `STALE_PORTFOLIO` with `currentVersion`.
-7. Scenario checks: linked to this proposal (`SCENARIO_MISMATCH`), READY (`SCENARIO_NOT_READY`), analyzed at the current version (`STALE_SCENARIO`).
+7. Scenario checks: linked to this proposal and revision (`SCENARIO_MISMATCH`), READY (`SCENARIO_NOT_READY`), analyzed at the current version (`STALE_SCENARIO`).
 8. Cash or shares (`INSUFFICIENT_CASH`, `INSUFFICIENT_SHARES`), then atomic writes.
 
 Authorized business failures are stored with the key (ADR-0005). A fresh key placeholder is rolled back for excluded failures (400, 401, 403, 404, 5xx). Committed-before-stale ordering is what separates the race cases: the two-proposal loser sees `STALE_PORTFOLIO`; the two-key loser sees `PROPOSAL_ALREADY_COMMITTED`.
 
 ## 3. Scenario lifecycle (ADR-0006) <!-- D-0016 -->
 
-- Proposal keeps its trade terms and original draft version. Drafts reserve no cash or shares.
-- A proposal may have several READY scenarios; each preserves its inputs and results. Any same-proposal READY scenario at the current version may qualify for commit. The latest-summary read is deterministic; historical scenarios stay readable.
+- Proposal retains immutable revision terms and its original draft version (ADR-0013). Authors may edit DRAFT terms through revision-checked commands at the same ID. Drafts reserve no cash or shares.
+- A proposal may have several READY scenarios; each preserves its inputs and results. A same-proposal, current-revision READY scenario at the current Portfolio version may qualify for commit. The latest-summary read is deterministic; historical scenarios stay readable.
 - `POST .../scenarios` returns 202 with body `{"scenarioId": ..., "statusUrl": ...}` and a `Location` header equal to `statusUrl`. The final-phase worker now advances QUEUED through RUNNING to READY or FAILED (ADR-0009 supersedes ADR-0002's synchronous milestone implementation).
-- Inputs are read in a read-only REPEATABLE READ snapshot; calculation runs after the snapshot is released.
+- Admission snapshots Portfolio cash, version and holdings under the Portfolio-then-proposal locks, together with immutable revision identity and terms. Calculation runs in the worker after admission commits.
 - Infeasible trade returns 409; a committed proposal rejects new analysis (see B7 above).
 - A stale author requests a fresh scenario and commits with a new key after independent review. No automatic acceptance.
 - **Status enum.** The contract keeps the full scenario status enum (QUEUED, RUNNING, READY, FAILED) so Week 12 changes no schema. This follows from the locked 202 decision. The milestone only ever produces READY.
@@ -72,6 +75,7 @@ Authorized business failures are stored with the key (ADR-0005). A fresh key pla
 - `UNIQUE(proposal_id)` stays for the milestone alongside independent transaction IDs. A future migration removes it when multiple transactions per proposal are supported. An earlier non-unique variant is superseded. <!-- D-0022; superseded variant: D-0018 -->
 - **Startup order:** apply both migrations under the migration protocol, then run the atomic first-start seed, then serve. Restart preserves state. Unexpected partial initialization fails clearly instead of reseeding. Seed is never destructive.
 - **Migration 6:** convert all existing drafting memberships to shared Write without changing subjects, memberships or authorship (ADR-0012). Legacy role spellings remain equivalent Write aliases for deployment compatibility.
+- **Migration 7:** backfill immutable revision 1, associate existing scenarios/reviews without rewriting their saved data, and retain each subsequent verdict in history (ADR-0013). Drain older application instances before enabling edits. Approval survives Portfolio-only refresh, while any edit requires analysis and approval for the new revision; outstanding requests cross edits until cleared by their reviewer.
 - **Seed identities:** eight stable subjects. Per group: three Writers and one outsider; outsiders have no membership. Names containing member/approver do not confer different permissions.
 - **Seed state.** Group 1: one A and CAD100, version 0, matching `docs/risk-fixture-oracle.md` so the demo scenario reproduces the oracle. Group 2: CAD100, no shares. <!-- B1, D-0023 -->
 
