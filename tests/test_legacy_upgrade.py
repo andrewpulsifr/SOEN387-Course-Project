@@ -59,7 +59,8 @@ def milestone_db(empty_database, tmp_path, monkeypatch):
                           status, Jsonb(body)))
     before = historical_rows(empty_database)
     assert migrate(empty_database) == ["003_owned_records.sql", "004_analysis_outbox.sql",
-                                       "005_proposal_reviews.sql", "006_shared_write.sql"]
+                                       "005_proposal_reviews.sql", "006_shared_write.sql",
+                                       "007_proposal_revisions.sql"]
     assert migrate(empty_database) == []
     return empty_database, before
 

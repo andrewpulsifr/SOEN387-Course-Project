@@ -55,7 +55,7 @@ def commit(g_id, p_id):
     validate_commit_request(body, request.headers.get("Idempotency-Key"))
     result = service.commit(
         g_id, p_id, g.subject,
-        {"scenarioId": int(body["scenarioId"]), "expectedVersion": int(body["expectedVersion"])},
+        {**body, "scenarioId": int(body["scenarioId"]), "expectedVersion": int(body["expectedVersion"])},
         key=request.headers["Idempotency-Key"], method=request.method,
         path=request.path, raw_body=request.get_data(),
     )
@@ -73,3 +73,20 @@ def review(g_id, p_id):
     return jsonify(service.review(g_id, p_id, g.subject, body, key=key,
                                   method=request.method, path=request.path,
                                   raw_body=request.get_data()))
+
+
+@bp.get("/groups/<int:g_id>/proposals/<int:p_id>/revisions")
+@authenticated
+def revisions(g_id, p_id):
+    return jsonify(current_app.extensions["proposal_service"].revisions(g_id, p_id, g.subject))
+
+
+@bp.post("/groups/<int:g_id>/proposals/<int:p_id>/revisions")
+@authenticated
+def revise(g_id, p_id):
+    service = current_app.extensions["proposal_service"]
+    service.authorize_commit(g_id, g.subject, p_id)
+    return jsonify(service.revise(
+        g_id, p_id, g.subject, request_json(), key=request.headers.get("Idempotency-Key"),
+        method=request.method, path=request.path, raw_body=request.get_data(),
+    ))

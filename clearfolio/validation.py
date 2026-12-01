@@ -59,3 +59,11 @@ def validate_review_request(body, key=None):
     except ValidationError:
         raise InvalidRequest() from None
     validate_idempotency_key(key, required=False)
+
+
+def validate_revision_request(body, key=None):
+    try:
+        request_validator("/groups/{g}/proposals/{p}/revisions").validate(body)
+    except ValidationError:
+        raise InvalidRequest() from None
+    validate_idempotency_key(key, required=False)

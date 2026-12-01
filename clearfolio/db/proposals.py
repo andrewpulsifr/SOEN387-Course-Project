@@ -8,7 +8,8 @@ from psycopg.types.json import Jsonb
 from clearfolio.db.errors import DatabaseUnavailable, TransactionDeadlocked
 from clearfolio.db.portfolio import load_portfolio, membership_role, read_group
 
-PROPOSAL_COLUMNS = "id, group_id, side, security_id, quantity, state, draft_version, author_subject"
+PROPOSAL_COLUMNS = ("id, group_id, side, security_id, quantity, state, draft_version, "
+                    "author_subject, current_revision")
 
 
 class PostgresProposalRepository:
@@ -71,18 +72,41 @@ class ProposalSession:
             "WHERE group_id = %s AND id = %s FOR UPDATE", (group_id, proposal_id),
         ).fetchone()
 
-    def save_review(self, proposal_id, subject, verdict, reason):
+    def revise(self, proposal_id, revision, side, security_id, quantity):
+        self.conn.execute(
+            "INSERT INTO proposal_revisions (proposal_id, revision, side, security_id, quantity) "
+            "VALUES (%s, %s, %s, %s, %s)", (proposal_id, revision, side, security_id, quantity),
+        )
+        self.conn.execute(
+            "UPDATE proposals SET current_revision=%s, side=%s, security_id=%s, quantity=%s WHERE id=%s",
+            (revision, side, security_id, quantity, proposal_id),
+        )
+
+    def revisions(self, proposal_id):
         return self.conn.execute(
-            "INSERT INTO proposal_reviews (proposal_id, reviewer, verdict, reason) "
-            "VALUES (%s, %s, %s, %s) ON CONFLICT (proposal_id, reviewer) "
-            "DO UPDATE SET verdict=EXCLUDED.verdict, reason=EXCLUDED.reason "
+            "SELECT revision, side, security_id, quantity FROM proposal_revisions "
+            "WHERE proposal_id=%s ORDER BY revision", (proposal_id,),
+        ).fetchall()
+
+    def review_history(self, proposal_id, revision):
+        return self.conn.execute(
+            "SELECT proposal_id, reviewer, verdict, reason FROM proposal_review_history "
+            "WHERE proposal_id=%s AND proposal_revision=%s ORDER BY id", (proposal_id, revision),
+        ).fetchall()
+
+    def save_review(self, proposal_id, subject, verdict, reason, revision=1):
+        return self.conn.execute(
+            "INSERT INTO proposal_reviews (proposal_id, reviewer, verdict, reason, proposal_revision) "
+            "VALUES (%s, %s, %s, %s, %s) ON CONFLICT (proposal_id, reviewer) "
+            "DO UPDATE SET verdict=EXCLUDED.verdict, reason=EXCLUDED.reason, "
+            "proposal_revision=EXCLUDED.proposal_revision "
             "RETURNING proposal_id, reviewer, verdict, reason",
-            (proposal_id, subject, verdict, reason),
+            (proposal_id, subject, verdict, reason, revision),
         ).fetchone()
 
     def reviews(self, proposal_id):
         return self.conn.execute(
-            "SELECT proposal_id, reviewer, verdict, reason FROM proposal_reviews "
+            "SELECT proposal_id, reviewer, verdict, reason, proposal_revision FROM proposal_reviews "
             "WHERE proposal_id=%s ORDER BY reviewer", (proposal_id,),
         ).fetchall()
 
@@ -159,9 +183,9 @@ class ProposalSession:
 
     def enqueue_scenario(self, group_id, proposal_id, version, inputs):
         scenario_id = self.conn.execute(
-            "INSERT INTO scenarios (group_id, proposal_id, status, portfolio_version, inputs) "
-            "VALUES (%s, %s, 'QUEUED', %s, %s) RETURNING id",
-            (group_id, proposal_id, version, Jsonb(inputs)),
+            "INSERT INTO scenarios (group_id, proposal_id, status, portfolio_version, inputs, proposal_revision) "
+            "VALUES (%s, %s, 'QUEUED', %s, %s, %s) RETURNING id",
+            (group_id, proposal_id, version, Jsonb(inputs), inputs["proposalRevision"]),
         ).fetchone()[0]
         self.conn.execute("INSERT INTO outbox (kind, scenario_id) VALUES ('analyze', %s)",
                           (scenario_id,))
@@ -184,14 +208,15 @@ class ProposalSession:
 
     def scenario_for_commit(self, group_id, scenario_id):
         return self.conn.execute(
-            "SELECT proposal_id, status, portfolio_version FROM scenarios "
+            "SELECT proposal_id, status, portfolio_version, proposal_revision FROM scenarios "
             "WHERE group_id = %s AND id = %s", (group_id, scenario_id),
         ).fetchone()
 
-    def scenario_summaries(self, group_id, proposal_id):
+    def scenario_summaries(self, group_id, proposal_id, revision=None):
         # Timestamp ties are broken by the unique id, including repeated reads.
         return self.conn.execute(
             "SELECT id, status, portfolio_version FROM scenarios "
-            "WHERE group_id = %s AND proposal_id = %s ORDER BY created_at DESC, id DESC",
-            (group_id, proposal_id),
+            "WHERE group_id = %s AND proposal_id = %s "
+            "AND (%s::integer IS NULL OR proposal_revision=%s) ORDER BY created_at DESC, id DESC",
+            (group_id, proposal_id, revision, revision),
         ).fetchall()

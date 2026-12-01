@@ -23,6 +23,10 @@ from live_server import live_server, request_json, wait_scenario
 HTTP_METHODS = {"get", "put", "post", "delete", "options", "head", "patch", "trace"}
 IN_PROCESS_EVIDENCE = "covered in-process by #3, #6, #7 and #15"
 NAMED_EXEMPTIONS = {
+    ("get", "/groups/{g}/proposals/{p}/revisions", "500"): "INTERNAL_ERROR",
+    ("get", "/groups/{g}/proposals/{p}/revisions", "503"): "SERVICE_UNAVAILABLE",
+    ("post", "/groups/{g}/proposals/{p}/revisions", "500"): "INTERNAL_ERROR",
+    ("post", "/groups/{g}/proposals/{p}/revisions", "503"): "SERVICE_UNAVAILABLE",
     ("get", "/groups/{g}/proposals", "500"): "INTERNAL_ERROR",
     ("get", "/groups/{g}/proposals", "503"): "SERVICE_UNAVAILABLE",
     ("post", "/groups/{g}/proposals/{p}/reviews", "500"): "INTERNAL_ERROR",
@@ -95,6 +99,7 @@ def exercise(checks):
     scenario = "/groups/{g}/scenarios/{s}"
     commit = proposal + "/commit"
     review = proposal + "/reviews"
+    revisions = proposal + "/revisions"
     trade = {"side": "BUY", "securityId": "C", "quantity": 1}
     member, approver, outsider = "g2-member", "g2-approver1", "g2-outsider"
     check = checks.check
@@ -109,6 +114,8 @@ def exercise(checks):
         ("post", review, "/groups/2/proposals/1/reviews", {"verdict": "APPROVE"}),
         ("get", portfolio, "/groups/2/portfolio", None),
         ("get", proposal, "/groups/2/proposals/1", None),
+        ("get", revisions, "/groups/2/proposals/1/revisions", None),
+        ("post", revisions, "/groups/2/proposals/1/revisions", {"expectedRevision": 1, **trade}),
         ("post", scenarios, "/groups/2/proposals/1/scenarios", {}),
         ("get", scenario, "/groups/2/scenarios/1", None),
         ("post", commit, "/groups/2/proposals/1/commit",
@@ -166,6 +173,26 @@ def exercise(checks):
           body=terms, key="second", code="PROPOSAL_ALREADY_COMMITTED")
     check("post", scenarios, path + "/scenarios", 409, subject=member,
           body={}, code="PROPOSAL_ALREADY_COMMITTED")
+
+    drafted = check("post", create, "/groups/2/proposals", 201, subject=member, body=trade)
+    path = f"/groups/2/proposals/{drafted['proposalId']}"
+    check("get", revisions, path + "/revisions", 200, subject=member)
+    check("post", revisions, path + "/revisions", 403, subject=approver,
+          body={"expectedRevision": 1, **trade}, code="FORBIDDEN")
+    check("post", revisions, path + "/revisions", 400, subject=member,
+          body=trade, code="INVALID_REQUEST")
+    check("post", revisions, path + "/revisions", 422, subject=member,
+          body={"expectedRevision": 1, **trade, "securityId": "UNKNOWN"}, code="INVALID_TRADE")
+    changed = {"expectedRevision": 1, **trade, "quantity": 2}
+    saved = check("post", revisions, path + "/revisions", 200, subject=member,
+                  body=changed, key="edit")
+    assert saved["revision"] == 2
+    assert check("post", revisions, path + "/revisions", 200, subject=member,
+                 body=changed, key="edit") == saved
+    check("post", revisions, path + "/revisions", 409, subject=member,
+          body=changed, key="stale-edit", code="STALE_REVISION")
+    check("post", scenarios, path + "/scenarios", 409, subject=member,
+          body={}, code="REVISION_REQUIRED")
 
 
 def describe_revision(root):

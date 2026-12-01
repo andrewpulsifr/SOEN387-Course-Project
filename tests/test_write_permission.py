@@ -2,12 +2,16 @@
 
 import psycopg
 from psycopg import sql
+from psycopg.types.json import Jsonb
 import pytest
+from hashlib import sha256
+import json
 
 from clearfolio.db.migrate import MIGRATIONS_DIR, migrate
 from clearfolio.db.seed import seed
 from live_server import live_server, request_json, wait_scenario
 from test_portfolio import portfolio_db  # noqa: F401
+from test_contract import READY_SCENARIO
 
 
 @pytest.mark.dod7
@@ -30,28 +34,37 @@ def test_write_upgrade_preserves_existing_memberships_and_authored_data(empty_da
         conn.execute("INSERT INTO memberships (group_id,user_id,role) "
                      "SELECT 3,id,'member' FROM users WHERE subject='custom-writer'")
         conn.execute("INSERT INTO portfolios (group_id,cash_cents,version) VALUES (3,50000,0)")
-    with live_server(empty_database) as origin:
-        status, proposal = request_json(origin, "/groups/1/proposals", "g1-approver1",
-            {"side": "BUY", "securityId": "B", "quantity": 1}, key="before-upgrade")
-        assert status == 201
-        path = f"/groups/1/proposals/{proposal['proposalId']}"
-        status, admitted = request_json(origin, path + "/scenarios", "g1-approver1", {})
-        assert status == 202
-        assert wait_scenario(origin, admitted, "g1-approver1")[1]["status"] == "READY"
-        assert request_json(origin, path + "/reviews", "g1-approver2",
-                            {"verdict": "APPROVE"}, key="old-review")[0] == 200
-        assert request_json(origin, path + "/commit", "g1-approver1",
-            {"scenarioId": admitted["scenarioId"], "expectedVersion": 0}, key="old-apply")[0] == 201
+    # Populate the actual old schema without running the new revision-aware binary
+    # against it. Saved shapes model the responses already published before upgrade.
+    trade = {"side": "BUY", "securityId": "B", "quantity": 1}
+    proposal = {"proposalId": 1, "groupId": 1, **trade, "state": "DRAFT", "draftVersion": 0,
+                "author": "g1-approver1", "scenarios": [], "latestScenario": None,
+                "reviews": [], "reviewStatus": "UNREVIEWED"}
+    with psycopg.connect(empty_database) as conn:
+        conn.execute("INSERT INTO proposals (id, group_id, author_subject, side, security_id, "
+                     "quantity, draft_version, state) VALUES (1,1,'g1-approver1','BUY','B',1,0,'COMMITTED')")
+        conn.execute("INSERT INTO scenarios (id, group_id, proposal_id, status, portfolio_version, "
+                     "inputs, results) VALUES (1,1,1,'READY',0,'{}',%s)",
+                     (Jsonb({**READY_SCENARIO, "proposalId": 1, "scenarioId": 1}),))
+        conn.execute("INSERT INTO proposal_reviews VALUES (1,'g1-approver2','APPROVE',NULL)")
+        conn.execute("INSERT INTO ledger_transactions (group_id, proposal_id, scenario_id, side, "
+                     "security_id, quantity, price_cents, amount_cents, portfolio_version) "
+                     "VALUES (1,1,1,'BUY','B',1,10000,10000,1)")
+        conn.execute("INSERT INTO idempotency_outcomes (group_id, idempotency_key, method, path, "
+                     "request_hash, status_code, response_body, subject) "
+                     "VALUES (1,'before-upgrade','POST','/groups/1/proposals',%s,201,%s,'g1-approver1')",
+                     (sha256(json.dumps(trade).encode()).hexdigest(), Jsonb(proposal)))
     tables = ("users", "groups", "portfolios", "holdings", "proposals", "scenarios",
               "proposal_reviews", "idempotency_outcomes", "ledger_transactions", "outbox")
     def snapshot(conn):
-        return {table: conn.execute(sql.SQL("SELECT * FROM {} ORDER BY 1").format(
+        return {table: conn.execute(sql.SQL(
+            "SELECT to_jsonb(t) - 'current_revision' - 'proposal_revision' FROM {} t ORDER BY 1").format(
             sql.Identifier(table))).fetchall() for table in tables}
     with psycopg.connect(empty_database) as conn:
         before = snapshot(conn)
         memberships = conn.execute(
             "SELECT group_id, user_id FROM memberships ORDER BY 1,2").fetchall()
-    assert migrate(empty_database) == ["006_shared_write.sql"]
+    assert migrate(empty_database) == ["006_shared_write.sql", "007_proposal_revisions.sql"]
     assert migrate(empty_database) == []
     with psycopg.connect(empty_database) as conn:
         assert snapshot(conn) == before

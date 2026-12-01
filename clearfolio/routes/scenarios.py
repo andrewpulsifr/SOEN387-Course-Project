@@ -12,13 +12,16 @@ bp = Blueprint("scenarios", __name__)
 @bp.post("/groups/<int:g_id>/proposals/<int:p_id>/scenarios")
 @authenticated
 def request_scenario(g_id, p_id):
+    body = {}
     if request.get_data():
-        validate_scenario_request(request_json())
+        body = request_json()
+        validate_scenario_request(body)
     key = request.headers.get("Idempotency-Key")
     validate_idempotency_key(key, required=False)
     accepted = current_app.extensions["proposal_service"].request_scenario(
         g_id, p_id, g.subject, key=key, method=request.method, path=request.path,
         raw_body=request.get_data(), request_id=g.request_id,
+        expected_revision=body.get("expectedRevision"),
     )
     g.request_id = accepted.headers["X-Request-ID"]
     return jsonify(accepted), 202, {"Location": accepted["statusUrl"]}

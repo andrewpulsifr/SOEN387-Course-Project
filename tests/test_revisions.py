@@ -136,7 +136,7 @@ def test_requests_survive_edits_same_reviewer_clears_and_approval_survives_refre
     assert len(detail["revisions"][1]["reviews"]) == 2
     with psycopg.connect(portfolio_db) as conn:
         assert conn.execute("SELECT count(*) FROM ledger_transactions").fetchone() == (1,)
-        assert conn.execute("SELECT min(quantity) FROM holdings").fetchone()[0] >= 0
+        assert conn.execute("SELECT count(*) FROM holdings WHERE quantity < 0").fetchone() == (0,)
 
 
 def test_queue_uses_current_revision_latest_verdict_and_any_ready(origin, portfolio_db):
@@ -233,3 +233,50 @@ def test_edit_replay_rechecks_current_authorization_and_does_not_revert_later_te
         conn.execute("DELETE FROM memberships WHERE user_id="
                      "(SELECT id FROM users WHERE subject='g1-member')")
     edit(origin, p, key="first", status=404, code="NOT_FOUND")
+
+
+def test_legacy_commands_replay_after_edit_but_fresh_legacy_writes_refuse(origin):
+    p = create(origin)
+    accepted = call(origin, p, "/scenarios", {}, key="old-analysis", status=202)
+    assert wait_scenario(origin, accepted)[1]["status"] == "READY"
+    old_review = call(origin, p, "/reviews", {"verdict": "APPROVE"},
+                      subject="g1-approver1", key="old-review")
+    edit(origin, p)
+    assert call(origin, p, "/scenarios", {}, key="old-analysis", status=202) == accepted
+    assert call(origin, p, "/reviews", {"verdict": "APPROVE"}, subject="g1-approver1",
+                key="old-review") == old_review
+    assert history(origin, p)["proposal"]["reviewStatus"] == "UNREVIEWED"
+    assert len(history(origin, p)["revisions"][0]["reviews"]) == 1
+
+
+def test_edit_outcome_failure_rolls_back_terms_revision_and_key(origin, portfolio_db):
+    p = create(origin)
+    with psycopg.connect(portfolio_db) as conn:
+        conn.execute("ALTER TABLE idempotency_outcomes ADD CHECK (status_code <> 200) NOT VALID")
+    call(origin, p, "/revisions", {"expectedRevision": 1, **CHANGED}, key="rollback", status=500,
+         code="INTERNAL_ERROR")
+    assert history(origin, p)["currentRevision"] == 1
+    assert len(history(origin, p)["revisions"]) == 1
+    with psycopg.connect(portfolio_db) as conn:
+        assert conn.execute("SELECT count(*) FROM idempotency_outcomes").fetchone() == (0,)
+
+
+def test_revision_read_and_write_infrastructure_errors_use_json():
+    # A refused local port supplies deterministic 503 evidence, without stopping db.
+    from clearfolio.app import create_app
+    from test_db_fixture_unreachable import closed_port
+    from test_proposals import headers
+
+    unavailable = create_app({"DATABASE_URL":
+        f"postgresql://clearfolio:clearfolio@127.0.0.1:{closed_port()}/unreachable"}).test_client()
+    for method in ("get", "post"):
+        response = getattr(unavailable, method)(BASE + "/1/revisions", headers=headers())
+        assert response.status_code == 503
+        validate_response(method, TEMPLATE + "/revisions", 503, response.json)
+
+
+def test_revision_read_internal_failure_uses_json(origin, portfolio_db):
+    p = create(origin)
+    with psycopg.connect(portfolio_db) as conn:
+        conn.execute("ALTER TABLE proposal_revisions RENAME TO unavailable_revisions")
+    call(origin, p, "/revisions", status=500, code="INTERNAL_ERROR")

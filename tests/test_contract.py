@@ -18,6 +18,8 @@ GROUP_OPERATIONS = [
     ("get", "/groups/{g}/scenarios/{s}", "200"),
     ("post", "/groups/{g}/proposals/{p}/commit", "201"),
     ("post", "/groups/{g}/proposals/{p}/reviews", "200"),
+    ("get", "/groups/{g}/proposals/{p}/revisions", "200"),
+    ("post", "/groups/{g}/proposals/{p}/revisions", "200"),
 ]
 
 # Spec #1 error catalog: status -> codes.
@@ -38,6 +40,8 @@ CATALOG = {
         "INSUFFICIENT_CASH",
         "INSUFFICIENT_SHARES",
         "IDEMPOTENCY_KEY_REUSED",
+        "REVISION_REQUIRED",
+        "STALE_REVISION",
     },
     "422": {"INVALID_TRADE"},
     "500": {"INTERNAL_ERROR"},
@@ -53,7 +57,7 @@ EXPECTED_ERRORS = {
         "400": {"INVALID_REQUEST"}, "401": {"UNAUTHORIZED"},
         "403": {"FORBIDDEN"}, "404": {"NOT_FOUND"},
         "409": {"PROPOSAL_AUTHOR_UNKNOWN", "PROPOSAL_ALREADY_COMMITTED",
-                "SCENARIO_NOT_READY", "IDEMPOTENCY_KEY_REUSED"},
+                "SCENARIO_NOT_READY", "IDEMPOTENCY_KEY_REUSED", "REVISION_REQUIRED", "STALE_REVISION"},
     },
     ("post", "/groups/{g}/proposals"): {
         "400": {"INVALID_REQUEST"},
@@ -70,12 +74,22 @@ EXPECTED_ERRORS = {
         "401": {"UNAUTHORIZED"},
         "404": {"NOT_FOUND"},
     },
+    ("get", "/groups/{g}/proposals/{p}/revisions"): {
+        "401": {"UNAUTHORIZED"}, "404": {"NOT_FOUND"},
+    },
+    ("post", "/groups/{g}/proposals/{p}/revisions"): {
+        "400": {"INVALID_REQUEST"}, "401": {"UNAUTHORIZED"}, "403": {"FORBIDDEN"},
+        "404": {"NOT_FOUND"}, "422": {"INVALID_TRADE"},
+        "409": {"PROPOSAL_ALREADY_COMMITTED", "PROPOSAL_AUTHOR_UNKNOWN", "STALE_REVISION",
+                "IDEMPOTENCY_KEY_REUSED"},
+    },
     ("post", "/groups/{g}/proposals/{p}/scenarios"): {
         "400": {"INVALID_REQUEST"},
         "401": {"UNAUTHORIZED"},
         "404": {"NOT_FOUND"},
         "409": {"PROPOSAL_ALREADY_COMMITTED", "PROPOSAL_AUTHOR_UNKNOWN",
-                "INSUFFICIENT_CASH", "INSUFFICIENT_SHARES", "IDEMPOTENCY_KEY_REUSED"},
+                "INSUFFICIENT_CASH", "INSUFFICIENT_SHARES", "IDEMPOTENCY_KEY_REUSED",
+                "REVISION_REQUIRED", "STALE_REVISION"},
     },
     ("get", "/groups/{g}/scenarios/{s}"): {
         "401": {"UNAUTHORIZED"},
