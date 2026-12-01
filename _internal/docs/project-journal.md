@@ -3414,3 +3414,44 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Decision:** ADR-0015 adds an authenticated read with one nested Portfolio snapshot, configured synthetic fixture provenance and one history series. Reuse the existing repeatable-read loader and pure scenario history functions; the browser renders cash, holdings, version and chart from one response.
 - **Reason:** Issue #51 and parent #45 under D-0178/I-0134. ENG a dedicated local read avoids duplicate client financial rules and provider charges; legacy Portfolio schemas and saved scenario evidence remain unchanged. ADR-0011/0012/0013 already record the required sign-in, Write and revision supersessions. CR-08 and CR-63 originals were opened through course_source.py.
 - **ADR:** docs/adr/0015-current-allocation-history.md
+
+## X-0114 · ai-correction · 2026-12-01 16:58
+
+- **Stage:** 4
+- **Ticket:** #51
+- **Produced:** The Portfolio browser helper waited for snapshot fields but did not prove the history view belonged to the rendered version.
+- **Fault:** Self-review of the new historical surface and the owner timing note required a rendered-state assertion. shown_portfolio now waits for the matching history version label before reading rows; existing cash, holdings, visibility and ledger checks are retained.
+- **Fix SHA:** a977af6
+- **Found by:** review-agent
+
+## X-0115 · ai-correction · 2026-12-01 16:59
+
+- **Stage:** 4
+- **Ticket:** #51
+- **Produced:** The new history 500/503 conformance exemptions inherited a generic evidence label naming older tickets.
+- **Fault:** Self-review found that the output did not identify the actual new fault-injection coverage. Name #51 tests/test_portfolio_history.py explicitly and assert that label in the executable conformance test.
+- **Fix SHA:** a9c4359
+- **Found by:** review-agent
+
+## D-0196 · decision · 2026-12-01 16:59
+
+- **Stage:** 4
+- **Title:** Class alignment #51
+- **Decision:** Matches the pre-coding Class alignment comment: the authenticated route delegates inward, the service reuses one authorized repeatable-read snapshot and the pure risk/history functions, and public HTTP verifies configured-fixture results including cash against independent oracle values. The one-series workspace reuses the paired chart controls and guards obsolete responses.
+- **Reason:** Both independent read-only Standards and Spec reviews against START 7ec395dba847cc26749b944e9f82fb76902a6e5b found no actionable findings. TAUGHT CR-08 Chapter 5 section 5.3 PDF pp4-5 and CR-63 Chapter 10 section 10.2 PDF pp2-3 were opened through course_source.py; financial method and presentation remain ENG under D-0178 and ADR-0015/D-0195. Existing Portfolio schemas, saved scenario histories, freshness and worker guarantees stay intact. X-0114 and X-0115 record self-review corrections; no new course evidence row was needed.
+
+## X-0116 · ai-correction · 2026-12-01 17:06
+
+- **Stage:** 4
+- **Ticket:** #51
+- **Produced:** The history read returned 500 for a valid zero-cash empty Portfolio because fixed allocation weights are undefined, hiding the otherwise readable snapshot in the new UI.
+- **Fault:** Spec review found an omitted boundary state. Reproduced it first through public HTTP and Chromium, then returned the snapshot and provenance with history null and ZERO_PORTFOLIO_VALUE, published the conditional schema, and added visible unavailability plus recovery without inventing returns.
+- **Fix SHA:** b404335
+- **Found by:** review-agent
+
+## D-0197 · decision · 2026-12-01 17:14
+
+- **Stage:** 4
+- **Title:** Ticket 51 verification complete
+- **Decision:** Final python3 -m pytest passed 1070 tests with zero skips in 383.84 seconds after all implementation, contract, browser-helper and zero-value changes. Both final independent read-only Standards and Spec reviews against START 7ec395dba847cc26749b944e9f82fb76902a6e5b report no actionable remaining findings. Readability, documentation, course-source, diff and submission-boundary checks are complete.
+- **Reason:** The disposable clearfolio-ticket51 Compose project used .env.example values and verified real Chromium inspection, narrow layout, provider-backed author Apply, coherent chart refresh, retained paired evidence and zero-value snapshot recovery. Provider inspection showed one scenario capture; conformance exercised 70 pairs with 25 named infrastructure exemptions and zero untested pairs. Teardown removed only that project and its volume. X-0114 through X-0116 record every fixed finding; D-0196 records Class alignment #51 and ADR-0015/D-0195 records the dedicated read. Final changes remain aligned with CR-08/63; undefined zero-value weights are an explicit ENG unavailability case. One development repeat read an updated PH-07 inventory after collecting the older tests; it was not release evidence. Full evidence and changed paths: _internal/final/ticket51-validation.md. Main volumes, .env and credentials were untouched.
