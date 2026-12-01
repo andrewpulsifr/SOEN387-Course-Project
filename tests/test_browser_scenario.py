@@ -110,8 +110,9 @@ def test_swagger_creates_and_reads_a_saved_historical_scenario(
     page.locator(".auth-wrapper button.authorize").click()
     dialog = page.locator(".dialog-ux .modal-ux")
     dialog.get_by_role("textbox", name="auth-bearer-value").fill(token)
-    dialog.get_by_role("button", name="Apply credentials").click()
-    dialog.get_by_role("button", name="Close", exact=True).click()
+    bearer = dialog.locator("form").filter(has_text="bearerAuth (http, Bearer)")
+    bearer.get_by_role("button", name="Apply credentials").click()
+    bearer.get_by_role("button", name="Close", exact=True).click()
     expect(dialog).to_be_hidden()
 
     # SW-07: draft BUY 1 B through createProposal's form.

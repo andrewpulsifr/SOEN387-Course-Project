@@ -79,7 +79,8 @@ def expect_matches_database(page, url, group):
 
 def select_context(page, origin, *, group=None, profile=None):
     """Change a selector and return the portfolio response that change caused."""
-    target = group if group is not None else page.locator("#group").input_value()
+    target = group if group is not None else (
+        profile[1] if profile else page.locator("#group").input_value())
     with page.expect_response(f"{origin}/groups/{target}/portfolio") as info:
         if group is not None:
             page.select_option("#group", group)
@@ -229,8 +230,6 @@ def test_selectors_refresh_and_details_show_real_verdicts(
     # read it, outsiders get the real 404. Labels never decide the outcome.
     for subject in SEEDED_PROFILES:
         group = subject[1]
-        if page.locator("#group").input_value() != group:
-            select_context(page, demo_origin, group=group)
         response = select_context(page, demo_origin, profile=subject)
         if subject.endswith("outsider"):
             assert response.status == 404, subject
