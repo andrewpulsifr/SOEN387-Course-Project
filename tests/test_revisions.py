@@ -274,6 +274,15 @@ def test_edit_outcome_failure_rolls_back_terms_revision_and_key(origin, portfoli
         assert conn.execute("SELECT count(*) FROM idempotency_outcomes").fetchone() == (0,)
 
 
+@pytest.mark.parametrize("changed", [{"securityId": "ZZZ"}, {"quantity": 2**63}])
+def test_changed_revision_key_precedes_trade_eligibility(origin, changed):
+    p = create(origin)
+    edit(origin, p, key="bound-edit")
+    call(origin, p, "/revisions", {"expectedRevision": 1, **CHANGED, **changed},
+         key="bound-edit", status=409, code="IDEMPOTENCY_KEY_REUSED")
+    assert history(origin, p)["currentRevision"] == 2
+
+
 def test_revision_read_and_write_infrastructure_errors_use_json():
     # A refused local port supplies deterministic 503 evidence, without stopping db.
     from clearfolio.app import create_app

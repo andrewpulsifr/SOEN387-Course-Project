@@ -78,8 +78,6 @@ class ProposalService:
             with self.repository.session() as session:
                 self._authorize_commit(session, group_id, proposal_id, subject)
                 validate_revision_request(terms, key)
-                if terms["securityId"] not in self.fixture.prices_cents or terms["quantity"] > 2**63 - 1:
-                    raise InvalidTrade()
                 result, conflict = run_command(
                     session, group_id, subject,
                     lambda: self._revise(session, group_id, proposal_id, terms),
@@ -92,6 +90,10 @@ class ProposalService:
             raise ServiceUnavailable() from None
 
     def _revise(self, session, group_id, proposal_id, terms):
+        # A bound key must replay or mismatch before trade eligibility. For a
+        # new key, InvalidTrade escapes the unit of work and rolls its claim back.
+        if terms["securityId"] not in self.fixture.prices_cents or terms["quantity"] > 2**63 - 1:
+            raise InvalidTrade()
         row = session.lock_proposal(group_id, proposal_id)
         revision = _open_revision(row, terms["expectedRevision"])
         proposal = _proposal(row)
