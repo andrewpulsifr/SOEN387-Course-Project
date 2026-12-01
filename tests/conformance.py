@@ -294,7 +294,9 @@ def run_conformance(command="python3 tests/run_conformance.py"):
     missing, exempt = coverage_diff(load_contract(), exercised)
     for method, path, status in sorted(exempt):
         code = NAMED_EXEMPTIONS[(method, path, status)]
-        evidence = ("covered in-process by #49 tests/test_revisions.py"
+        evidence = ("covered in-process by #51 tests/test_portfolio_history.py"
+                    if path.endswith("/portfolio/history") else
+                    "covered in-process by #49 tests/test_revisions.py"
                     if path.endswith("/revisions") else
                     "covered by #50 tests/test_proposal_receipts.py"
                     if path.endswith("/receipt") else IN_PROCESS_EVIDENCE)

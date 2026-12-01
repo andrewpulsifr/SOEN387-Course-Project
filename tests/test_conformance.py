@@ -44,6 +44,8 @@ def test_documented_conformance_command_covers_the_live_contract():
     assert "untested=0" in result.stdout
     assert "EXEMPT GET /health/ready 503 NOT_READY" in result.stdout
     assert "covered in-process by #3, #6, #7 and #15" in result.stdout
+    assert ("EXEMPT GET /groups/{g}/portfolio/history 503 SERVICE_UNAVAILABLE: "
+            "covered in-process by #51 tests/test_portfolio_history.py") in result.stdout
 
 
 @pytest.mark.dod5
