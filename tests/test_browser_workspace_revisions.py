@@ -1,0 +1,233 @@
+"""Revision-aware workspace behavior through Chromium and real HTTP/PostgreSQL."""
+
+import psycopg
+import pytest
+from demo_browser import open_workspace
+from playwright.sync_api import expect
+
+from live_server import request_json
+from test_browser_analysis import analyze
+from test_browser_commit import expect_receipt
+from test_browser_proposals import create
+from test_browser_workspace import demo_origin  # noqa: F401
+from test_revisions import CHANGED, edit, review
+
+
+def save_terms(page, origin, proposal, revision, terms=CHANGED, status=200):
+    page.select_option("#edit-side", terms["side"])
+    page.select_option("#edit-security", terms["securityId"])
+    page.fill("#edit-quantity", str(terms["quantity"]))
+    with page.expect_response(lambda r: r.url == origin + f"/groups/1/proposals/{proposal}/revisions"
+                              and r.request.method == "POST") as info:
+        page.click("#save-revision")
+    assert info.value.status == status
+    assert info.value.request.method == "POST"
+    assert info.value.request.post_data_json == {"expectedRevision": revision, **terms}
+    return info.value
+
+
+def verdict(page, origin, proposal, revision, value="APPROVE", reason=""):
+    page.select_option("#review-verdict", value)
+    page.fill("#review-reason", reason)
+    with page.expect_response(origin + f"/groups/1/proposals/{proposal}/reviews") as info:
+        page.click("#submit-review")
+    assert info.value.status == 200
+    assert info.value.request.post_data_json["expectedRevision"] == revision
+    expect(page.locator("#proposal-review-status")).to_have_text(
+        "APPROVED" if value == "APPROVE" else "CHANGES_REQUESTED")
+    expect(page.locator("#proposal")).to_have_attribute("aria-busy", "false")
+
+
+@pytest.mark.browser
+def test_same_url_history_requests_freshness_confirmation_and_receipt(page, demo_origin, fresh_db):
+    open_workspace(page, demo_origin)
+    p = create(page, fresh_db, side="BUY", security="B", quantity="1").json()["proposalId"]
+    url = demo_origin + f"/workspace/groups/1/proposals/{p}"
+    expect(page.locator("#proposal-revision")).to_have_text("1")
+    old, _ = analyze(page)
+    old_id = old.json()["scenarioId"]
+    assert old.request.post_data_json == {"expectedRevision": 1}
+    reviewer_context = page.context.browser.new_context()
+    reviewer = reviewer_context.new_page()
+    try:
+        open_workspace(reviewer, demo_origin, "g1-approver1")
+        reviewer.select_option("#proposal-filter", "awaiting")
+        reviewer.locator("#awaiting-proposals").get_by_role("link").click()
+        expect(reviewer.locator("#edit-form")).to_be_hidden()
+        verdict(reviewer, demo_origin, p, 1)
+        page.click("#refresh-proposal")
+        expect(page.locator("#proposal-review-status")).to_have_text("APPROVED")
+        save_terms(page, demo_origin, p, 1)
+        expect(page).to_have_url(url)
+        expect(page.locator("#proposal-revision")).to_have_text("2")
+        expect(page.locator("#apply-blocker")).to_contain_text("Analysis required")
+        expect(page.locator("#commit")).to_be_disabled()
+        page.reload()
+        expect(page.locator("#proposal-revision")).to_have_text("2")
+        expect(page.locator("#proposal-side")).to_have_text("SELL")
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.focus("#edit-side")
+        page.keyboard.press("Tab")
+        expect(page.locator("#edit-security")).to_be_focused()
+        page.keyboard.press("Tab")
+        expect(page.locator("#edit-quantity")).to_be_focused()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.locator("#revision-history summary").first.click()
+        expect(page.locator("#revision-history")).to_contain_text("Revision 1: BUY 1 B")
+        expect(page.locator("#revision-history")).to_contain_text("g1-approver1: APPROVE")
+        page.locator("#revision-history").get_by_role("button", name=f"View scenario {old_id}").click()
+        expect(page.locator("#scenario-revision")).to_contain_text("Historical revision 1")
+        expect(page.locator("#scenario-state")).to_have_text("READY")
+        expect(page.locator("#commit")).to_be_disabled()
+        current, _ = analyze(page)
+        assert current.request.post_data_json == {"expectedRevision": 2}
+        expect(page.locator("#apply-blocker")).to_contain_text("approval")
+        reviewer.click("#refresh-lists")
+        expect(reviewer.locator("#awaiting-proposals")).to_contain_text(f"Proposal {p}")
+        reviewer.click("#refresh-proposal")
+        expect(reviewer.locator("#proposal-revision")).to_have_text("2")
+        reviewer.select_option("#review-verdict", "REQUEST_CHANGES")
+        reviewer.fill("#review-reason", "")
+        reviewer.click("#submit-review")
+        expect(reviewer.locator("#review-reason")).to_have_attribute("required", "")
+        verdict(reviewer, demo_origin, p, 2, "REQUEST_CHANGES", "Check the sale")
+        expect(reviewer.locator("#awaiting-proposals")).to_contain_text(f"Proposal {p}")
+        page.click("#refresh-proposal")
+        expect(page.locator("#apply-blocker")).to_contain_text("Outstanding change request")
+        verdict(reviewer, demo_origin, p, 2)
+        expect(reviewer.locator("#awaiting-proposals")).not_to_contain_text(f"Proposal {p}")
+        page.click("#refresh-proposal")
+        expect(page.locator("#proposal-review-status")).to_have_text("APPROVED")
+        # A concurrent portfolio write invalidates analysis, not revision approval.
+        with psycopg.connect(fresh_db) as conn:
+            conn.execute("UPDATE portfolios SET version=1 WHERE group_id=1")
+        page.click("#detail-refresh-portfolio")
+        expect(page.locator("#apply-blocker")).to_contain_text("stale Portfolio")
+        refreshed, _ = analyze(page)
+        expect(page.locator("#proposal-review-status")).to_have_text("APPROVED")
+        expect(page.locator("#apply-blocker")).to_contain_text("Ready to Apply")
+        sent = []
+        page.on("request", lambda r: r.url.endswith("/commit") and sent.append(r))
+        page.once("dialog", lambda dialog: dialog.dismiss())
+        page.click("#commit")
+        assert sent == []
+        page.once("dialog", lambda dialog: dialog.accept())
+        with page.expect_response(demo_origin + f"/groups/1/proposals/{p}/commit") as info:
+            page.click("#commit")
+        assert info.value.status == 201
+        assert info.value.request.post_data_json == {"scenarioId": refreshed.json()["scenarioId"],
+                                                    "expectedVersion": 1, "expectedRevision": 2}
+        assert len(sent) == 1
+        expect_receipt(page, info.value.json())
+        expect(page.locator("#proposal-state")).to_have_text("COMMITTED")
+        expect(page.locator("#edit-form")).to_be_hidden()
+        expect(page.locator("#scenario-provenance")).to_be_visible()
+        page.get_by_role("link", name="Portfolio", exact=True).click()
+        expect(page.locator("#portfolio-version")).to_have_text("2")
+        expect(page.locator("#portfolio-cash")).to_have_text("CAD 200.00")
+    finally:
+        reviewer_context.close()
+
+
+@pytest.mark.browser
+def test_stale_edit_analysis_and_review_recover_without_resending(page, demo_origin, fresh_db):
+    open_workspace(page, demo_origin)
+    p = create(page, fresh_db, side="BUY", security="B", quantity="1").json()["proposalId"]
+    expect(page.locator("#proposal-revision")).to_have_text("1")
+    edit(demo_origin, p)
+    save_terms(page, demo_origin, p, 1, status=409)
+    expect(page.locator("#proposal-revision")).to_have_text("2")
+    expect(page.locator("#revision-notice")).to_contain_text("not resent")
+    assert len(request_json(demo_origin, f"/groups/1/proposals/{p}/revisions", "g1-member")[1]["revisions"]) == 2
+    edit(demo_origin, p, revision=2, terms={"side": "BUY", "securityId": "B", "quantity": 1})
+    with page.expect_response(demo_origin + f"/groups/1/proposals/{p}/scenarios") as info:
+        page.click("#analyze")
+    assert info.value.status == 409 and info.value.json()["code"] == "STALE_REVISION"
+    expect(page.locator("#proposal-revision")).to_have_text("3")
+    expect(page.locator("#revision-notice")).to_contain_text("not resent")
+    with psycopg.connect(fresh_db) as conn:
+        assert conn.execute("SELECT count(*) FROM scenarios").fetchone() == (0,)
+
+
+@pytest.mark.browser
+def test_stale_review_and_apply_refresh_current_terms_without_retry(page, demo_origin, fresh_db):
+    open_workspace(page, demo_origin)
+    p = create(page, fresh_db, side="BUY", security="B", quantity="1").json()["proposalId"]
+    analyze(page)
+    review(demo_origin, p)
+    page.click("#refresh-proposal")
+    expect(page.locator("#proposal-review-status")).to_have_text("APPROVED")
+    other_context = page.context.browser.new_context()
+    other = other_context.new_page()
+    try:
+        open_workspace(other, demo_origin, "g1-approver2")
+        other.select_option("#proposal-filter", "awaiting")
+        other.locator("#awaiting-proposals").get_by_role("link").click()
+        expect(other.locator("#proposal-revision")).to_have_text("1")
+        edit(demo_origin, p)
+        with other.expect_response(demo_origin + f"/groups/1/proposals/{p}/reviews") as info:
+            other.click("#submit-review")
+        assert info.value.status == 409 and info.value.json()["code"] == "STALE_REVISION"
+        expect(other.locator("#proposal-revision")).to_have_text("2")
+        expect(other.locator("#revision-notice")).to_contain_text("not resent")
+        page.once("dialog", lambda dialog: dialog.accept())
+        with page.expect_response(demo_origin + f"/groups/1/proposals/{p}/commit") as info:
+            page.click("#commit")
+        assert info.value.status == 409 and info.value.json()["code"] == "STALE_REVISION"
+        expect(page.locator("#proposal-revision")).to_have_text("2")
+        expect(page.locator("#revision-notice")).to_contain_text("not resent")
+        expect(page.locator("#apply-blocker")).to_contain_text("Analysis required")
+        with psycopg.connect(fresh_db) as conn:
+            assert conn.execute("SELECT count(*) FROM ledger_transactions").fetchone() == (0,)
+            assert conn.execute("SELECT count(*) FROM proposal_review_history").fetchone() == (1,)
+    finally:
+        other_context.close()
+
+
+@pytest.mark.browser
+def test_async_progress_failure_and_old_evidence_do_not_gate_new_revision(page, fresh_db):
+    from live_server import live_server
+    from test_analysis_worker import CONTROL, worker
+    from test_compensation import arm
+    from test_portfolio import seed
+    from test_price_provider import live_provider
+
+    seed(fresh_db)
+    with live_server(fresh_db, config={"DEMO_MODE": True}, analysis=False) as origin:
+        with live_provider(CONTROL) as provider:
+            runner = worker(fresh_db, provider)
+            open_workspace(page, origin)
+            p = create(page, fresh_db, side="BUY", security="B", quantity="1").json()["proposalId"]
+            expect(page.locator("#proposal-revision")).to_have_text("1")
+            with page.expect_response(origin + f"/groups/1/proposals/{p}/scenarios") as pending:
+                page.click("#analyze")
+            old_id = pending.value.json()["scenarioId"]
+            expect(page.locator("#scenario-error-heading")).to_contain_text("QUEUED")
+            save_terms(page, origin, p, 1)
+            expect(page.locator("#proposal-revision")).to_have_text("2")
+            assert runner.run_once()
+            page.click("#refresh-scenario")
+            page.select_option("#scenario-select", str(old_id))
+            expect(page.locator("#scenario-state")).to_have_text("READY")
+            expect(page.locator("#scenario-revision")).to_contain_text("Historical revision 1")
+            expect(page.locator("#commit")).to_be_disabled()
+            expect(page.locator("#apply-blocker")).to_contain_text("Analysis required")
+            arm(provider, "malformed")
+            with page.expect_response(origin + f"/groups/1/proposals/{p}/scenarios") as pending:
+                page.click("#analyze")
+            failed_id = pending.value.json()["scenarioId"]
+            expect(page.locator("#scenario-error-heading")).to_contain_text("QUEUED")
+            assert runner.run_once() and runner.run_once()
+            expect(page.locator("#scenario-error-heading")).to_contain_text("FAILED")
+            save_terms(page, origin, p, 2, terms={"side": "BUY", "securityId": "C", "quantity": 1})
+            expect(page.locator("#proposal-revision")).to_have_text("3")
+            # Legacy FAILED scenarios may have no optional recovery metadata.
+            with psycopg.connect(fresh_db) as conn:
+                conn.execute("UPDATE scenarios SET failure=NULL WHERE id=%s", (failed_id,))
+            page.select_option("#scenario-select", str(failed_id))
+            expect(page.locator("#scenario")).to_have_attribute("aria-busy", "false")
+            expect(page.locator("#scenario-error")).to_be_visible()
+            expect(page.locator("#scenario-error-heading")).to_contain_text("FAILED")
+            expect(page.locator("#scenario-revision")).to_contain_text("Historical revision 2")
+            expect(page.locator("#analyze")).to_be_visible()
+            expect(page.locator("#analyze")).to_be_enabled()

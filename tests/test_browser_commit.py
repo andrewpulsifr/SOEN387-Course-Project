@@ -89,15 +89,21 @@ def money(cents):
 
 def commit_ok(page, origin, button="#commit"):
     """Click a commit control expecting 201; wait for the portfolio and proposal re-reads."""
+    if button == "#commit":
+        page.once("dialog", lambda dialog: dialog.accept())
     with page.expect_response(is_read):
         with page.expect_response(origin + "/groups/1/portfolio"):
             with page.expect_response(is_commit) as info:
                 page.click(button)
     assert info.value.status == 201, info.value.text()
+    expect(page.locator("#receipt-transaction")).to_have_text(str(info.value.json()["transactionId"]))
+    expect(page.locator("#proposal")).to_have_attribute("aria-busy", "false")
     return info.value
 
 
 def commit_refused(page, button="#commit"):
+    if button == "#commit":
+        page.once("dialog", lambda dialog: dialog.accept())
     with page.expect_response(is_commit) as info:
         page.click(button)
     return info.value
@@ -111,7 +117,7 @@ def expect_target(page, proposal_id, scenario_id, version):
 
 
 def expect_attempt(page, proposal_id, scenario_id, version, key):
-    body = json.dumps({"scenarioId": scenario_id, "expectedVersion": version},
+    body = json.dumps({"scenarioId": scenario_id, "expectedVersion": version, "expectedRevision": 1},
                       separators=(",", ":"))
     expect(page.locator("#attempt-list")).to_be_visible()
     expect(page.locator("#attempt-request")).to_have_text(
@@ -252,6 +258,7 @@ def test_member_refusal_commit_receipt_and_exact_replay(
     expect_attempt(page, pid, sid, 0, member_key)  # the tab's frozen attempt is kept
     held = []
     page.route(f"**/groups/1/proposals/{pid}/commit", lambda route: held.append(route))
+    page.once("dialog", lambda dialog: dialog.accept())
     page.click("#commit")
     expect(page.locator("#commit")).to_be_disabled()
     expect(page.locator("#commit")).to_have_text("Committing…")
@@ -393,6 +400,7 @@ def test_outcome_unknown_after_a_real_commit_and_exact_replay(
         route.abort()
 
     page.route(f"**/groups/1/proposals/{pid}/commit", lose_response)
+    page.once("dialog", lambda dialog: dialog.accept())
     page.click("#commit")
     expect(page.locator("#commit-unknown-heading")).to_have_text("Outcome unknown (no response)")
     expect(page.locator("#commit-unknown-text")).to_contain_text("This is not a confirmed failure")
@@ -472,7 +480,7 @@ def test_stale_conflict_stored_failure_legacy_commit_and_late_response(
     validate_response("post", COMMIT_PATH, 409, stale)
     assert stale["code"] == "STALE_PORTFOLIO" and stale["currentVersion"] == 1
     stale_body, stale_key, _ = sent[0]
-    assert json.loads(stale_body) == {"scenarioId": old_sid, "expectedVersion": 0}
+    assert json.loads(stale_body) == {"scenarioId": old_sid, "expectedVersion": 0, "expectedRevision": 1}
     expect(page.locator("#commit-error-heading")).to_have_text(
         "409 STALE_PORTFOLIO: the portfolio changed after this review")
     expect(page.locator("#commit-error-text")).to_contain_text(
@@ -522,7 +530,7 @@ def test_stale_conflict_stored_failure_legacy_commit_and_late_response(
     response = commit_ok(page, demo_origin)
     new_body, new_key, _ = sent[2]
     assert new_key != stale_key
-    assert json.loads(new_body) == {"scenarioId": new_sid, "expectedVersion": 1}
+    assert json.loads(new_body) == {"scenarioId": new_sid, "expectedVersion": 1, "expectedRevision": 1}
     receipt = response.json()
     validate_response("post", COMMIT_PATH, 201, receipt)
     assert receipt["portfolioVersion"] == 2 and receipt["cashCad"] == "190.00"
@@ -563,6 +571,7 @@ def test_stale_conflict_stored_failure_legacy_commit_and_late_response(
     approve_proposal(demo_origin, pid)
     held = []
     page.route(f"**/groups/1/proposals/{pid}/commit", lambda route: held.append(route))
+    page.once("dialog", lambda dialog: dialog.accept())
     page.click("#commit")
     expect(page.locator("#commit")).to_have_text("Committing…")
     late_key = sent[-1][1]
@@ -629,6 +638,7 @@ def test_commit_keyboard_details_and_narrow_layout(
         "() => getComputedStyle(document.activeElement).outlineStyle + ' ' "
         "+ getComputedStyle(document.activeElement).outlineWidth")
     assert outline == "solid 3px"
+    page.once("dialog", lambda dialog: dialog.accept())
     with page.expect_response(is_commit) as info:
         page.keyboard.press("Enter")
     assert info.value.status == 403

@@ -3277,3 +3277,17 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Ticket 49 verification complete
 - **Decision:** Final python3 -m pytest passed 1046 tests with zero skips in 353.44 seconds. Focused revision/concurrency/upgrade/Chromium/conformance checks passed 37 tests. Both independent review axes against START have no actionable remaining findings; all six corrections have journal records. Readability and documentation passes are complete.
 - **Reason:** The disposable clearfolio-ticket49 Compose project used .env.example values and verified real provider-backed revision scenarios, Chromium Swagger, request clearance, author Apply, exact replay and db/api/worker restart with saved history unchanged. Conformance exercised 64 operation/status pairs with 21 named infrastructure exemptions and zero untested pairs. Teardown removed only that project and its volume. Source hashes and diff checks are clean; .env, credentials and main project volumes were untouched. Full evidence: _internal/final/ticket-49-validation.md.
+
+## I-0149 · issue · 2026-12-01 13:34
+
+- **Stage:** 4
+- **Title:** Process inventory requires sandbox exception
+- **Body:** The initial ps process inventory was denied by the command sandbox. Repeated the read-only inventory outside the sandbox to check the single-implementer prerequisite; no process was started or stopped.
+- **Ticket:** #50
+
+## I-0150 · issue · 2026-12-01 13:36
+
+- **Stage:** 4
+- **Title:** Chromium startup blocked by command sandbox
+- **Body:** The first new workspace revision test could not launch Chromium: MachPortRendezvous bootstrap_check_in permission denied. Re-run the existing browser setup outside the command sandbox against the real PostgreSQL database; no browser settings, credentials or environment files change.
+- **Ticket:** #50

@@ -94,6 +94,7 @@
         <h3 id="proposal-title"></h3>
         <dl class="figures terms">
           <div><dt>Proposal ID</dt><dd class="num" id="proposal-id"></dd></div>
+          <div><dt>Current revision</dt><dd class="num" id="proposal-revision"></dd></div>
           <div><dt>Side</dt><dd id="proposal-side"></dd></div>
           <div><dt>Security</dt><dd id="proposal-security"></dd></div>
           <div><dt>Quantity</dt><dd class="num" id="proposal-quantity"></dd></div>
@@ -103,8 +104,27 @@
         </dl>
         <p id="proposal-next-action" role="status"></p>
         <p id="proposal-analysis"></p>
-        <p class="note">Saved terms are fixed. The draft version is the portfolio version when the
-          proposal was drafted; the live version is on the Portfolio page.</p>
+        <p class="note">The author may revise a DRAFT at this URL. Previous terms and evidence stay
+          in history. The draft portfolio version stays fixed; the live version is on Portfolio.</p>
+        <p id="revision-notice" role="status"></p>
+        <form id="edit-form" hidden>
+          <h3>Edit trade terms</h3>
+          <div class="row">
+            <div class="field"><label for="edit-side">Side</label>
+              <select id="edit-side"><option>BUY</option><option>SELL</option></select></div>
+            <div class="field"><label for="edit-security">Security</label>
+              <select id="edit-security"><option>A</option><option>B</option><option>C</option></select></div>
+            <div class="field"><label for="edit-quantity">Quantity</label>
+              <input id="edit-quantity" type="number" min="1" step="1" required></div>
+            <div class="field action"><button type="submit" class="primary" id="save-revision">Save revision</button></div>
+          </div>
+          <p class="hint">Saving changed terms requires explicit new analysis and independent
+            approval. Outstanding change requests remain until their reviewer approves.</p>
+        </form>
+        <details id="revision-history">
+          <summary>Revision history: terms, reviews and saved analyses</summary>
+          <div id="revision-history-list"></div>
+        </details>
         <div id="legacy-copy" hidden>
           <p class="note">This draft's author is unknown. Copy its saved terms into a new draft
             under the current profile to continue. The original and its analyses stay saved.</p>
@@ -138,6 +158,7 @@
       </div>
       <p class="note" id="analyze-note">Open or create a proposal to analyze it.</p>
       <p id="scenario-status" role="status" aria-live="polite"></p>
+      <p id="scenario-revision" class="note"></p>
       <div id="scenario-error" class="error" role="alert" hidden>
         <h3 class="error-heading" id="scenario-error-heading"></h3>
         <p id="scenario-error-text"></p>
@@ -270,14 +291,16 @@
         </div>
         <p id="review-permission" class="note"></p>
         <p class="note">Any current group Writer other than the author may review, after any
-          READY analysis. Each reviewer's latest verdict counts. Reviews attach to the
-          saved trade terms and survive fresh analysis.</p>
+          READY analysis for the current revision. Each reviewer's latest verdict counts.
+          Only that reviewer can clear their request by approving the current revision.
+          Approval survives a Portfolio-only refresh.</p>
         <button type="submit" class="primary" id="submit-review">Submit review</button>
       </form>
     </section>
 
     <section class="commit" id="commit-section" aria-labelledby="commit-heading" aria-busy="false">
       <h2 id="commit-heading" class="section-title">Apply</h2>
+      <p id="apply-blocker" role="status"></p>
       <button type="button" class="secondary" id="detail-refresh-portfolio">Refresh portfolio snapshot</button>
       <p class="note" id="commit-guidance"><strong>Author required.</strong> Committing applies
         the trade to the shared portfolio. Any profile may select Commit proposal: the service

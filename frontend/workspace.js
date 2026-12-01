@@ -41,6 +41,8 @@
   let creating = false; // one draft POST at a time; never retried automatically
   let proposalLoading = false; // a proposal read or create owns the proposal view
   let reviewed = null; // the validated proposal read the scenario review belongs to
+  let revisionHistory = null; // authoritative revision-aware read for this proposal
+  let editing = false;
   let reviewGeneration = 0; // bumped when the reviewed proposal or the context changes
   let scenarioGeneration = 0; // bumped when the scenario, proposal or context changes
   let scenarioInflight = null; // AbortController of the current scenario read
@@ -540,6 +542,10 @@
     $("proposal-reviews").replaceChildren();
     $("proposal-review-status").textContent = "";
     $("review-reason").value = "";
+    $("edit-form").hidden = true;
+    $("revision-history-list").replaceChildren();
+    $("revision-notice").textContent = "";
+    $("proposal-revision").textContent = "";
     for (const id of ["proposal-title", "proposal-id", "proposal-side", "proposal-security",
       "proposal-quantity", "proposal-state", "proposal-author", "proposal-draft-version", "proposal-analysis",
       "proposal-next-action"]) {
@@ -585,6 +591,13 @@
     $("proposal-title").textContent = `Proposal ${body.proposalId}: ${body.side} `
       + `${body.quantity} ${body.securityId}`;
     $("proposal-id").textContent = String(body.proposalId);
+    $("proposal-revision").textContent = String(revisionHistory.currentRevision);
+    $("edit-form").hidden = body.state !== "DRAFT" || body.author !== context().subject;
+    $("edit-side").value = body.side;
+    $("edit-security").value = body.securityId;
+    $("edit-quantity").value = String(body.quantity);
+    $("save-revision").disabled = editing;
+    renderRevisionHistory();
     $("proposal-side").textContent = body.side;
     $("proposal-security").textContent = body.securityId;
     $("proposal-quantity").textContent = String(body.quantity);
@@ -603,7 +616,7 @@
       ? `${analysis} The proposal stays DRAFT until its author applies it after approval.`
       : `${analysis} The proposal was committed.`;
     $("proposal-next-action").textContent = body.state === "COMMITTED" ? "Applied. Inspect the saved evidence below."
-      : !body.scenarios.some((s) => s.status === "READY") ? "Next action: Analyze proposal, then inspect its saved result."
+      : !currentScenarios().some((s) => s.status === "READY") ? "Next action: Analysis required. Analyze proposal, then inspect its saved result."
       : body.reviewStatus === "CHANGES_REQUESTED" ? "Next action: Resolve the outstanding change requests."
       : body.reviewStatus !== "APPROVED" ? "Next action: Ask another Writer to review the analysis."
       : "Next action: The author can Apply after checking portfolio freshness below.";
@@ -615,8 +628,8 @@
       : body.state === "COMMITTED" ? "Applied proposal: saved reviews remain readable; new reviews are refused."
       : body.author === context().subject
         ? "You authored this proposal. Ask another Writer to review it; self-review returns 403."
-        : !body.scenarios.some((s) => s.status === "READY")
-          ? "Analysis required: a READY result must be saved before you may independently review."
+        : !currentScenarios().some((s) => s.status === "READY")
+          ? "Analysis required: a READY result for the current revision must be saved before you may independently review."
         : "You may independently review this Writer's READY proposal. Only its author may Apply.";
     $("proposal-reviews").replaceChildren(...(body.reviews || []).map((review) => {
       const item = document.createElement("li");
@@ -624,6 +637,108 @@
         + (review.reason === null ? "" : ` — ${review.reason}`);
       return item;
     }));
+  }
+
+  function currentScenarios() {
+    return revisionHistory === null ? [] : revisionHistory.revisions.find(
+      (r) => r.revision === revisionHistory.currentRevision).scenarios;
+  }
+
+  function scenarioRevision(id) {
+    return revisionHistory && revisionHistory.revisions.find(
+      (r) => r.scenarios.some((s) => s.scenarioId === id));
+  }
+
+  function isRevisionHistory(body, group, id) {
+    return body && isProposal(body.proposal, group, id)
+      && Number.isSafeInteger(body.currentRevision) && body.currentRevision > 0
+      && Array.isArray(body.revisions) && body.revisions.length === body.currentRevision
+      && body.revisions.every((r, i) => r && r.revision === i + 1
+        && SIDES.includes(r.side) && isText(r.securityId)
+        && Number.isSafeInteger(r.quantity) && r.quantity > 0
+        && Array.isArray(r.scenarios) && r.scenarios.every((s) => isSummary(s, group))
+        && Array.isArray(r.reviews) && r.reviews.every((v) => v && v.proposalId === id
+          && isText(v.reviewer) && ["APPROVE", "REQUEST_CHANGES"].includes(v.verdict)
+          && (v.reason === null || typeof v.reason === "string")))
+      && ["side", "securityId", "quantity"].every(
+        (key) => body.revisions[body.currentRevision - 1][key] === body.proposal[key]);
+  }
+
+  function renderRevisionHistory() {
+    $("revision-history-list").replaceChildren(...revisionHistory.revisions.map((r) => {
+      const section = document.createElement("section");
+      const heading = document.createElement("h4");
+      heading.textContent = `Revision ${r.revision}: ${r.side} ${r.quantity} ${r.securityId}`
+        + (r.revision === revisionHistory.currentRevision ? " · current" : " · historical");
+      section.append(heading);
+      for (const v of r.reviews) {
+        const line = document.createElement("p");
+        line.textContent = `${v.reviewer}: ${v.verdict}` + (v.reason ? ` — ${v.reason}` : "");
+        section.append(line);
+      }
+      if (!r.reviews.length) section.append(document.createTextNode("No reviews saved. "));
+      for (const s of r.scenarios) {
+        const line = document.createElement("p");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "secondary";
+        button.textContent = `View scenario ${s.scenarioId}`;
+        button.addEventListener("click", () => loadScenario(s.scenarioId, s.statusUrl,
+          `Loading revision ${r.revision} evidence…`));
+        line.append(button, ` · ${s.status} · portfolio version ${s.portfolioVersion}`);
+        section.append(line);
+      }
+      if (!r.scenarios.length) section.append(document.createTextNode("No analyses saved."));
+      return section;
+    }));
+  }
+
+  // Changed intent is never retried automatically. Re-read current terms, then
+  // let the Writer make another deliberate choice under the newly shown revision.
+  async function recoverRevision(response, body, id) {
+    if (!response || response.status !== 409
+      || !["STALE_REVISION", "REVISION_REQUIRED", "PROPOSAL_ALREADY_COMMITTED"].includes(body && body.code)) return false;
+    const generation = contextGeneration;
+    const loaded = await loadProposal(id, "Reading current revision after conflict…");
+    if (!loaded || generation !== contextGeneration || !reviewed || reviewed.proposalId !== id) return true;
+    $("revision-notice").textContent = `${body.code}: Current state refreshed. Your previous action was not resent. Check the terms before acting again.`;
+    refreshLists();
+    return true;
+  }
+
+  async function saveRevision(event) {
+    event.preventDefault();
+    if (editing || analyzing || committing || proposalLoading || !reviewed || !revisionHistory) return;
+    const ctx = context();
+    const id = reviewed.proposalId;
+    const generation = proposalGeneration;
+    const access = accessGeneration;
+    const path = `/groups/${ctx.group}/proposals/${id}/revisions`;
+    const json = JSON.stringify({ expectedRevision: revisionHistory.currentRevision,
+      side: $("edit-side").value, securityId: $("edit-security").value,
+      quantity: Number($("edit-quantity").value) });
+    editing = true;
+    $("save-revision").disabled = true;
+    updateScenarioControls();
+    const key = newKey("revision");
+    const { response, body } = await call("POST", path, ctx, { json, key });
+    editing = false;
+    $("save-revision").disabled = false;
+    updateScenarioControls();
+    if (generation !== proposalGeneration || access !== accessGeneration) return;
+    recordDetails("POST", path, ctx, response, body, json, key);
+    if (await recoverRevision(response, body, id)) return;
+    if (response && response.status === 200) {
+      const loaded = await loadProposal(id, "Reading saved revision…");
+      if (!loaded || !reviewed || reviewed.proposalId !== id || access !== accessGeneration) return;
+      refreshLists();
+      $("revision-notice").textContent = "Terms saved. Changed terms require explicit fresh analysis and approval.";
+    } else if (response && [401, 404].includes(response.status)) {
+      clearProtectedProposals(true);
+    } else {
+      $("revision-notice").textContent = response ? `${response.status} ${body && body.code}: ${body && body.message}`
+        : "No response: the edit outcome is unknown. Refresh proposal before editing again; nothing is resent automatically.";
+    }
   }
 
   // These lists show service predicates; the client does not infer eligibility.
@@ -724,14 +839,14 @@
 
   async function submitReview(event) {
     event.preventDefault();
-    if (submittingReview || reviewed === null || proposalLoading) return;
+    if (submittingReview || editing || reviewed === null || revisionHistory === null || proposalLoading) return;
     const ctx = context();
     const generation = contextGeneration;
     const accessAtSend = accessGeneration;
     const selection = proposalGeneration;
     const proposalId = reviewed.proposalId;
     const path = `/groups/${ctx.group}/proposals/${proposalId}/reviews`;
-    const terms = { verdict: $("review-verdict").value };
+    const terms = { verdict: $("review-verdict").value, expectedRevision: revisionHistory.currentRevision };
     if ($("review-reason").value !== "") terms.reason = $("review-reason").value;
     const json = JSON.stringify(terms);
     const key = newKey("review");
@@ -744,6 +859,7 @@
     if (generation !== contextGeneration || selection !== proposalGeneration) return;
     if (response && response.ok && accessAtSend !== accessGeneration) return;
     recordDetails("POST", path, ctx, response, body, json, key);
+    if (await recoverRevision(response, body, proposalId)) return;
     if (response && response.status === 200) {
       await loadProposal(proposalId, "Reading saved reviews…");
       refreshLists();
@@ -790,7 +906,22 @@
     const ctx = context();
     const path = `/groups/${ctx.group}/proposals/${id}`;
     $("refresh-proposal").disabled = true;
-    const { response, body } = await call("GET", path, ctx, { signal: controller.signal });
+    let { response, body } = await call("GET", path, ctx, { signal: controller.signal });
+    // Keep the legacy read usable for existing consumers; this workspace needs
+    // one authoritative revision-aware snapshot before enabling any command.
+    let revisions = null;
+    if (response && response.status === 200 && isProposal(body, ctx.group, id)
+      && mine === proposalGeneration && accessAtSend === accessGeneration) {
+      const result = await call("GET", path + "/revisions", ctx, { signal: controller.signal });
+      if (result.response && result.response.status === 200
+        && isRevisionHistory(result.body, ctx.group, id)) {
+        revisions = result.body;
+        body = revisions.proposal;
+      } else {
+        response = result.response;
+        body = result.body;
+      }
+    }
     // A newer selection, open, create or context owns the view now.
     if (mine !== proposalGeneration) return false;
     proposalInflight = null;
@@ -810,11 +941,17 @@
       }
     }
     if (response === null) {
+      revisionHistory = null;
+      updateScenarioControls();
       showProposalError("No response", "The read did not complete (network error). Nothing "
         + "changed by reading; select Refresh proposal or Open again.");
       return false;
     }
-    if (response.status === 200 && isProposal(body, ctx.group, id)) {
+    if (response.status === 200 && revisions !== null) {
+      const changed = revisionHistory !== null && revisionHistory.proposal.proposalId === id
+        && revisionHistory.currentRevision !== revisions.currentRevision;
+      if (changed) resetScenario();
+      revisionHistory = revisions;
       renderProposal(body);
       reviewScenarios(body);
       $("proposal-status").textContent = `Saved proposal ${id} read as ${ctx.subject} at `
@@ -908,8 +1045,19 @@
       setActive(ctx.group, body.proposalId);
       renderRemembered();
       setPage(detailUrl(ctx.group, body.proposalId));
-      renderProposal(body);
-      reviewScenarios(body);
+      const result = await call("GET", path + `/${body.proposalId}/revisions`, ctx);
+      if (mine !== proposalGeneration || ctxAtSend !== contextGeneration || accessAtSend !== accessGeneration) return;
+      if (!result.response || result.response.status !== 200
+        || !isRevisionHistory(result.body, ctx.group, body.proposalId)) {
+        resetScenario();
+        if (result.response && [401, 404].includes(result.response.status)) clearProtectedProposals(true);
+        showProposalError("Revision read unavailable", "The draft was saved. Refresh proposal to read its current revision before acting.");
+        return;
+      }
+      revisionHistory = result.body;
+      const current = result.body.proposal;
+      renderProposal(current);
+      reviewScenarios(current);
       refreshLists();
       $("proposal-status").textContent = `Proposal ${body.proposalId} saved by the service as `
         + `${ctx.subject}. No cash or shares were reserved.`;
@@ -1195,18 +1343,27 @@
       && actions[detail.code] === detail.recommendedAction ? detail.recommendedAction : null;
   }
 
+  function currentFailure() {
+    return failedScenario && currentScenarios().some((s) => s.scenarioId === failedScenario.scenarioId)
+      ? failedScenario : null;
+  }
+
   function updateScenarioControls() {
     const p = reviewed;
     const button = $("analyze");
-    const retry = failureAction(failedScenario) === "REQUEST_NEW_SCENARIO";
-    button.hidden = failedScenario !== null && !retry;
+    const failure = currentFailure();
+    const retry = failureAction(failure) === "REQUEST_NEW_SCENARIO";
+    button.hidden = failure !== null && !retry;
     button.textContent = analyzing ? "Analyzing…" : retry ? "Request new scenario"
       : p !== null && p.scenarios.length ? "Analyze again" : "Analyze proposal";
-    button.disabled = analyzing || committing || proposalLoading || p === null
+    button.disabled = analyzing || committing || editing || proposalLoading || p === null || revisionHistory === null
       || p.state !== "DRAFT";
     $("scenario-select").disabled = analyzing || p === null
       || $("scenario-select").options.length < 2;
     $("refresh-scenario").disabled = analyzing || proposalLoading || p === null;
+    $("save-revision").disabled = editing || analyzing || committing || proposalLoading;
+    $("submit-review").disabled = submittingReview || editing || proposalLoading || revisionHistory === null
+      || !currentScenarios().some((s) => s.status === "READY");
     $("analyze-note").textContent = p === null ? "Open or create a proposal to analyze it."
       : p.state === "COMMITTED" ? `Proposal ${p.proposalId} is COMMITTED, so a new analysis `
         + "is not offered. Its earlier analyses stay readable here."
@@ -1235,6 +1392,8 @@
     if (!committing) clearCommitOutcome();
     dropShownScenario();
     reviewed = null;
+    revisionHistory = null;
+    $("scenario-revision").textContent = "";
     $("scenario").setAttribute("aria-busy", "false");
     $("scenario-select").replaceChildren(option("", "Open a proposal first"));
     updateScenarioControls();
@@ -1259,10 +1418,12 @@
   function reviewScenarios(body) {
     const same = reviewed !== null && reviewed.proposalId === body.proposalId;
     reviewed = body;
-    const latest = body.latestScenario ? body.latestScenario.scenarioId : null;
+    const current = currentScenarios();
+    const latest = current.length ? current[0].scenarioId : null;
     const want = same ? selectedScenario : latest;
     const options = body.scenarios.map((s) => option(String(s.scenarioId),
       `Scenario ${s.scenarioId} · ${s.status} · portfolio version ${s.portfolioVersion}`
+        + (scenarioRevision(s.scenarioId) ? ` · revision ${scenarioRevision(s.scenarioId).revision}` : "")
         + (s.scenarioId === latest ? " · latest" : "")
         + (refusalFor(s.scenarioId) ? REFUSED_LABEL : "")));
     $("scenario-select").replaceChildren(option("", body.scenarios.length
@@ -1279,6 +1440,7 @@
   // Versions and freshness compare what this page last loaded; they never
   // claim the service has not changed since.
   function renderFreshness() {
+    renderApplyBlocker();
     if (shownScenario === null) return;
     const analyzed = shownScenario.portfolioVersion;
     const line = $("scenario-freshness");
@@ -1353,6 +1515,7 @@
     renderCommitControls();
     renderStale();
     if (shownScenario === null || reviewed === null) return;
+    renderScenarioRevision(shownScenario.scenarioId);
     $("scenario-proposal-state").textContent = reviewed.state;
     $("scenario-draft-version").textContent = String(reviewed.draftVersion);
     $("scenario-approval").textContent = reviewed.state === "DRAFT"
@@ -1361,6 +1524,31 @@
       : `Proposal ${reviewed.proposalId} is COMMITTED. This analysis stays readable as `
         + "history; it is not a fresh analysis.";
     renderFreshness();
+  }
+
+  function renderScenarioRevision(id) {
+    const revision = scenarioRevision(id);
+    $("scenario-revision").textContent = !revision ? "Revision association is being refreshed."
+      : revision.revision === revisionHistory.currentRevision
+        ? `Current revision ${revision.revision}: ${revision.side} ${revision.quantity} ${revision.securityId}`
+        : `Historical revision ${revision.revision}: ${revision.side} ${revision.quantity} ${revision.securityId}. This evidence cannot enable review or Apply for current terms.`;
+  }
+
+  function renderApplyBlocker() {
+    const p = reviewed;
+    const current = currentScenarios();
+    const s = shownScenario;
+    $("apply-blocker").textContent = !p || !revisionHistory ? "Open a proposal to inspect Apply eligibility."
+      : p.state === "COMMITTED" ? "Applied. Saved evidence remains readable below."
+      : !current.some((v) => v.status === "READY") ? `Analysis required for revision ${revisionHistory.currentRevision}. Explicitly request fresh analysis.`
+      : p.reviewStatus === "CHANGES_REQUESTED" ? "Outstanding change request: each requesting reviewer must approve the current revision."
+      : p.reviewStatus !== "APPROVED" ? "Independent approval required for the current revision."
+      : !s || s.status !== "READY" || !current.some((v) => v.scenarioId === s.scenarioId)
+        ? "Select a READY analysis of the current revision. Historical results cannot enable Apply."
+      : livePortfolio === null ? "Refresh the Portfolio snapshot to check freshness."
+      : s.portfolioVersion !== livePortfolio.version ? "Analysis uses a stale Portfolio. Analyze again; current-revision approval is retained."
+      : p.author !== context().subject ? "Only the author may Apply this independently reviewed revision."
+      : "Ready to Apply. Confirm the current revision and analyzed Portfolio before sending.";
   }
 
   function renderScenario(body, url) {
@@ -1407,6 +1595,7 @@
     const controller = new AbortController();
     scenarioInflight = controller;
     selectedScenario = id;
+    renderScenarioRevision(id);
     shownScenario = null;
     failedScenario = null;
     updateScenarioControls();
@@ -1484,10 +1673,11 @@
   }
 
   async function analyze() {
-    if (analyzing || committing || proposalLoading || reviewed === null
+    if (analyzing || committing || editing || proposalLoading || reviewed === null || revisionHistory === null
       || reviewed.state !== "DRAFT"
-      || (failedScenario !== null && failureAction(failedScenario) !== "REQUEST_NEW_SCENARIO")) return;
+      || (currentFailure() !== null && failureAction(currentFailure()) !== "REQUEST_NEW_SCENARIO")) return;
     const proposal = reviewed;
+    const revision = revisionHistory.currentRevision;
     const ctx = context();
     analyzing = true;
     // Only a new proposal, identity or group supersedes this POST's outcome; a
@@ -1502,12 +1692,13 @@
     const path = `/groups/${ctx.group}/proposals/${proposal.proposalId}/scenarios`;
     // No AbortController: aborting cannot undo a scenario the service may have saved.
     const { response, body } = await call("POST", path, ctx,
-      { key: newKey("analysis") });
+      { json: JSON.stringify({ expectedRevision: revision }), key: newKey("analysis") });
     analyzing = false;
     updateScenarioControls();
     if (mine !== reviewGeneration) return; // another proposal or context owns the review now
     $("scenario").setAttribute("aria-busy", "false");
     recordDetails("POST", path, ctx, response, body);
+    if (await recoverRevision(response, body, proposal.proposalId)) return;
     $("scenario-status").textContent = "";
     if (response === null) {
       analysisUncertain("No response");
@@ -1606,14 +1797,16 @@
     const p = reviewed;
     const s = shownScenario;
     if (p === null || s === null || p.state !== "DRAFT" || s.status !== "READY"
-      || s.proposalId !== p.proposalId) {
+      || s.proposalId !== p.proposalId || revisionHistory === null
+      || !currentScenarios().some((v) => v.scenarioId === s.scenarioId)) {
       return null;
     }
     return { proposalId: p.proposalId, scenarioId: s.scenarioId,
-      expectedVersion: s.portfolioVersion };
+      expectedVersion: s.portfolioVersion, expectedRevision: revisionHistory.currentRevision };
   }
 
   function renderCommitControls() {
+    renderApplyBlocker();
     const { group } = context();
     const target = commitTarget();
     const record = attempts.get(group) || null;
@@ -1630,7 +1823,7 @@
     $("commit-expected-version").textContent = target ? String(target.expectedVersion) : "";
     const button = $("commit");
     button.textContent = committing && !replaying ? "Committing…" : "Commit proposal";
-    button.disabled = committing || analyzing || proposalLoading || target === null || blocked
+    button.disabled = committing || analyzing || editing || proposalLoading || target === null || blocked
       || refused !== null;
     const p = reviewed;
     $("commit-note").textContent = blocked
@@ -1847,6 +2040,7 @@
       return;
     }
     if (status === 409) {
+      if (await recoverRevision(response, body, request.proposalId)) return;
       if (code === "STALE_PORTFOLIO" && Number.isInteger(body.currentVersion)) {
         recordRefusal(request, body);
       }
@@ -1885,13 +2079,14 @@
     const { group } = context();
     const prior = attempts.get(group);
     if (prior && prior.unknown && prior.request.proposalId === target.proposalId) return;
+    if (!window.confirm(`Apply revision ${target.expectedRevision}: ${reviewed.side} ${reviewed.quantity} ${reviewed.securityId}?\nScenario ${target.scenarioId}, Portfolio version ${target.expectedVersion}. This updates the shared ledger.`)) return;
     // Freeze everything that identifies the request before it is sent.
     const request = Object.freeze({
       group,
       method: "POST",
       path: `/groups/${group}/proposals/${target.proposalId}/commit`,
       json: JSON.stringify({ scenarioId: target.scenarioId,
-        expectedVersion: target.expectedVersion }),
+        expectedVersion: target.expectedVersion, expectedRevision: target.expectedRevision }),
       key: newKey(),
       ...target,
     });
@@ -1961,6 +2156,10 @@
     $("refresh-proposal").addEventListener("click", refreshProposal);
     $("refresh-lists").addEventListener("click", refreshLists);
     $("review-form").addEventListener("submit", submitReview);
+    $("edit-form").addEventListener("submit", saveRevision);
+    $("review-verdict").addEventListener("change", () => {
+      $("review-reason").required = $("review-verdict").value === "REQUEST_CHANGES";
+    });
     $("analyze").addEventListener("click", analyze);
     $("scenario-select").addEventListener("change", onScenarioChange);
     $("refresh-scenario").addEventListener("click", refreshScenarios);

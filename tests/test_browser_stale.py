@@ -115,7 +115,7 @@ def test_two_tabs_stale_approval_conflict_and_deliberate_recovery(
     assert receipt_b["holdings"] == []
     live = portfolio_rows(fresh_db, 1)
     assert (live["cash_cents"], live["holdings"], live["version"]) == (20000, [], 1)
-    assert json.loads(sent_b[0][0]) == {"scenarioId": sid_b, "expectedVersion": 0}
+    assert json.loads(sent_b[0][0]) == {"scenarioId": sid_b, "expectedVersion": 0, "expectedRevision": 1}
     expect(page.locator("#profile")).to_have_value("g1-approver1")
     expect(tab_b.locator("#profile")).to_have_value("g1-approver2")
     assert remembered(page) == [str(pid_a)] and remembered(tab_b) == [str(pid_b)]
@@ -153,7 +153,7 @@ def test_two_tabs_stale_approval_conflict_and_deliberate_recovery(
     validate_response("post", COMMIT_PATH, 409, stale)
     assert stale["code"] == "STALE_PORTFOLIO" and stale["currentVersion"] == 1
     stale_body, stale_key, authorized = sent_a[0]
-    assert authorized and json.loads(stale_body) == {"scenarioId": old_sid, "expectedVersion": 0}
+    assert authorized and json.loads(stale_body) == {"scenarioId": old_sid, "expectedVersion": 0, "expectedRevision": 1}
     expect_attempt(page, pid_a, old_sid, 0, stale_key)
     expect(page.locator("#commit-error-heading")).to_have_text(
         "409 STALE_PORTFOLIO: the portfolio changed after this review")
@@ -236,7 +236,7 @@ def test_two_tabs_stale_approval_conflict_and_deliberate_recovery(
     response = commit_ok(page, demo_origin)
     new_body, new_key, _ = sent_a[3]
     assert new_key not in (stale_key, sent_b[0][1])
-    assert json.loads(new_body) == {"scenarioId": new_sid, "expectedVersion": 1}
+    assert json.loads(new_body) == {"scenarioId": new_sid, "expectedVersion": 1, "expectedRevision": 1}
     receipt = response.json()
     validate_response("post", COMMIT_PATH, 201, receipt)
     assert (receipt["cashCad"], receipt["portfolioVersion"]) == ("100.00", 2)
@@ -308,6 +308,7 @@ def test_late_responses_and_access_refusals_across_context_changes(
     expect_target(tab, pid_1, sid_1, 0)
     held = []
     tab.route(f"**/groups/1/proposals/{pid_1}/commit", lambda route: held.append(route))
+    tab.once("dialog", lambda dialog: dialog.accept())
     tab.click("#commit")
     expect(tab.locator("#commit")).to_have_text("Committing…")
     late_key = sent[0][1]
@@ -392,7 +393,7 @@ def test_late_responses_and_access_refusals_across_context_changes(
     assert refused.status == 403 and refused.json()["code"] == "FORBIDDEN"
     validate_response("post", COMMIT_PATH, 403, refused.json())
     member_body = sent[2][0]
-    assert json.loads(member_body) == {"scenarioId": sid_3, "expectedVersion": 1}
+    assert json.loads(member_body) == {"scenarioId": sid_3, "expectedVersion": 1, "expectedRevision": 1}
     expect(tab.locator("#commit-error-heading")).to_have_text("403 FORBIDDEN: author required")
     with tab.expect_response(is_read) as info:
         select_account(tab, "g1-outsider")

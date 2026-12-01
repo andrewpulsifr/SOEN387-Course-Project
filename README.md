@@ -151,8 +151,8 @@ cross-group requests, copied links and lost membership return group-scoped 404.
 Current authorization is checked before recorded command replay. Unknown-author
 records retain their restricted historical behavior. See ADR-0012.
 
-The revision backend is available through Swagger and curl; workspace editing
-controls follow in the next slice. Read `GET /groups/{g}/proposals/{p}/revisions`
+Authors can edit DRAFT terms on the same workspace detail URL, or through Swagger
+and curl. Read `GET /groups/{g}/proposals/{p}/revisions`
 for `currentRevision`, the unchanged nested `proposal`, and revision histories
 with terms, scenario links and verdicts. The author can POST complete terms plus
 `expectedRevision` to that same endpoint, with an optional `Idempotency-Key`.
@@ -242,6 +242,21 @@ analyses without history retain their summary and provenance with an explicit
 chart-unavailable message. Draft and ID lookup controls remain below the detail
 for creating or opening another proposal. The shared chart renderer also accepts
 one saved portfolio series; the portfolio chart read is a later slice.
+
+On detail, **Save revision** edits side, security and quantity for the author.
+**Revision history** retains every revision's terms, verdicts, reasons and saved
+scenario links. Historical results are labelled and cannot enable Apply for changed
+terms. After an edit, explicitly **Analyze proposal**; another Writer finds the
+READY revision in **Awaiting my review**, then approves or requests changes with
+a reason. A requesting reviewer must approve the current revision to clear their
+request. The Apply blocker names missing analysis, approval, requests or a stale
+Portfolio. Refreshing only the Portfolio keeps the revision's approval; analyze
+again at the fresh version. Every command includes the viewed revision. A stale
+revision response refreshes current terms without resending the rejected action.
+**Commit proposal** asks for confirmation of the terms, revision, scenario and
+Portfolio version before sending one keyed Apply. Its receipt and provenance
+stay readable; **Retry/replay last commit** explicitly retrieves that tab's saved
+outcome using the frozen body and key. The service rechecks current authorization.
 
 ### Frontend and backend
 

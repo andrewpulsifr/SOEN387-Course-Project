@@ -58,9 +58,10 @@ are unchanged.
 Drain older application instances before enabling edits: they cannot enforce
 revision checks. Defaulted columns permit unedited older writers during migration
 preparation, but this is not a mixed-version revision workflow. Deploy schema,
-then the new application and worker, then enable revision clients. The workspace
-edit controls belong to the next implementation slice; Swagger and curl can use
-the revision contract now.
+then the new application and worker, then enable revision clients. Workspace,
+Swagger and curl consume the revision contract. The workspace sends the explicitly
+viewed revision with edits, scenario requests, reviews and Apply; stale-revision
+recovery reads current state and requires another deliberate action.
 
 ## Alternatives and course basis
 
