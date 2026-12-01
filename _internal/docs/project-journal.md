@@ -2914,3 +2914,76 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Decision:** ADR-0011 replaces the all-account bootstrap with configured seeded credentials, a one-account expiring HttpOnly session and an in-memory bearer bounded by the session expiry. Separate browser profiles isolate author and reviewer. Ordinary deployments expose no demo session endpoints; domain bearer verification and database authorization, including replay, are retained.
 - **Reason:** Implements #46 under D-0178 and I-0134. ENG choose bounded signed local sessions rather than production account infrastructure; sign-out clears the browser cookie and page bearer, while issued credentials retain their fixed expiry. CR-24 Chapter 8 section 8.4 PDF pp5-6 and CR-64 Chapter 11 section 11.2 PDF pp2-3 were reopened through course_source.py and support verification and environment secrets, not the demo flow itself.
 - **ADR:** docs/adr/0011-demo-sign-in-and-session-isolation.md
+
+## I-0137 · issue · 2026-12-01 01:37
+
+- **Stage:** 4
+- **Title:** Configured review model unavailable
+- **Body:** Both codex exec review axes stopped before review because the local default review model gpt-6.2-sol is not available to this ChatGPT account; startup also reported unavailable local MCP transports. Retry the authorized read-only reviews with user configuration disabled and the available gpt-6.1-sol model, without modifying credentials or repository settings.
+- **Ticket:** #46
+
+## I-0138 · issue · 2026-12-01 01:38
+
+- **Stage:** 4
+- **Title:** Review sandbox cannot fetch the spec
+- **Body:** The Spec review inspected the diff but returned a provisional verdict because its read-only sandbox could not connect to api.github.com. The parent and child issues were already fetched successfully in the implementation environment. Supply the exact #46 body directly in the independent review prompt and rerun that axis; keep the reviewer read-only and do not touch credentials.
+- **Ticket:** #46
+
+## X-0083 · ai-correction · 2026-12-01 01:41
+
+- **Stage:** 4
+- **Ticket:** #46
+- **Produced:** The initial sign-in work in progress let a late unauthorized domain response close a newer session.
+- **Fault:** The shared HTTP client handled 401 before the resource-specific generation guard; it did not bind sign-out to the identity generation that sent the request.
+- **Fix SHA:** dc30bb4
+- **Found by:** review-agent
+
+## X-0084 · ai-correction · 2026-12-01 01:41
+
+- **Stage:** 4
+- **Ticket:** #46
+- **Produced:** The visual review of the sign-in candidate showed signed-out context controls and missing section/input styling.
+- **Fault:** Author display rules overrode the hidden attribute, and the new workspace wrapper moved sections outside the old direct-child CSS selectors.
+- **Fix SHA:** dc30bb4
+- **Found by:** review-agent
+
+## X-0085 · ai-correction · 2026-12-01 01:41
+
+- **Stage:** 4
+- **Ticket:** #46
+- **Produced:** The first demo contract draft omitted the info endpoint Origin refusal and did not model bootstrap cookie security.
+- **Fault:** The common demo guard applied 403 to info as well, while the contract listed only its success and not-found cases. Cookie authentication was only described in prose.
+- **Fix SHA:** dc30bb4
+- **Found by:** review-agent
+
+## X-0086 · ai-correction · 2026-12-01 01:41
+
+- **Stage:** 4
+- **Ticket:** #46
+- **Produced:** Final browser regressions retained profile-picker and single-auth-scheme assumptions.
+- **Fault:** The test helper waited for the previous request group while sign-in now selects the account home group; it tried hidden group controls before login. Swagger tests selected dialog-wide credential and Close buttons even after cookie security added a second form.
+- **Fix SHA:** b760f4e
+- **Found by:** review-agent
+
+## D-0182 · decision · 2026-12-01 01:43
+
+- **Stage:** 4
+- **Title:** Class alignment #46
+- **Decision:** The final change matches the existing pre-coding Class alignment comment. TAUGHT CR-24 bearer verification remains on every protected operation and replay; TAUGHT CR-64 secrets come from environment configuration and are absent from response logs. ENG ADR-0011 implements a credential-checked one-account session only in explicit loopback demo mode, with independent profiles and ordinary bearer authorization retained.
+- **Reason:** Both independent review axes against 01d83b0d90945ad2ade168a855e51a0c56a14c79 reported no actionable findings. The implementation reopened Chapter 8 section 8.4 PDF pp5-6 and Chapter 11 section 11.2 PDF pp2-3 through course_source.py; source checksum verification is clean. The reviewers could read CR rows and ADRs but their read-only sandbox could not reach GitHub or original PDFs; the verbatim child spec was supplied to the Spec axis. ADR-0011 and D-0181 deliberately scope the exception to ADR-0004. Self-review corrections X-0083 to X-0086 are recorded separately.
+
+## X-0087 · ai-correction · 2026-12-01 01:48
+
+- **Stage:** 4
+- **Ticket:** #46
+- **Produced:** The full-suite browser evidence check treated a sign-out-canceled proposal read as an unexpected failure, despite all domain and session behavior passing.
+- **Fault:** The network-failure allowlist contained only the deliberately dropped draft POST. Credential transitions now also intentionally abort the active protected read; the separate guarded profile proves a delivered obsolete result cannot render.
+- **Fix SHA:** 5464617
+- **Found by:** review-agent
+
+## D-0183 · decision · 2026-12-01 01:54
+
+- **Stage:** 4
+- **Title:** Demo sign-in verification complete
+- **Decision:** Issue #46 is complete at implementation candidate 5464617. The final python3 -m pytest run passed 998 tests with zero skips in 322.23 seconds, including real PostgreSQL, Chromium profiles, session expiry, ordinary Swagger bearer flow, offline packaged demo and submission archive checks. Live conformance passed with 54 exercised pairs, 17 existing named infrastructure exemptions and zero untested pairs. Both independent review axes against START 01d83b0d90945ad2ade168a855e51a0c56a14c79 reported no actionable findings on the final candidate.
+- **Reason:** ADR-0011 and D-0181 scope the local exception; D-0182 records class alignment. Self-review corrections X-0083 through X-0087 are fixed and recorded. Original course passages were reopened and source hashes verified clean. The disposable clearfolio-ticket46 project used .env.example values and was torn down including only its own volume; launcher test projects cleaned up. The ordinary .env and main project volumes were untouched. Supporting evidence is _internal/frontend/evidence/demo-sign-in-46.md; the closing commit adds only journal and evidence.
