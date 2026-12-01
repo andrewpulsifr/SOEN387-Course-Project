@@ -37,11 +37,14 @@ def packaged_demo(package, run_dir):
     from test_browser_analysis import analyze
     from demo_browser import open_workspace
     from consumer_readers import milestone_read
+    from test_demo_launcher import free_port
 
     proof = Rehearsal(run_dir / "workflow")
     passcodes = {f"g{g}-{suffix}": secrets.token_urlsafe(24) for g in (1, 2)
                 for suffix in ("member", "approver1", "approver2", "outsider")}
-    proof.env.update(CLEARFOLIO_PRICE_FIXTURE="prices-demo-v2", PRICE_PROVIDER_FIXTURE="prices-demo-v2",
+    # Fixed free host ports survive the DoD database restart; port 0 does not.
+    proof.env.update(API_PORT=str(free_port()), DB_PORT=str(free_port()),
+                     CLEARFOLIO_PRICE_FIXTURE="prices-demo-v2", PRICE_PROVIDER_FIXTURE="prices-demo-v2",
                      CLEARFOLIO_PROVIDER_TIMEOUT="0.25", CLEARFOLIO_WORKER_IDLE_TIMEOUT="10",
                      CLEARFOLIO_DEMO_SESSION_SECRET=secrets.token_urlsafe(48),
                      CLEARFOLIO_DEMO_PASSCODES=json.dumps(passcodes))
