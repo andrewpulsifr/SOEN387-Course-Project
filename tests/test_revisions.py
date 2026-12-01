@@ -159,6 +159,19 @@ def test_queue_uses_current_revision_latest_verdict_and_any_ready(origin, portfo
     assert len(history(origin, p)["revisions"][1]["reviews"]) == 2
 
 
+def test_fresh_current_analysis_cannot_reuse_previous_revision_approval(origin):
+    p = create(origin)
+    analyze(origin, p)
+    review(origin, p, key="old-approval")
+    edit(origin, p)
+    current = analyze(origin, p, revision=2)
+    apply(origin, p, current, revision=2, key="old-approval-gate", status=409, code="APPROVAL_REQUIRED")
+    review(origin, p, key="old-approval")  # exact replay still cannot approve revision 2
+    apply(origin, p, current, revision=2, key="after-replay", status=409, code="APPROVAL_REQUIRED")
+    review(origin, p, revision=2)
+    apply(origin, p, current, revision=2, key="current-approved", status=201)
+
+
 def test_late_worker_uses_original_revision_terms_without_opening_current_review(portfolio_db):
     from test_scenarios import process_analysis
 
