@@ -338,7 +338,9 @@ def test_member_refusal_commit_receipt_and_exact_replay(
     # CM-06 (expected error demos): each replay is authorized again as the
     # current profile; refusals trade nothing and clear protected views.
     reread_as(page, "g1-member")
-    expect_no_outcome(page)
+    expect_receipt(page, receipt)  # group Writers may read the applied outcome
+    expect(page.locator("#commit-error")).to_be_hidden()
+    expect(page.locator("#commit-unknown")).to_be_hidden()
     refused = commit_refused(page, "#replay-commit")
     assert refused.status == 403 and sent[3][:2] == (first_body, first_key)
     expect(page.locator("#commit-error-heading")).to_have_text(
@@ -609,7 +611,8 @@ def test_stale_conflict_stored_failure_legacy_commit_and_late_response(
     with page.expect_response(is_scenario_read):
         with page.expect_response(is_read):
             page.select_option("#group", "1")
-    expect_no_outcome(page)
+    expect_receipt(page, late.json())  # restored by a read, before exact replay
+    expect(page.locator("#commit-error")).to_be_hidden()
     expect_attempt(page, pid, late_sid, 3, late_key)
     response = commit_ok(page, demo_origin, "#replay-commit")
     assert response.json() == late.json() and sent[-1][1] == late_key
