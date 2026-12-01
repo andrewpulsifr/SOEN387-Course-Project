@@ -970,8 +970,12 @@
   }
 
   function refreshProposal() {
-    const id = activeId(context().group);
-    if (id !== null) loadProposal(id, `Refreshing proposal ${id} as ${who(context())}…`);
+    const ctx = context();
+    const id = activeId(ctx.group);
+    if (id !== null) {
+      setPage(detailUrl(ctx.group, id));
+      loadProposal(id, `Refreshing proposal ${id} as ${who(ctx)}…`);
+    }
   }
 
   // ---- scenario analysis and review (#26) ----

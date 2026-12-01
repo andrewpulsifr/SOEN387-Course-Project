@@ -47,6 +47,12 @@ def test_pages_filters_creation_links_reload_and_group_denial(page, portfolio_db
         expect(page.locator("#scenario")).to_be_hidden()
         page.go_forward()
         expect(page.locator("#proposal-id")).to_have_text(proposal)
+        page.get_by_role("link", name="Proposals", exact=True).click()
+        page.click("#refresh-proposal")
+        expect(page).to_have_url(origin + detail)
+        expect(page.locator("#proposal-id")).to_have_text(proposal)
+        expect(page.locator("#scenario")).to_be_visible()
+        expect(page.locator("#commit-section")).to_be_visible()
         outsider = page.context.browser.new_context().new_page()
         try:
             outsider.goto(origin + detail)
