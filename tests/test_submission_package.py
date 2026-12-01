@@ -22,6 +22,10 @@ RUNTIME = [
     "contracts/clearfolio-openapi.yaml", "clearfolio/fixtures/prices-v1.json",
     "clearfolio/fixtures/prices-demo-v2.json", "scripts/demo.py", "scripts/demo_curl.sh",
     "scripts/run_restart.py", "scripts/check_dod.py",
+    "docs/workspace-demo.md",
+    "docs/adr/0011-demo-sign-in-and-session-isolation.md",
+    "docs/adr/0012-shared-group-write-permission.md",
+    "docs/adr/0013-proposal-revisions-and-review-history.md",
 ]
 SUBMITTED_DOCS = ["README.md", "GLOSSARY.md"]
 EXCLUDED_PREFIXES = ("_internal/", "docs/agents/", ".claude/")

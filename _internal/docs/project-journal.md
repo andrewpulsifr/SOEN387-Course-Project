@@ -3455,3 +3455,17 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Ticket 51 verification complete
 - **Decision:** Final python3 -m pytest passed 1070 tests with zero skips in 383.84 seconds after all implementation, contract, browser-helper and zero-value changes. Both final independent read-only Standards and Spec reviews against START 7ec395dba847cc26749b944e9f82fb76902a6e5b report no actionable remaining findings. Readability, documentation, course-source, diff and submission-boundary checks are complete.
 - **Reason:** The disposable clearfolio-ticket51 Compose project used .env.example values and verified real Chromium inspection, narrow layout, provider-backed author Apply, coherent chart refresh, retained paired evidence and zero-value snapshot recovery. Provider inspection showed one scenario capture; conformance exercised 70 pairs with 25 named infrastructure exemptions and zero untested pairs. Teardown removed only that project and its volume. X-0114 through X-0116 record every fixed finding; D-0196 records Class alignment #51 and ADR-0015/D-0195 records the dedicated read. Final changes remain aligned with CR-08/63; undefined zero-value weights are an explicit ENG unavailability case. One development repeat read an updated PH-07 inventory after collecting the older tests; it was not release evidence. Full evidence and changed paths: _internal/final/ticket51-validation.md. Main volumes, .env and credentials were untouched.
+
+## I-0154 · issue · 2026-12-01 17:22
+
+- **Stage:** 4
+- **Title:** Process inventory unavailable in sandbox
+- **Body:** The initial ps -axo pid,command check was refused by the sandbox (operation not permitted). The owner explicitly assigned this single main-branch run; no other agent or process was started. Continue the authorized ticket without changing process state.
+- **Ticket:** #52
+
+## I-0155 · issue · 2026-12-01 17:23
+
+- **Stage:** 4
+- **Title:** Chromium launch requires host permissions
+- **Body:** The initial full suite and focused rehearsal could not start Chromium inside the sandbox: MachPortRendezvous bootstrap_check_in was denied (1100). Browser checks are not skipped; rerun with host execution permissions. The archive regression separately failed as expected because the new packaged workspace demo instructions do not yet exist at HEAD.
+- **Ticket:** #52

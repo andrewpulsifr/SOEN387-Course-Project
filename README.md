@@ -227,6 +227,10 @@ To call a protected operation:
 
 ## Demo workspace
 
+For the final two-Writer revision rehearsal from an extracted submission,
+follow [Packaged workspace demo](docs/workspace-demo.md), including offline
+preparation, same-URL revision, independent approval and refreshed Portfolio.
+
 Sign in with a seeded username and configured passcode. The workspace opens
 on that account's Portfolio (cash in CAD, holdings and version) and shows the
 identity and group beside Sign out. Use separate browser profiles for the

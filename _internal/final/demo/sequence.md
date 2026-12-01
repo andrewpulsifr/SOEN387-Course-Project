@@ -1,5 +1,12 @@
 # Final demo sequence (#43)
 
+The current packaged workspace sequence is [docs/workspace-demo.md](../../../docs/workspace-demo.md).
+Run `python3 _internal/final/ticket52_live.py --run-dir /tmp/clearfolio-52-run`
+from the repository root for its integrated verification. That runner exercises
+the extracted submission, two signed-in Writers and revision 2 before Apply.
+The timed #43 sequence below remains the earlier terminal rehearsal and defense
+reserve reference; it does not demonstrate the new same-URL edit flow.
+
 Open `slides.html` locally. It contains exactly three slides; use Page Down to
 advance and browser fullscreen for presenting. It needs no network or build.
 This entire folder is supporting material, excluded from the submission archive.
