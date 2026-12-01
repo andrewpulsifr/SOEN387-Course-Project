@@ -17,7 +17,7 @@ def test_startup_migrates_before_returning_the_app(empty_database, monkeypatch):
     app = build_app()
     assert isinstance(app, Flask)
     with psycopg.connect(empty_database) as conn:
-        assert conn.execute("SELECT count(*) FROM schema_migrations").fetchone() == (5,)
+        assert conn.execute("SELECT count(*) FROM schema_migrations").fetchone() == (6,)
 
 
 def test_container_serves_through_the_migrating_entrypoint():
