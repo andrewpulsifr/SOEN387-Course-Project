@@ -20,17 +20,16 @@ from test_revisions import (  # noqa: F401
 def test_write_waiting_across_an_edit_rechecks_revision(origin, portfolio_db, suffix, subject, body):
     p = create(origin)
     analyze(origin, p)
-    with psycopg.connect(portfolio_db) as winner, ThreadPoolExecutor(max_workers=1) as pool:
-        # Simulate an edit paused immediately before commit, using its exact writes.
-        winner.execute("SELECT id FROM proposals WHERE id=%s FOR UPDATE", (p,))
-        waiter = pool.submit(request_json, origin, f"{BASE}/{p}{suffix}", subject, body, "waiter")
+    with psycopg.connect(portfolio_db) as blocker, ThreadPoolExecutor(max_workers=2) as pool:
+        blocker.execute("SELECT id FROM proposals WHERE id=%s FOR UPDATE", (p,))
+        winner = pool.submit(edit, origin, p)
         try:
-            wait_for_lock(portfolio_db, winner.info.backend_pid, "FOR UPDATE")
-            winner.execute("INSERT INTO proposal_revisions VALUES (%s,2,'SELL','A',1)", (p,))
-            winner.execute("UPDATE proposals SET current_revision=2, side='SELL', security_id='A' "
-                           "WHERE id=%s", (p,))
+            wait_for_lock(portfolio_db, blocker.info.backend_pid, "FOR UPDATE")
+            waiter = pool.submit(request_json, origin, f"{BASE}/{p}{suffix}", subject, body, "waiter")
+            wait_for_two_proposal_waiters(portfolio_db)
         finally:
-            winner.commit()
+            blocker.commit()
+        assert winner.result(timeout=5)["revision"] == 2
         status, result = waiter.result(timeout=5)
     assert status == 409 and result["code"] == "STALE_REVISION"
     # Retrying that recorded refusal after analysis must not perform the write.
