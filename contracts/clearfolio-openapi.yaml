@@ -327,6 +327,9 @@ paths:
         is a daily decimal, not annualized, and is null before 20 returns exist.
         Dates may include weekends. Render snapshot and history together;
         never attach this history to a separately fetched Portfolio version.
+        A zero-value snapshot (zero cash and no holdings) remains readable with
+        history null and unavailableReason ZERO_PORTFOLIO_VALUE: allocation
+        weights are undefined, so no index or volatility is invented.
         The existing Portfolio and saved scenario representations are unchanged.
       security:
         - bearerAuth: []
@@ -1050,7 +1053,26 @@ components:
             start: { $ref: "#/components/schemas/IsoDate" }
             end: { $ref: "#/components/schemas/IsoDate" }
         observationCount: { const: 60 }
-        history: { $ref: "#/components/schemas/PortfolioHistory" }
+        history:
+          oneOf:
+            - $ref: "#/components/schemas/PortfolioHistory"
+            - type: "null"
+        unavailableReason: { const: ZERO_PORTFOLIO_VALUE }
+      allOf:
+        - if:
+            properties:
+              snapshot:
+                properties:
+                  cashCad: { const: "0.00" }
+                  holdings: { maxItems: 0 }
+          then:
+            required: [unavailableReason]
+            properties:
+              history: { type: "null" }
+          else:
+            properties:
+              history: { $ref: "#/components/schemas/PortfolioHistory" }
+            not: { required: [unavailableReason] }
 
     PortfolioHistory:
       type: object

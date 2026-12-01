@@ -182,8 +182,35 @@ def test_changed_snapshot_late_history_failure_and_recovery(page, demo_origin, f
     assert effects(fresh_db) == {"scenarios": 0, "outbox": 0, "ledger_transactions": 0, "idempotency_outcomes": 0}
 
 
+@pytest.mark.browser
+def test_zero_value_history_keeps_snapshot_visible_and_recovers(page, demo_origin, fresh_db):
+    # PH-07: zero total value has no defined weights, but remains a valid snapshot.
+    import psycopg
+    with psycopg.connect(fresh_db) as conn:
+        conn.execute("UPDATE portfolios SET cash_cents=0, version=1 WHERE group_id=1")
+        conn.execute("DELETE FROM holdings WHERE group_id=1")
+    before = effects(fresh_db)
+    with page.expect_response(demo_origin + "/groups/1/portfolio/history") as info:
+        open_portfolio(page, demo_origin)
+    assert info.value.status == 200
+    validate_response("get", PATH, 200, info.value.json())
+    assert shown_portfolio(page) == ("CAD 0.00", 1, [], True)
+    expect(page.locator("#portfolio-history-state")).to_contain_text("Historical analysis unavailable")
+    expect(page.locator("#portfolio-history-state")).to_contain_text("prices-demo-v2")
+    expect(page.locator("#portfolio-history-view")).to_be_hidden()
+    expect(page.locator("#portfolio-growth-chart path")).to_have_count(0)
+    expect(page.locator("#portfolio-error")).to_be_hidden()
+    with psycopg.connect(fresh_db) as conn:
+        conn.execute("UPDATE portfolios SET cash_cents=10000, version=2 WHERE group_id=1")
+    body = read_history(page, demo_origin, lambda: page.click("#refresh-portfolio"))
+    assert body["snapshot"]["version"] == 2
+    expect(page.locator("#portfolio-history-view")).to_be_visible()
+    assert effects(fresh_db) == before
+
+
 EXECUTED_ROWS = {
     **{row: test_portfolio_inspection_controls_and_narrow_layout for row in ("PH-01", "PH-02", "PH-03")},
     "PH-04": test_apply_refreshes_snapshot_and_chart_together,
     **{row: test_changed_snapshot_late_history_failure_and_recovery for row in ("PH-05", "PH-06")},
+    "PH-07": test_zero_value_history_keeps_snapshot_visible_and_recovers,
 }

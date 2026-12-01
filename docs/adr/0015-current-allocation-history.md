@@ -24,6 +24,10 @@ Divide each security value by total value including cash; cash returns zero.
 Apply those fixed weights to each of the fixture's 60 aligned daily returns.
 This implies hypothetical daily rebalancing of fractional analytical positions
 without costs. Growth starts at 100 and compounds the weighted daily returns.
+For a zero-cash empty Portfolio, total value is zero and weights are undefined.
+Return the snapshot and provenance with `history: null` and
+`unavailableReason: ZERO_PORTFOLIO_VALUE`; keep its summary/Holdings readable
+and explain why the chart is unavailable. Do not invent a flat return series.
 Rolling volatility is sample standard deviation of exactly 20 trailing returns
 (denominator 19), in daily decimals, not annualized. The first 20 price dates
 have null rolling values; later zero is a real observation. Dates include
@@ -52,4 +56,6 @@ tests compare both configured fixtures with independent rational/literal
 expectations including cash; a concurrent-write test checks snapshot integrity.
 Chromium exercises one-series keyboard/pointer inspection, warm-up gaps,
 narrow layout, Apply refresh, malformed/failed reads and obsolete delivery.
+Zero-value HTTP and Chromium regressions preserve snapshot access and recover
+to an all-cash chart after the Portfolio gains positive value.
 <!-- Verified CR-08 and CR-63; no new course claims. -->

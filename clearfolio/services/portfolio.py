@@ -39,13 +39,17 @@ def read_history(conninfo, group_id, subject, fixture):
     snapshot = read_portfolio(conninfo, group_id, subject)
     cash_cents = int(Decimal(snapshot["cashCad"]) * 100)
     holdings = {h["securityId"]: h["quantity"] for h in snapshot["holdings"]}
-    metrics = calculate_risk(cash_cents, holdings, fixture)
-    return {
+    provenance = {
         "snapshot": snapshot,
         "fixtureVersion": fixture.version,
         "valuationDate": fixture.valuation_date.isoformat(),
         "dateRange": {"start": fixture.dates[0].isoformat(),
                       "end": fixture.dates[-1].isoformat()},
         "observationCount": len(fixture.dates) - 1,
-        "history": history_series(fixture, portfolio=metrics),
     }
+    if cash_cents == 0 and not holdings:
+        # A valid empty snapshot has no allocation weights. Keep it readable
+        # without inventing growth/risk values or changing the pure risk rule.
+        return {**provenance, "history": None, "unavailableReason": "ZERO_PORTFOLIO_VALUE"}
+    metrics = calculate_risk(cash_cents, holdings, fixture)
+    return {**provenance, "history": history_series(fixture, portfolio=metrics)}

@@ -56,7 +56,11 @@ existing route name `commit`; the UI label does not rename the operation.
 Portfolio page. Its `PortfolioAnalysis` contains the unchanged Portfolio shape
 under `snapshot`, plus fixture provenance and one server-calculated history
 series. All values use that snapshot's cash, holdings and version. It is a local
-read with no scenario admission, provider charge or ledger effect; unauthorized
+read. A zero-cash empty snapshot returns `history: null` with
+`unavailableReason: ZERO_PORTFOLIO_VALUE` because its weights are undefined;
+the Portfolio summary remains readable. Positive-value snapshots require the
+dated series and omit that reason. This read has
+no scenario admission, provider charge or ledger effect; unauthorized
 and hidden groups retain 401 and 404, with the usual 500/503 infrastructure errors.
 The history method and limits are specified in
 [ADR-0015](adr/0015-current-allocation-history.md).

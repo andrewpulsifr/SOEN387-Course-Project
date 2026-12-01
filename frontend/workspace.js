@@ -399,11 +399,14 @@
   }
 
   function isPortfolioAnalysis(body, group) {
-    return body && isPortfolio(body.snapshot, group)
-      && isText(body.fixtureVersion) && isDate(body.valuationDate)
+    if (!body || !isPortfolio(body.snapshot, group)) return false;
+    const zeroValue = body.snapshot.cashCad === "0.00" && body.snapshot.holdings.length === 0;
+    return isText(body.fixtureVersion) && isDate(body.valuationDate)
       && body.dateRange && isDate(body.dateRange.start) && isDate(body.dateRange.end)
       && body.valuationDate === body.dateRange.end && body.observationCount === 60
-      && isHistory(body.history, body, ["portfolio"]);
+      && (zeroValue
+        ? body.history === null && body.unavailableReason === "ZERO_PORTFOLIO_VALUE"
+        : !("unavailableReason" in body) && isHistory(body.history, body, ["portfolio"]));
   }
 
   function showError(heading, text) {
@@ -447,9 +450,12 @@
       // One response owns every displayed value; no separately fetched holdings
       // can be paired with this history. Generation guards reject obsolete reads.
       renderPortfolio(body.snapshot);
-      portfolioCharts.render(body.history, body, [["portfolio", "Portfolio"]]);
+      if (body.history !== null) portfolioCharts.render(body.history, body, [["portfolio", "Portfolio"]]);
       $("portfolio-history-state").textContent = `Current allocation at Portfolio version ${body.snapshot.version}. `
-        + "Synthetic fixture illustration; no scenario job or trade is created by this read.";
+        + (body.history === null
+          ? `Synthetic fixture ${body.fixtureVersion}. Historical analysis unavailable: `
+            + "this Portfolio has zero total value, so allocation weights are undefined."
+          : "Read-only illustration using synthetic prices.");
       livePortfolio = { version: body.snapshot.version, at: new Date() };
       renderFreshness();
       $("portfolio-status").textContent = `Live portfolio read as ${ctx.subject} at `

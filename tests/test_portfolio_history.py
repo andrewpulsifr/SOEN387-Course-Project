@@ -5,6 +5,7 @@ from math import sqrt
 
 import psycopg
 import pytest
+from jsonschema import ValidationError
 
 from clearfolio.app import create_app
 from clearfolio.db.seed import seed
@@ -119,3 +120,28 @@ def test_history_rechecks_membership_and_reports_infrastructure_errors(fresh_db)
     response = broken.get("/groups/1/portfolio/history")
     assert response.status_code == 401
     validate_response("get", PATH, 401, response.json)
+
+
+def test_zero_value_snapshot_remains_readable_without_undefined_weights(fresh_db):
+    seed(fresh_db)
+    with psycopg.connect(fresh_db) as conn:
+        conn.execute("UPDATE portfolios SET cash_cents=0, version=1 WHERE group_id=1")
+        conn.execute("DELETE FROM holdings WHERE group_id=1")
+    before = effects(fresh_db)
+    with live_server(fresh_db, config={"PRICE_FIXTURE": "prices-demo-v2"}, analysis=False) as origin:
+        status, body = request_json(origin, "/groups/1/portfolio/history", "g1-member")
+        assert status == 200
+        validate_response("get", PATH, 200, body)
+        assert body["snapshot"] == {"groupId": 1, "version": 1, "cashCad": "0.00", "holdings": []}
+        assert body["fixtureVersion"] == "prices-demo-v2"
+        assert body["history"] is None
+        assert body["unavailableReason"] == "ZERO_PORTFOLIO_VALUE"
+        for malformed in (
+            {k: v for k, v in body.items() if k != "unavailableReason"},
+            {**body, "unavailableReason": "UNKNOWN"},
+            {**body, "snapshot": {**body["snapshot"], "cashCad": "100.00"}},
+        ):
+            with pytest.raises(ValidationError):
+                validate_response("get", PATH, 200, malformed)
+        assert request_json(origin, "/groups/1/portfolio", "g1-member")[1] == body["snapshot"]
+    assert effects(fresh_db) == before

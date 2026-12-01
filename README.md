@@ -259,6 +259,8 @@ volatility is sample standard deviation over 20 trailing daily returns
 are unavailable; later true zero values remain zero. Synthetic dates include
 weekends. This is neither recorded ledger performance nor a forecast. Saved
 proposal history continues to describe its original scenario, even after Apply.
+A zero-cash, empty Portfolio still displays its snapshot with analysis explicitly
+unavailable because allocation weights are undefined; it has no fabricated chart.
 See [the allocation-history decision](docs/adr/0015-current-allocation-history.md)
 and [the independent fixture oracle](docs/risk-fixture-oracle.md).
 

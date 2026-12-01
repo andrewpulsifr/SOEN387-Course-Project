@@ -54,6 +54,7 @@ def main():
             from test_browser_portfolio_history import (
                 test_apply_refreshes_snapshot_and_chart_together,
                 test_portfolio_inspection_controls_and_narrow_layout,
+                test_zero_value_history_keeps_snapshot_visible_and_recovers,
             )
             with sync_playwright() as pw:
                 browser = pw.chromium.launch()
@@ -63,6 +64,7 @@ def main():
                 test_portfolio_inspection_controls_and_narrow_layout(
                     page, origin, database, screenshots)
                 test_apply_refreshes_snapshot_and_chart_together(page, origin, database)
+                test_zero_value_history_keeps_snapshot_visible_and_recovers(page, origin, database)
                 browser.close()
             # One Apply scenario charged once; repeated history reads did not charge.
             script = """import json, os, urllib.request
@@ -77,7 +79,8 @@ print('PROVIDER PASS: exactly one capture for the scenario; history reads are lo
             subprocess.run([sys.executable, "tests/run_conformance.py"], env={
                 **env, "CLEARFOLIO_TEST_DATABASE_URL": database}, cwd=REPO, check=True)
             print("LIVE PASS: Portfolio controls, narrow layout, cash-inclusive values, "
-                  "provider-backed Apply and coherent chart refresh; saved paired evidence retained",
+                  "provider-backed Apply and coherent chart refresh; saved paired evidence retained; "
+                  "zero-value snapshot access and recovery",
                   flush=True)
         finally:
             run("down", "-v", "--remove-orphans")
