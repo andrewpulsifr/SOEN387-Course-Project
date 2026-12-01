@@ -52,7 +52,7 @@ def test_role_is_a_label_never_a_permission_rule():
     comparisons = re.findall(r"\.role\s*[!=]==?\s*\"(\w+)\"", source)
     assert comparisons == ["outsider"]  # roleLabel's wording only
     # Role appears only in label wording, never as a permission decision.
-    assert source.count(".role") == source.count("profile.role") == 2
+    assert source.count(".role") == source.count("profile.role") == 1
 
 
 def test_storage_holds_only_proposal_ids():
