@@ -186,12 +186,14 @@ def test_stale_review_and_apply_refresh_current_terms_without_retry(page, demo_o
         with other.expect_response(demo_origin + f"/groups/1/proposals/{p}/reviews") as info:
             other.click("#submit-review")
         assert info.value.status == 409 and info.value.json()["code"] == "STALE_REVISION"
+        validate_response("post", "/groups/{g}/proposals/{p}/reviews", 409, info.value.json())
         expect(other.locator("#proposal-revision")).to_have_text("2")
         expect(other.locator("#revision-notice")).to_contain_text("not resent")
         page.once("dialog", lambda dialog: dialog.accept())
         with page.expect_response(demo_origin + f"/groups/1/proposals/{p}/commit") as info:
             page.click("#commit")
         assert info.value.status == 409 and info.value.json()["code"] == "STALE_REVISION"
+        validate_response("post", "/groups/{g}/proposals/{p}/commit", 409, info.value.json())
         expect(page.locator("#proposal-revision")).to_have_text("2")
         expect(page.locator("#revision-notice")).to_contain_text("not resent")
         expect(page.locator("#apply-blocker")).to_contain_text("Analysis required")
