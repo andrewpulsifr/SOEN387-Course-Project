@@ -3098,3 +3098,92 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Decision:** ADR-0012 supersedes only the separate approver role and its former 403 witness. Migration 006 converts all existing drafting memberships to write, preserving stable subjects, membership keys, authorship, saved outcomes and ledger history. Writers independently review each other; only the author may Apply or replay Apply after approval. Unknown-author restrictions remain unchanged.
 - **Reason:** Issue #48 under D-0178 and I-0134; CP-01, CP-04, CP-09, CP-12, CP-18, CP-20, CP-23, CP-33 and CP-34. Reopened CR-26 Chapter 8 section 8.5 PDF p7 and CR-29 Chapter 6 section 6.8 PDF pp14-15 support service ownership checks and ordered migrations. Shared Write is ENG; legacy database role spellings remain equivalent aliases, and older app instances must be drained.
 - **ADR:** docs/adr/0012-shared-group-write-permission.md
+
+## I-0144 · issue · 2026-12-01 11:24
+
+- **Stage:** 4
+- **Title:** Configured review model unavailable
+- **Body:** The read-only Standards codex exec review exited 1 before reviewing: configured model gpt-6.2-sol is not supported by this ChatGPT account (model_not_in_accessible_catalog). It also reported unavailable optional MCP transport at loopback. Inspect the local model catalog and rerun the authorized review with a supported model; no repository or credential configuration changes.
+- **Ticket:** #48
+
+## I-0145 · issue · 2026-12-01 11:37
+
+- **Stage:** 4
+- **Title:** Review sandbox could not fetch the issue
+- **Body:** The first Spec codex exec review reported GitHub unreachable and therefore reviewed only the supplied requirements. The parent process successfully fetched the exact issue #48 body with gh into a temporary file. Repeat the full Spec axis using that local source before closing.
+- **Ticket:** #48
+
+## X-0094 · ai-correction · 2026-12-01 11:44
+
+- **Stage:** 4
+- **Ticket:** #48
+- **Produced:** Initial author guidance compared context().profile to the proposal author.
+- **Fault:** Readability review found that context exposes subject, not profile. Use context().subject; both Chromium directions verify the author and independent reviewer messages.
+- **Fix SHA:** 61b76ee
+- **Found by:** review-agent
+
+## X-0095 · ai-correction · 2026-12-01 11:44
+
+- **Stage:** 4
+- **Ticket:** #48
+- **Produced:** Seed validation initially rejected legacy member/approver rows even though the migration and services retained them as Write aliases.
+- **Fault:** Deployment compatibility review exposed inconsistent startup behavior. Normalize aliases only for validation, preserve stored rows, and add failing-then-passing restart cases for both spellings.
+- **Fix SHA:** 61b76ee
+- **Found by:** review-agent
+
+## X-0096 · ai-correction · 2026-12-01 11:44
+
+- **Stage:** 4
+- **Ticket:** #48
+- **Produced:** The existing Apply browser assertion expected the prior note without the new author-only guidance.
+- **Fault:** The behavior intentionally gained an authorship explanation. Preserve its full exact-message assertion with the added guidance; the real non-author 403 and author receipt/replay checks remain.
+- **Fix SHA:** 61b76ee
+- **Found by:** review-agent
+
+## X-0097 · ai-correction · 2026-12-01 11:44
+
+- **Stage:** 4
+- **Ticket:** #48
+- **Produced:** The frontend role-boundary assertion still expected two role-label reads.
+- **Fault:** The shared Write label needs only the outsider comparison. Require exactly that one role read and keep all permission, SQL, signing, finance and storage boundary checks.
+- **Fix SHA:** 0548b31
+- **Found by:** review-agent
+
+## X-0098 · ai-correction · 2026-12-01 11:44
+
+- **Stage:** 4
+- **Ticket:** #48
+- **Produced:** The startup migration assertion still expected five recorded steps.
+- **Fault:** Migration 006 was added but the startup regression was omitted from the migration expectation pass. Require six recorded steps; both startup tests pass.
+- **Fix SHA:** 8f3f394
+- **Found by:** review-agent
+
+## X-0099 · ai-correction · 2026-12-01 11:44
+
+- **Stage:** 4
+- **Ticket:** #48
+- **Produced:** The expanded populated-upgrade snapshot used a nonexistent analysis_outbox table.
+- **Fault:** Self-review expansion used an inferred table name instead of the existing outbox schema. Snapshot the actual outbox table, retaining populated READY scenarios, reviews, saved commands and ledger history in the preservation assertion.
+- **Fix SHA:** c6e8a17
+- **Found by:** review-agent
+
+## I-0146 · issue · 2026-12-01 12:46
+
+- **Stage:** 4
+- **Title:** Validation interrupted by browser timing and Docker DNS failures
+- **Body:** Second full run: 1004 passed, six failed, zero skipped. Existing browser history/proposal/sign-in cases timed out during table reads or sign-in; both launcher builds failed resolving auth.docker.io; the idle-timeout recovery test observed one local callback after worker.database_unavailable. Ticket-specific cases passed. Diagnose and rerun the affected checks, then require a completely green full suite before any closing commit or push. Do not change credentials, .env or main-project volumes.
+- **Ticket:** #48
+
+## D-0187 · decision · 2026-12-01 12:48
+
+- **Stage:** 4
+- **Title:** Class alignment #48
+- **Decision:** Matches the pre-coding Class alignment comment: ownership, group membership, self-review and author-only Apply checks remain in ProposalService; migration 006 is ordered and recorded and preserves pre-existing membership keys, subjects, authorship, reviews, READY scenarios, outbox rows, outcomes and ledger effects. Both independent read-only review axes passed against START 02a37b8177a04077d299e2401de5a3f39be7b8e4 after test corrections.
+- **Reason:** TAUGHT CR-26 Chapter 8 section 8.5 PDF p7 supports service-level item checks; TAUGHT CR-29 Chapter 6 section 6.8 PDF pp14-15 supports migration mechanics. EXT database membership replaces scopes; ENG D-0178 and ADR-0012 choose shared Write and preserve independent review followed by author-only Apply. The successor ADR and D-0186 replace the former separate approver role and use self-review/non-author Apply as the 403 witness; immutable terms, freshness and worker guarantees stay as previously accepted.
+
+## D-0188 · decision · 2026-12-01 12:54
+
+- **Stage:** 4
+- **Title:** Shared Write verification #48
+- **Decision:** Final full python3 -m pytest passed 1010 tests with zero skips in 310.39 seconds. Both independent Standards and Spec reviews passed against START 02a37b8177a04077d299e2401de5a3f39be7b8e4. The disposable Compose/Chromium flow passed both Writer directions, provider-backed READY, self-review/non-author Apply 403, author receipts, Portfolio refresh and copied-link 404. Conformance exercised 54 pairs, with 17 named infrastructure exemptions and zero untested pairs.
+- **Reason:** Acceptance criteria for #48 are covered by populated migration, public HTTP and two-profile Chromium tests, the successor ADR-0012 and D-0186 pointer, updated contract/glossary/demo and D-0187 Class alignment entry. X-0094 through X-0099 record fixed findings; I-0142 through I-0146 record recovered environment failures. Final evidence is _internal/frontend/evidence/shared-write-48.md. Only disposable project resources were removed; .env, credentials and main volumes were preserved. Older app instances must be drained before enabling write memberships.
