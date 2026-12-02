@@ -282,7 +282,7 @@ Reset the ordinary stack to a clean seed again for the backup.</p>
 <p>ClearFolio lets a group review and approve trades in one shared paper portfolio. Today I&#39;ll show the running service, its published contract, safe concurrent commits, and a small workspace that uses the same six operations. The asynchronous worker and outbox and the separate mock price provider move to Week 12. The 202 and status-URL interaction is already in place.</p>
 </blockquote>
 <p>Members draft BUY or SELL proposals and request a scenario comparing current and proposed holdings, mean return and volatility. Each READY scenario also stores a 61-point history: a growth index and a 20-return rolling volatility. Approvers commit the version they reviewed. Each successful commit writes one ledger transaction. There are two seeded groups.</p>
-<p class="lead lead-look"><strong class="label">Source:</strong><span class="lead-body"> <a href="../../docs/milestone-brief.md">milestone brief</a>, <a href="../../docs/adr/0002-synchronous-scenario-analysis.md" data-source="docs/adr/0002-synchronous-scenario-analysis.md" data-line="1">ADR 0002</a>.</span></p>
+<p class="lead lead-look"><strong class="label">Source:</strong><span class="lead-body"> <a href="https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/c4f333e/docs/milestone-brief.md">milestone brief</a>, <a href="https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/c4f333e/docs/adr/0002-synchronous-scenario-analysis.md" data-source="docs/adr/0002-synchronous-scenario-analysis.md" data-line="1">ADR 0002</a>.</span></p>
 <h3 id="architecture-next-two-minutes">Architecture next two minutes</h3>
 <p>Say these in order while pointing to the contract or code:</p>
 <ol>
@@ -293,7 +293,7 @@ Reset the ordinary stack to a clean seed again for the backup.</p>
 <li><strong>Startup:</strong> Flask, gunicorn with debug off, PostgreSQL 17 and Compose. Migrations and non-destructive seeding run before serving.</li>
 <li><strong>Identity:</strong> an HS256 token says who the caller is. Current database membership decides what the caller may do in a group, including during replay.</li>
 </ol>
-<p class="lead lead-look"><strong class="label">Open if asked:</strong><span class="lead-body"> <a href="../../contracts/clearfolio-openapi.yaml" data-source="contracts/clearfolio-openapi.yaml" data-line="1">OpenAPI</a>, <a href="../../clearfolio/app.py#L23" data-source="clearfolio/app.py" data-line="23"><code>create_app</code></a>, <a href="../../clearfolio/wsgi.py#L17" data-source="clearfolio/wsgi.py" data-line="17"><code>build_app</code></a>, <a href="../../docs/adr/0004-token-identity-and-database-authorization.md" data-source="docs/adr/0004-token-identity-and-database-authorization.md" data-line="1">ADR 0004</a>.</span></p>
+<p class="lead lead-look"><strong class="label">Open if asked:</strong><span class="lead-body"> <a href="https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/c4f333e/contracts/clearfolio-openapi.yaml" data-source="contracts/clearfolio-openapi.yaml" data-line="1">OpenAPI</a>, <a href="https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/c4f333e/clearfolio/app.py#L23" data-source="clearfolio/app.py" data-line="23"><code>create_app</code></a>, <a href="https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/c4f333e/clearfolio/wsgi.py#L17" data-source="clearfolio/wsgi.py" data-line="17"><code>build_app</code></a>, <a href="https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/c4f333e/docs/adr/0004-token-identity-and-database-authorization.md" data-source="docs/adr/0004-token-identity-and-database-authorization.md" data-line="1">ADR 0004</a>.</span></p>
 <h3 id="hardest-problem-final-two-minutes">Hardest problem final two minutes</h3>
 <p>Two approvers can each read CAD100 and each try to spend CAD80. Without protection, two ledger rows record CAD160 while a stale balance write displays CAD20. The unsafe test adapter makes this happen deterministically.</p>
 <table>
@@ -316,7 +316,7 @@ Reset the ordinary stack to a clean seed again for the backup.</p>
 <td>An exact retry returns the stored result without trading again.</td>
 </tr>
 </tbody></table>
-<p>READ COMMITTED lets the waiting commit re-read the winner&#39;s state and return a business 409. See <a href="../../docs/adr/0003-portfolio-lock-and-version.md" data-source="docs/adr/0003-portfolio-lock-and-version.md" data-line="1">ADR 0003</a> and <a href="../../docs/adr/0005-durable-idempotency-outcomes.md" data-source="docs/adr/0005-durable-idempotency-outcomes.md" data-line="1">ADR 0005</a>.</p>
+<p>READ COMMITTED lets the waiting commit re-read the winner&#39;s state and return a business 409. See <a href="https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/c4f333e/docs/adr/0003-portfolio-lock-and-version.md" data-source="docs/adr/0003-portfolio-lock-and-version.md" data-line="1">ADR 0003</a> and <a href="https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/c4f333e/docs/adr/0005-durable-idempotency-outcomes.md" data-source="docs/adr/0005-durable-idempotency-outcomes.md" data-line="1">ADR 0005</a>.</p>
 <p class="lead lead-look"><strong class="label">Next:</strong><span class="lead-body"> move to the workspace and start the seven-minute demo.</span></p>
 
     <div class="place-marker"><label><input type="checkbox" data-place="2"> Mark this section practiced</label></div>
@@ -389,7 +389,7 @@ Reset the ordinary stack to a clean seed again for the backup.</p>
 </tr>
 </tbody></table>
 <p class="lead lead-say"><strong class="label">Say:</strong><span class="lead-body"> &quot;These match an independent exact-fraction oracle. The history has 61 dated points, and the rolling line starts on September 21 because it needs 20 returns. It&#39;s a historical illustration, not a forecast.&quot;</span></p>
-<p class="lead lead-look"><strong class="label">Source:</strong><span class="lead-body"> <a href="../frontend/evidence/independent-history-oracle.md">history oracle</a>.</span></p>
+<p class="lead lead-look"><strong class="label">Source:</strong><span class="lead-body"> <a href="https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/c4f333e/_internal/frontend/evidence/independent-history-oracle.md">history oracle</a>.</span></p>
 <p class="lead lead-say"><strong class="label">Say:</strong><span class="lead-body"> &quot;Analysis completes synchronously behind the 202 contract today. Week 12 changes the internals.&quot;</span></p>
 <h3 id="step-5-commit-as-a-member">Step 5 Commit as a member<span class="badge">170 to 200 s</span></h3>
 <p class="lead lead-state"><strong class="label">Role:</strong><span class="lead-body"> tab A, <code>g1-member</code>.</span></p>
@@ -516,7 +516,7 @@ docker compose exec -T api python3 -m clearfolio.auth g2-member
 <td>0.00509</td>
 </tr>
 </tbody></table>
-<p>See the <a href="../../docs/risk-fixture-oracle.md">risk oracle</a>.</p>
+<p>See the <a href="https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/c4f333e/docs/risk-fixture-oracle.md">risk oracle</a>.</p>
 <p class="lead lead-do"><strong class="label">Do:</strong><span class="lead-body"> reload <code>/docs</code>, authorize as <code>g1-approver1</code> and <code>POST /groups/1/proposals/1/commit</code> with key <code>demo-commit-1</code> and body:</span></p>
 <p class="code-caption">JSON body</p>
 <pre><code class="language-json">{&quot;scenarioId&quot;:1,&quot;expectedVersion&quot;:0}
@@ -582,103 +582,103 @@ BASE=http://127.0.0.1:8001 sh scripts/demo_curl.sh
 <details>
 <summary class="summary-plain">Why Flask rather than the proposal's FastAPI</summary>
 
-<p>The chosen stack reuses the Assignment 2 structure and workflow and keeps the contract. See <a href="../../docs/adr/0001-flask-stack.md" data-source="docs/adr/0001-flask-stack.md" data-line="1">ADR 0001</a>.</p>
+<p>The chosen stack reuses the Assignment 2 structure and workflow and keeps the contract. See <a href="https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/c4f333e/docs/adr/0001-flask-stack.md" data-source="docs/adr/0001-flask-stack.md" data-line="1">ADR 0001</a>.</p>
 </details>
 
 <details>
 <summary class="summary-plain">Why 202 when the scenario is ready immediately</summary>
 
-<p>The proposal requires the 202/status-URL interaction. The milestone computes synchronously; Week 12 can add a worker and outbox behind that interaction. QUEUED, RUNNING and FAILED already exist in the contract. See <a href="../../docs/adr/0002-synchronous-scenario-analysis.md" data-source="docs/adr/0002-synchronous-scenario-analysis.md" data-line="1">ADR 0002</a>.</p>
+<p>The proposal requires the 202/status-URL interaction. The milestone computes synchronously; Week 12 can add a worker and outbox behind that interaction. QUEUED, RUNNING and FAILED already exist in the contract. See <a href="https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/c4f333e/docs/adr/0002-synchronous-scenario-analysis.md" data-source="docs/adr/0002-synchronous-scenario-analysis.md" data-line="1">ADR 0002</a>.</p>
 </details>
 
 <details>
 <summary class="summary-plain">Why both a lock and a version</summary>
 
-<p>The lock serializes overlapping commits. The version rejects an obsolete analysis reviewed across separate requests. No lock is held during human review. See <a href="../../docs/adr/0003-portfolio-lock-and-version.md" data-source="docs/adr/0003-portfolio-lock-and-version.md" data-line="1">ADR 0003</a>.</p>
+<p>The lock serializes overlapping commits. The version rejects an obsolete analysis reviewed across separate requests. No lock is held during human review. See <a href="https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/c4f333e/docs/adr/0003-portfolio-lock-and-version.md" data-source="docs/adr/0003-portfolio-lock-and-version.md" data-line="1">ADR 0003</a>.</p>
 </details>
 
 <details>
 <summary class="summary-plain">Why READ COMMITTED and what is retried</summary>
 
-<p>After a lock wait, fresh statement snapshots let the service return a precise business 409. The service retries a whole transaction only for deadlock 40P01, at most three attempts in all; exhaustion gives 503 and leaves a new key unbound. A switch to REPEATABLE READ can introduce 40001 aborts that currently become 503. Read-only snapshots still use REPEATABLE READ. See <a href="../../docs/adr/0003-portfolio-lock-and-version.md" data-source="docs/adr/0003-portfolio-lock-and-version.md" data-line="1">ADR 0003</a>, <a href="../../docs/adr/0006-refresh-analysis-and-approval.md" data-source="docs/adr/0006-refresh-analysis-and-approval.md" data-line="1">ADR 0006</a> and <a href="../../clearfolio/services/proposals.py#L110" data-source="clearfolio/services/proposals.py" data-line="110"><code>commit</code></a>.</p>
+<p>After a lock wait, fresh statement snapshots let the service return a precise business 409. The service retries a whole transaction only for deadlock 40P01, at most three attempts in all; exhaustion gives 503 and leaves a new key unbound. A switch to REPEATABLE READ can introduce 40001 aborts that currently become 503. Read-only snapshots still use REPEATABLE READ. See <a href="https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/c4f333e/docs/adr/0003-portfolio-lock-and-version.md" data-source="docs/adr/0003-portfolio-lock-and-version.md" data-line="1">ADR 0003</a>, <a href="https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/c4f333e/docs/adr/0006-refresh-analysis-and-approval.md" data-source="docs/adr/0006-refresh-analysis-and-approval.md" data-line="1">ADR 0006</a> and <a href="https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/c4f333e/clearfolio/services/proposals.py#L110" data-source="clearfolio/services/proposals.py" data-line="110"><code>commit</code></a>.</p>
 </details>
 
 <details>
 <summary class="summary-plain">How is idempotency scoped and what is stored</summary>
 
-<p>A key is unique per group. Method, path and exact body bytes identify the request; token bytes do not. Authorized business 201 and 409 outcomes are stored atomically with the command and kept for the database lifetime. Validation, access, hidden-resource and infrastructure failures do not bind a new key. Current role is checked before replay. Key reuse returns the proposal-mandated 409, adapting the course example&#39;s 422. See <a href="../../docs/adr/0005-durable-idempotency-outcomes.md" data-source="docs/adr/0005-durable-idempotency-outcomes.md" data-line="1">ADR 0005</a>.</p>
+<p>A key is unique per group. Method, path and exact body bytes identify the request; token bytes do not. Authorized business 201 and 409 outcomes are stored atomically with the command and kept for the database lifetime. Validation, access, hidden-resource and infrastructure failures do not bind a new key. Current role is checked before replay. Key reuse returns the proposal-mandated 409, adapting the course example&#39;s 422. See <a href="https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/c4f333e/docs/adr/0005-durable-idempotency-outcomes.md" data-source="docs/adr/0005-durable-idempotency-outcomes.md" data-line="1">ADR 0005</a>.</p>
 </details>
 
 <details>
 <summary class="summary-plain">Why claim the key before the portfolio lock</summary>
 
-<p>A replay returns the saved result without being judged against newer portfolio state, and concurrent duplicates queue on the unique key insertion. See <a href="../../clearfolio/services/proposals.py#L121" data-source="clearfolio/services/proposals.py" data-line="121"><code>_commit_once</code></a> and <a href="../../docs/concurrency-evidence.md">concurrency evidence</a>.</p>
+<p>A replay returns the saved result without being judged against newer portfolio state, and concurrent duplicates queue on the unique key insertion. See <a href="https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/c4f333e/clearfolio/services/proposals.py#L121" data-source="clearfolio/services/proposals.py" data-line="121"><code>_commit_once</code></a> and <a href="https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/c4f333e/docs/concurrency-evidence.md">concurrency evidence</a>.</p>
 </details>
 
 <details>
 <summary class="summary-plain">How do you know the oversell is real</summary>
 
-<p>Real routes and service logic run against PostgreSQL. Only the injected test adapter changes: it skips the lock and holds both requests after checks with a barrier. Production config cannot select it. Ledger reconciliation proves the stale-write contradiction. See <a href="../../tests/unsafe_adapter.py#L15" data-source="tests/unsafe_adapter.py" data-line="15">unsafe adapter</a>, <a href="../../tests/test_races.py#L16" data-source="tests/test_races.py" data-line="16"><code>test_races.py</code></a>.</p>
+<p>Real routes and service logic run against PostgreSQL. Only the injected test adapter changes: it skips the lock and holds both requests after checks with a barrier. Production config cannot select it. Ledger reconciliation proves the stale-write contradiction. See <a href="https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/c4f333e/tests/unsafe_adapter.py#L15" data-source="tests/unsafe_adapter.py" data-line="15">unsafe adapter</a>, <a href="https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/c4f333e/tests/test_races.py#L16" data-source="tests/test_races.py" data-line="16"><code>test_races.py</code></a>.</p>
 </details>
 
 <details>
 <summary class="summary-plain">Why HS256 and why keep roles out of tokens</summary>
 
-<p>One service mints locally and verifies, so a shared secret keeps configuration simple. Whoever holds it can mint; minting is CLI-only. Algorithm, issuer, audience and time checks are strict. Database roles make revocation effective on the next request, including replay. This adapts Chapter 8&#39;s RS256 example. See <a href="../../docs/adr/0004-token-identity-and-database-authorization.md" data-source="docs/adr/0004-token-identity-and-database-authorization.md" data-line="1">ADR 0004</a>.</p>
+<p>One service mints locally and verifies, so a shared secret keeps configuration simple. Whoever holds it can mint; minting is CLI-only. Algorithm, issuer, audience and time checks are strict. Database roles make revocation effective on the next request, including replay. This adapts Chapter 8&#39;s RS256 example. See <a href="https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/c4f333e/docs/adr/0004-token-identity-and-database-authorization.md" data-source="docs/adr/0004-token-identity-and-database-authorization.md" data-line="1">ADR 0004</a>.</p>
 </details>
 
 <details>
 <summary class="summary-plain">Where does the workspace get tokens</summary>
 
-<p>From <code>GET /demo/bootstrap</code>, which exists only in demo mode and answers only a loopback Host. The launcher generates a new secret for each launch. At startup the API mints one-hour tokens for the eight seeded subjects and keeps them in memory. The page keeps them out of the DOM and browser storage. See <a href="../../clearfolio/services/demo.py" data-source="clearfolio/services/demo.py" data-line="1"><code>services/demo.py</code></a>.</p>
+<p>From <code>GET /demo/bootstrap</code>, which exists only in demo mode and answers only a loopback Host. The launcher generates a new secret for each launch. At startup the API mints one-hour tokens for the eight seeded subjects and keeps them in memory. The page keeps them out of the DOM and browser storage. See <a href="https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/c4f333e/clearfolio/services/demo.py" data-source="clearfolio/services/demo.py" data-line="1"><code>services/demo.py</code></a>.</p>
 </details>
 
 <details>
 <summary class="summary-plain">Why do the numbers differ from the oracle</summary>
 
-<p>Each stack selects one price fixture. The ordinary stack uses prices-v1, which the <a href="../../docs/risk-fixture-oracle.md">risk oracle</a> covers. The demo launcher uses prices-demo-v2, which the <a href="../frontend/evidence/independent-history-oracle.md">history oracle</a> covers. Compare a screen with the oracle for its own fixture.</p>
+<p>Each stack selects one price fixture. The ordinary stack uses prices-v1, which the <a href="https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/c4f333e/docs/risk-fixture-oracle.md">risk oracle</a> covers. The demo launcher uses prices-demo-v2, which the <a href="https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/c4f333e/_internal/frontend/evidence/independent-history-oracle.md">history oracle</a> covers. Compare a screen with the oracle for its own fixture.</p>
 </details>
 
 <details>
 <summary class="summary-plain">Why 404 for outsiders and 403 for a member</summary>
 
-<p>404 avoids revealing whether a hidden group exists. 403 says the caller belongs to this group but lacks the approver role for this action. See <a href="../../clearfolio/services/proposals.py#L191" data-source="clearfolio/services/proposals.py" data-line="191"><code>_authorize</code></a>.</p>
+<p>404 avoids revealing whether a hidden group exists. 403 says the caller belongs to this group but lacks the approver role for this action. See <a href="https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/c4f333e/clearfolio/services/proposals.py#L191" data-source="clearfolio/services/proposals.py" data-line="191"><code>_authorize</code></a>.</p>
 </details>
 
 <details>
 <summary class="summary-plain">What should an approver do with an old scenario</summary>
 
-<p>After <code>STALE_PORTFOLIO</code>, request a fresh scenario, review it, and commit with a fresh key. There is no automatic approval or queue. In the workspace that is <strong>Analyze again</strong>, then <strong>Commit proposal</strong>. See <a href="../../docs/adr/0006-refresh-analysis-and-approval.md" data-source="docs/adr/0006-refresh-analysis-and-approval.md" data-line="1">ADR 0006</a>.</p>
+<p>After <code>STALE_PORTFOLIO</code>, request a fresh scenario, review it, and commit with a fresh key. There is no automatic approval or queue. In the workspace that is <strong>Analyze again</strong>, then <strong>Commit proposal</strong>. See <a href="https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/c4f333e/docs/adr/0006-refresh-analysis-and-approval.md" data-source="docs/adr/0006-refresh-analysis-and-approval.md" data-line="1">ADR 0006</a>.</p>
 </details>
 
 <details>
 <summary class="summary-plain">How were the risk numbers checked</summary>
 
-<p>An independent exact-fraction derivation supplies each oracle, and tests compare to 1e-12. There are 60 daily returns and sample variance divides by 59. The rolling volatility uses 20 returns and divides by 19. See the <a href="../../docs/risk-fixture-oracle.md">risk oracle</a>.</p>
+<p>An independent exact-fraction derivation supplies each oracle, and tests compare to 1e-12. There are 60 daily returns and sample variance divides by 59. The rolling volatility uses 20 returns and divides by 19. See the <a href="https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/c4f333e/docs/risk-fixture-oracle.md">risk oracle</a>.</p>
 </details>
 
 <details>
 <summary class="summary-plain">What stops stack traces leaking</summary>
 
-<p>Debug defaults off and exception propagation is disabled. Error handlers return the generic contract envelope and log unexpected details only server-side. Framework statuses are folded into the contract catalog. See <a href="../../clearfolio/routes/errors.py#L58" data-source="clearfolio/routes/errors.py" data-line="58"><code>errors.py</code></a>, <a href="../../clearfolio/app.py#L23" data-source="clearfolio/app.py" data-line="23"><code>app.py</code></a>.</p>
+<p>Debug defaults off and exception propagation is disabled. Error handlers return the generic contract envelope and log unexpected details only server-side. Framework statuses are folded into the contract catalog. See <a href="https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/c4f333e/clearfolio/routes/errors.py#L58" data-source="clearfolio/routes/errors.py" data-line="58"><code>errors.py</code></a>, <a href="https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/c4f333e/clearfolio/app.py#L23" data-source="clearfolio/app.py" data-line="23"><code>app.py</code></a>.</p>
 </details>
 
 <details>
 <summary class="summary-plain">Does data survive restart</summary>
 
-<p>The named volume persists. Migrations are recorded under an advisory lock, and seeding preserves existing rows and refuses partial initialization. The standalone restart harness commits, restarts the database container, and compares state and replay. It is separate from pytest because it restarts containers. See <a href="../../scripts/run_restart.py" data-source="scripts/run_restart.py" data-line="1"><code>run_restart.py</code></a>.</p>
+<p>The named volume persists. Migrations are recorded under an advisory lock, and seeding preserves existing rows and refuses partial initialization. The standalone restart harness commits, restarts the database container, and compares state and replay. It is separate from pytest because it restarts containers. See <a href="https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/c4f333e/scripts/run_restart.py" data-source="scripts/run_restart.py" data-line="1"><code>run_restart.py</code></a>.</p>
 </details>
 
 <details>
 <summary class="summary-plain">How were coding tools supervised and corrected</summary>
 
-<p>The owner approved the plan, decisions, ADRs and tickets. Coding agents implemented tickets one at a time with tests and review. The journal records 55 fixed findings as corrections, including a key regex accepting a trailing newline (X-0002), a version-range test using the wrong integer width (X-0015) and Swagger contacting an external validator (X-0017). The owner found X-0016. See the <a href="../../_internal/docs/project-journal.md">project journal</a>.</p>
+<p>The owner approved the plan, decisions, ADRs and tickets. Coding agents implemented tickets one at a time with tests and review. The journal records 55 fixed findings as corrections, including a key regex accepting a trailing newline (X-0002), a version-range test using the wrong integer width (X-0015) and Swagger contacting an external validator (X-0017). The owner found X-0016. See the <a href="https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/c4f333e/_internal/docs/project-journal.md">project journal</a>.</p>
 </details>
 
 <details>
 <summary class="summary-plain">What is next for Week 12</summary>
 
-<p>The worker and outbox, the separately deployed mock price provider, and a stability measure such as timeout/retry or a circuit breaker. The published scenario interaction is already in place, and the custom client shipped as the workspace. See <a href="../../docs/milestone-brief.md">milestone brief</a>.</p>
+<p>The worker and outbox, the separately deployed mock price provider, and a stability measure such as timeout/retry or a circuit breaker. The published scenario interaction is already in place, and the custom client shipped as the workspace. See <a href="https://github.com/andrewpulsifr/SOEN387-Course-Project/blob/c4f333e/docs/milestone-brief.md">milestone brief</a>.</p>
 </details>
 
     <div class="place-marker"><label><input type="checkbox" data-place="5"> Mark this section practiced</label></div>

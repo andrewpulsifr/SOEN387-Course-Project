@@ -1,640 +1,245 @@
 # Learn the ClearFolio code
 
-**Goal:** explain a commit from the request header to the ledger row, then identify where to change its behavior.
+Follow one proposal from draft to analysis, independent review and the ledger. Then practice explaining where a change belongs and which test would prove it.
 
-> **Key idea:** a member proposes a trade; a scenario describes its effect at one portfolio version; an approver commits it. The service checks permission and freshness, then stores the trade and its replay result in one transaction.
+**Code revision** `c4d4574`. The examples use the packaged `prices-demo-v2` fixture and the two-Writer workflow verified in ticket #52. Proposal and scenario IDs are assigned at runtime. The accompanying [final-demo guide](final-demo.md) uses the same trade.
 
-**Code snapshot:** `c4f333e`, reviewed 16 November 2026. Source links name functions as well as lines so you can find them after an edit. Browser source panels contain a build-time snapshot; rebuild after changing code.
-
-Since the first edition (`40bad73`) three things were added. Each READY scenario stores a dated history. A plain HTML/JS workspace in `frontend/` calls the same six operations. `scripts/demo.py` launches an isolated demo stack that uses the prices-demo-v2 fixture. The commit path traced below is unchanged.
-
-| What you need now | Read | Rough planning time |
-| --- | --- | --- |
-| Understand the shape | The example below, then section 4 | 5 to 10 minutes |
-| Follow the decisions | Sections 1 to 3 with the code open | 20 to 35 minutes |
-| Make one change | One drill in section 5 | 20 to 45 minutes |
-| Test your understanding | Five questions from section 6 | 5 to 15 minutes |
-
-These are estimates, not targets. Stop after any checkpoint. On return, use the section heading and its **Next** cue.
-
-**Words used here:** a *proposal* stores trade terms; a *scenario* stores analysis at a version; the *portfolio* stores current cash and holdings; the *ledger* records executed trades. An *idempotency key* identifies one exact commit request. See the [project glossary](../../GLOSSARY.md).
-
-## 1 Follow one real commit
-
-> **Key idea:** the HTTP layer translates the request; the service owns the decision and transaction; the data layer executes SQL.
-
-```text
-Request → authentication → route → service → data layer → ledger
-                                      ↘ pure trade rules
-```
-
-### Start with the state change
-
-Group 1 starts with CAD100, one A, and version 0. Proposal 1 is BUY 1 B. Scenario 1 is READY and was analyzed at version 0. The caller is `g1-approver1`.
-
-```http
-POST /groups/1/proposals/1/commit
-Authorization: Bearer <token for g1-approver1>
-Idempotency-Key: demo-commit-1
-Content-Type: application/json
-
-{"scenarioId": 1, "expectedVersion": 0}
-```
-
-> **Expect:** 201, `transactionId: 1`, `portfolioVersion: 1`, `cashCad: "0.00"`, and one A plus one B. One ledger row is stored. These IDs assume a clean seed and this first trade; an existing database may have different IDs.
-
-### Checkpoint 1 Authenticate before entering the route
-
-`authenticated` verifies the token and puts its subject in `g.subject`. A subject answers **who**; it does not grant a group role. No database query has happened at this point.
-
-**Open:** [`authenticated`](../../clearfolio/routes/auth.py#L11) → [`TokenAuth.verify`](../../clearfolio/auth.py#L51).
-
-<details>
-<summary>Inspect token verification and request setup</summary>
-
-The header must split into a bearer scheme and one token; the scheme comparison is case-insensitive. PyJWT verifies the signature, issuer, audience, and expiration with the accepted algorithm pinned to HS256. `sub`, `iss`, `aud`, `iat`, and `exp` are required. `InvalidToken` becomes 401.
-
-Before routing, [`request_log.register`](../../clearfolio/routes/request_log.py#L40) records a start time and accepts a caller's `X-Request-ID` only if it matches `[A-Za-z0-9-]{1,64}`; otherwise it creates a UUID. Flask's integer path converters reject nonnumeric IDs before the view runs.
-
-</details>
-
-### Checkpoint 2 Let the route translate HTTP
-
-The route checks the caller's current approver role **before parsing the body**. It then parses JSON, validates the body and key against the contract, and passes the values to the service.
-
-**Open:** [`routes.proposals.commit`](../../clearfolio/routes/proposals.py#L27) and [`validate_commit_request`](../../clearfolio/validation.py#L39).
-
-Keep the raw body bytes in view: the service hashes those bytes. Two JSON bodies with different spacing are different requests for idempotency, even if they parse to the same object.
-
-<details>
-<summary>Inspect parsing and validation failures</summary>
-
-[`request_json`](../../clearfolio/routes/json_body.py#L8) translates malformed or excessively nested JSON into a contract error. Runtime validation reads the request schema from [OpenAPI](../../contracts/clearfolio-openapi.yaml). An invalid body or key returns 400 before anything is stored. A member's malformed commit still returns 403 because authorization came first; [`test_commit.py`](../../tests/test_commit.py#L67) verifies that order.
-
-</details>
-
-### Checkpoint 3 Start one unit of work
-
-`commit` tries the whole transaction at most three times, retrying only deadlocks. `_commit_once` opens a READ COMMITTED session and rechecks the caller's role inside that transaction.
-
-**Open:** [`ProposalService.commit`](../../clearfolio/services/proposals.py#L110), [`_commit_once`](../../clearfolio/services/proposals.py#L121), and [`PostgresProposalRepository.session`](../../clearfolio/db/proposals.py#L19).
-
-The transaction boundary is the service's `with self.repository.session()` block. A clean exit commits; an exception rolls back. The data layer supplies that transaction mechanism, while the service decides which operations belong together.
-
-### Checkpoint 4 Claim or replay the key
-
-Before taking the portfolio lock, the service checks integer ranges, hashes the raw body, and claims `(group, key)`. If that key already identifies this same method, path, and hash, it returns the stored outcome.
-
-**Open:** [`_commit_once`](../../clearfolio/services/proposals.py#L121) and [`claim_key`](../../clearfolio/db/proposals.py#L68).
-
-**Remember:** permission is checked again even for a replay. Another current approver in the same group may replay; a revoked approver may not.
-
-<details>
-<summary>Inspect key outcomes and rollback behavior</summary>
-
-| Situation | Result |
+| If you have time for | Start here |
 | --- | --- |
-| Same group, key, method, path, and bytes | Original 201 or stored business 409 body |
-| Existing key with a different request | 409 `IDEMPOTENCY_KEY_REUSED`; original outcome remains |
-| New authorized business success or conflict | Store 201 or 409 in the command transaction |
-| Invalid range for stored scenario ID or version | 422 before the key is claimed |
-| 400, 401, 403, 404, or infrastructure failure | Does not bind a new key |
+| One pass through the system | Follow the proposal through Sections 1–4. |
+| One defense exercise | Pick a drill in Section 5. |
+| Five minutes of recall | Use the questions in Section 6. |
 
-A business conflict is caught, saved, and raised **after** the transaction commits. Raising it inside the block would roll back its saved outcome. Other exceptions roll back the new key claim and trade writes together. See [ADR 0005](../../docs/adr/0005-durable-idempotency-outcomes.md) and [`test_idempotency.py`](../../tests/test_idempotency.py#L89).
+## 1 Start with the proposal and admit analysis
 
-</details>
+> **Key idea:** the API commits the scenario and its outbox row together before it returns 202. The worker calls the price provider in a separate process.
 
-### Checkpoint 5 Decide under the portfolio lock
+### Checkpoint 1 Follow the example
 
-The service locks the group's portfolio row, reloads the proposal, and checks the following in order. Order matters: it decides which conflict the client sees.
-
-| Order | Decision | Rejection |
-| --- | --- | --- |
-| 1 | Proposal exists in this group | 404 |
-| 2 | Proposal is not already committed | `PROPOSAL_ALREADY_COMMITTED` |
-| 3 | `expectedVersion` equals the locked portfolio version | `STALE_PORTFOLIO` with `currentVersion` |
-| 4 | Scenario belongs to this proposal and is READY | `SCENARIO_MISMATCH` or `SCENARIO_NOT_READY` |
-| 5 | Scenario was analyzed at this portfolio version | `STALE_SCENARIO` |
-| 6 | Cash or shares can fund the trade | `INSUFFICIENT_CASH` or `INSUFFICIENT_SHARES` |
-
-All named conflicts in this table return 409.
-
-**Open:** [`_commit_trade`](../../clearfolio/services/proposals.py#L156) and [`lock_portfolio`](../../clearfolio/db/proposals.py#L61).
-
-The pure [`apply_trade`](../../clearfolio/domain.py#L51) function computes new cash and holdings without mutating its input. Money uses integer cents and final fixture-date prices; formatting into decimal strings happens at the service boundary.
-
-### Checkpoint 6 Store one atomic result
-
-The transaction writes the ledger row, cash, holdings, new portfolio version, COMMITTED proposal state, and saved idempotency outcome. They commit together.
-
-**Open:** [`record_trade`](../../clearfolio/db/proposals.py#L94), [`save_commit`](../../clearfolio/db/proposals.py#L104), and [`save_outcome`](../../clearfolio/db/proposals.py#L87).
-
-<details>
-<summary>Inspect database backstops and the HTTP response</summary>
-
-The [first migration](../../clearfolio/db/migrations/001_core.sql) forbids negative cash and shares, constrains ledger amount to quantity times price, and permits one ledger transaction per proposal. The [second migration](../../clearfolio/db/migrations/002_scenarios_idempotency.sql) makes a key unique per group and requires its stored status and body to be both set or both empty.
-
-The route returns the service's dict as JSON with 201. A `TradeConflict` is translated to its body and 409 by [`routes.errors.register`](../../clearfolio/routes/errors.py#L58). The response hook adds `X-Request-ID` and logs method, path, status, and duration. It excludes headers, bodies, and tokens. See [`request_log.py`](../../clearfolio/routes/request_log.py#L48).
-
-</details>
-
-> **Check:** the client times out after the transaction commits and sends exactly the same request. Does a second ledger row appear?
-
-<details>
-<summary>Check your explanation</summary>
-
-No. After current authorization succeeds, the existing key returns the original stored response, including its `transactionId`. The replay does not run `_commit_trade` again.
-
-</details>
-
-- [ ] I can name the transaction boundary and explain the replay path.
-
-**Next:** section 2 shows where a rejected request stops.
-
-**Resume state:** group 1, approver, proposal 1, scenario 1, reviewed version 0.
-
-## 2 Find where a rejected request stops
-
-> **Key idea:** authentication asks who the caller is; authorization asks whether that caller can access this group and perform this action.
-
-| Request | Stops at | Client sees | New key bound |
-| --- | --- | --- | --- |
-| Missing, forged, expired, wrong-audience token | Authentication decorator | 401 `UNAUTHORIZED` | No |
-| Valid `g2-member` asks for group 1 portfolio | Membership check in service | 404 `NOT_FOUND` | No |
-| Valid `g1-member` commits in group 1 | Approver check, before JSON parsing | 403 `FORBIDDEN` | No |
-
-### Trace one example of each
-
-**401:** `GET /groups/1/portfolio` with a forged token reaches [`TokenAuth.verify`](../../clearfolio/auth.py#L51). PyJWT rejects the signature; [`authenticated`](../../clearfolio/routes/auth.py#L11) returns 401. The view and database never run. [`test_portfolio.py`](../../tests/test_portfolio.py#L78) proves this even with an invalid database URL.
-
-**404:** the same GET as `g2-member` passes authentication. [`read_portfolio`](../../clearfolio/services/portfolio.py#L10) opens a read-only REPEATABLE READ snapshot and reads group 1 membership. There is no matching membership, so it raises `NotFound`. Outsiders, unknown subjects, missing groups, and cross-group resources share this response to avoid revealing group existence.
-
-**403:** a commit as `g1-member` passes authentication and membership. [`_authorize`](../../clearfolio/services/proposals.py#L191) sees a member rather than an approver and raises `Forbidden`. No body parsing or key claim has happened; an approver can later use that key.
-
-<details>
-<summary>Inspect the common error envelope and other statuses</summary>
-
-[`error_response`](../../clearfolio/routes/errors.py#L43) builds a generic `code` and `message`; `STALE_PORTFOLIO` also carries `currentVersion`. Exception details never enter the client message.
-
-- Invalid schema or JSON: 400 `INVALID_REQUEST`.
-- A schema-valid trade reference outside the stored numeric range: 422 `INVALID_TRADE`.
-- Unsupported method 405 becomes contract 404; 413 and 415 become 400.
-- An unexpected exception is logged server-side and becomes 500 `INTERNAL_ERROR`.
-- Debug defaults off and `PROPAGATE_EXCEPTIONS` is false in [`create_app`](../../clearfolio/app.py#L23); the error envelope is retained even with debug enabled.
-
-See [`FRAMEWORK_STATUS`](../../clearfolio/routes/errors.py#L34), [ADR 0004](../../docs/adr/0004-token-identity-and-database-authorization.md), and [`test_auth.py`](../../tests/test_auth.py#L48).
-
-</details>
-
-> **Check:** a valid member sends a malformed commit body. Which status wins?
-
-<details>
-<summary>Check your prediction</summary>
-
-403. The commit route calls `authorize_commit` before parsing the JSON. A valid caller outside this group gets 404 at that same stage.
-
-</details>
-
-- [ ] I can explain the difference between 401, 403, and 404 using these callers.
-
-**Next:** section 3 separates the three commit protections.
-
-## 3 Match each protection to its failure
-
-> **Key idea:** the lock protects concurrent decisions; the version protects approval across time; the key protects a repeated request.
-
-| Mechanism | Concrete failure | What prevents it |
-| --- | --- | --- |
-| Portfolio row lock | Two commits both spend the same CAD100 | Decide one at a time, then read the current state |
-| Expected and analyzed versions | An approver accepts an obsolete analysis | Reject a version that no longer matches |
-| Durable idempotency outcome | A lost response causes a retry | Replay the saved result without another trade |
-
-### The lock serializes decisions
-
-Without the lock, two BUY 8 C requests can both read CAD100 and each write CAD20, eight C, version 1. The ledger records CAD160 spent while displayed cash is CAD20. A non-negative balance constraint misses this because each stale write is positive.
-
-With `FOR UPDATE`, the second commit waits until the first transaction ends. Under READ COMMITTED, subsequent reads see the winner's committed state. The proposal is reloaded **after** the lock.
-
-**Open:** [`lock_portfolio`](../../clearfolio/db/proposals.py#L61), the [unsafe adapter](../../tests/unsafe_adapter.py#L31), and the [waiting-commit test](../../tests/test_commit_concurrency.py#L17).
-
-### The version protects the review gap
-
-No lock stays open while a person reviews a scenario. If another trade changes the portfolio between review and approval, `expectedVersion` no longer matches. The service returns `STALE_PORTFOLIO` even if there is enough cash.
-
-The reader must request a new scenario, review it, and commit with a new key. Version checks alone would not serialize this code: two unlocked transactions could both read version 0 and pass the check.
-
-**Open:** [`_commit_trade`](../../clearfolio/services/proposals.py#L156), [ADR 0003](../../docs/adr/0003-portfolio-lock-and-version.md), and [ADR 0006](../../docs/adr/0006-refresh-analysis-and-approval.md).
-
-### The key protects the retry
-
-Concurrent duplicates queue on the unique key insert. If the first transaction commits, the waiting request reads and replays its outcome. If the first rolls back, the waiter can claim the key and execute the command itself.
-
-The key is claimed before the portfolio lock. A stored outcome therefore replays without being judged against a later portfolio state.
-
-**Open:** [`claim_key`](../../clearfolio/db/proposals.py#L68) and [rollback handoff coverage](../../tests/test_idempotency.py#L212).
-
-### Read the race results
-
-**Prepare:** Docker's Compose database must be running and host Python dependencies installed. The command runs on the Mac, using disposable test databases, and verifies that demo rows remain unchanged.
-
-```sh
-python3 tests/run_races.py
-```
-
-> **Expect:** the command exits successfully, and each race matches the table below.
-
-The previous measured run took about three seconds; your machine may differ. See [concurrency evidence](../../docs/concurrency-evidence.md) for the full proof.
-
-| Race | Expected result |
+| Moment | Group 1 state |
 | --- | --- |
-| Unsafe control | Two 201s; CAD160 ledger spending; CAD20 displayed; ledger-implied cash −CAD60 |
-| Two proposals, two keys | One 201, one 409 `STALE_PORTFOLIO` |
-| One proposal, two keys | One 201, one 409 `PROPOSAL_ALREADY_COMMITTED` |
-| Same request and key twice | Two identical 201s, one transaction ID, one ledger row |
+| Before the draft | CAD100, one A, Portfolio version 0 |
+| First analysis | Writer A (`g1-member`) drafts BUY 1 B, revision 1. Writer B (`g1-approver1`) requests changes after the analysis is READY. |
+| Same proposal, new terms | A changes the terms to SELL 1 A at the same ID and URL. Revision 2 needs its own READY analysis and approval. B approves revision 2. |
+| After Apply | A applies revision 2 against Portfolio version 0. The receipt records CAD200, no holdings and Portfolio version 1. |
 
-Every protected case ends with CAD20, eight C, version 1, and one ledger trade. This is a different fixture setup from the walkthrough's BUY 1 B.
+Both identities have Write permission. Their names come from the seed data. The author and reviewer are determined per proposal. Before Apply, the saved proposal, analysis and reviews describe a possible trade. The ledger and assets still describe the current Portfolio.
+
+**Open:** [Group Write permission](../../docs/adr/0012-shared-group-write-permission.md) and the [two-Writer integration check](../../tests/test_integrated_demo.py#L16).
 
 <details>
-<summary>Inspect deadlock handling and isolation choices</summary>
+<summary>Predict when the shared cash first changes</summary>
 
-SQLSTATE 40P01 is translated to `TransactionDeadlocked`; the service retries the entire unit of work, at most three total attempts. After the third failure the client gets 503 and the new key remains unbound.
-
-The current implementation does not retry serialization failures (40001). Changing commit isolation to REPEATABLE READ can cause a waiting writer or same-key insert to abort with 40001, surfaced as 503 by this adapter. Read-only REPEATABLE READ snapshots still belong in portfolio reads and scenario input capture. See drill 3, [`session`](../../clearfolio/db/proposals.py#L19), and [concurrency tests](../../tests/test_commit_concurrency.py#L98).
+Author Apply is the first step that changes assets. Drafting, analysis and review save evidence for the decision.
 
 </details>
 
-> **Check:** why does the two-proposal loser return `STALE_PORTFOLIO` rather than `INSUFFICIENT_CASH`?
+**Next:** inspect what Analyze writes before replying.
+
+### Checkpoint 2 Read the 202 response and its status URL
+
+A selects **Analyze** on revision 1. The workspace sends `POST /groups/{g}/proposals/{p}/scenarios`. The route verifies the bearer token, validates any request body and key, and passes the authenticated subject to the service. The service checks membership and proposal visibility before a keyed replay can return a result.
+
+**Open:** [workspace analyze](../../frontend/workspace.js#L1720), [scenario route](../../clearfolio/routes/scenarios.py#L14), [service admission](../../clearfolio/services/proposals.py#L153), and [202 schema](../../contracts/clearfolio-openapi.yaml#L1218).
+
+On a fresh command, the service locks Portfolio then proposal. It checks the expected revision and feasibility using the API's local fixture. It saves the terms, revision, cash, holdings, Portfolio version, expected dates and request ID with the job. One unit of work inserts the QUEUED scenario and its unique outbox event. The 202 body carries `scenarioId` and `statusUrl`. The `Location` header repeats that URL. A GET of the status URL returns the scenario status.
+
+**Open:** [locked admission](../../clearfolio/services/proposals.py#L175), [two inserts](../../clearfolio/db/proposals.py#L197), and [atomic admission test](../../tests/test_async_admission.py#L60).
 
 <details>
-<summary>Check your explanation</summary>
+<summary>Predict what a second identical POST does</summary>
 
-After the lock wait, it sees version 1. The version comparison runs before trade feasibility. For one proposal with two keys, the earlier proposal-state check finds COMMITTED first.
+An exact authorized replay returns the saved 202, the same scenario ID and location, and the original request ID. It adds no second job. If the job has finished, its status URL still returns the current saved result. See [the replay check](../../tests/test_async_admission.py#L19).
 
 </details>
 
-- [ ] I can give a different failure example for the lock, the version, and the key.
+**Next:** follow the committed outbox row to the worker.
 
-**Next:** section 4 maps the code; section 5 lets you practice one change.
+## 2 Follow the worker to the saved comparison
 
-## 4 Find the layer that owns a change
+### Checkpoint 3 Claim work and validate the data
 
-> **Key idea:** follow the responsibility, then open the file. Routes never import the database layer.
+The worker claims one eligible outbox row with `FOR UPDATE SKIP LOCKED`. It writes RUNNING on a separate connection so a poll can see that state. The outbox lock stays with the current attempt during provider calls. The worker holds no Portfolio or proposal lock during those calls. A short separate transaction later takes a proposal share lock while saving capture intent.
 
-| Responsibility | Open | What belongs here |
-| --- | --- | --- |
-| Startup | [`build_app`](../../clearfolio/wsgi.py#L17), [Dockerfile](../../Dockerfile#L18) | Migrate, seed, then create the app |
-| Wiring | [`create_app`](../../clearfolio/app.py#L23) | Environment config, price fixture selection, auth, service/repository wiring, demo credentials in demo mode, error/log hooks, six blueprints |
-| HTTP | [commit route](../../clearfolio/routes/proposals.py#L27) | Authentication, parsing, validation, service call, JSON/status |
-| Client | [`frontend/`](../../frontend/index.html), [workspace route](../../clearfolio/routes/workspace.py) | Static page and script that call the six operations; never SQL, signing or permission rules ([boundary test](../../tests/test_frontend_boundary.py)) |
-| Use cases | [`ProposalService`](../../clearfolio/services/proposals.py#L13), [portfolio service](../../clearfolio/services/portfolio.py), [demo credentials](../../clearfolio/services/demo.py) | Group authorization, transaction scope, retries; in demo mode, one-hour tokens for the seeded subjects |
-| Pure rules | [domain](../../clearfolio/domain.py), [risk](../../clearfolio/risk.py), [fixture](../../clearfolio/fixture.py) | Feasibility, integer cents, risk calculations and the history series (growth index, 20-return rolling volatility); no Flask or SQL |
-| Storage | [proposal repository](../../clearfolio/db/proposals.py), [migrations](../../clearfolio/db/migrations/001_core.sql) | SQL, constraints, connections; only this layer imports psycopg |
-| Published behavior | [OpenAPI](../../contracts/clearfolio-openapi.yaml), [contract tests](../../tests/contract.py) | Operation schemas, statuses, shared error model |
+**Open:** [outbox claim and RUNNING](../../clearfolio/db/analysis.py#L30), [worker loop](../../clearfolio/services/analysis.py#L30), [provider adapter](../../clearfolio/integrations/prices.py), and [alignment validation](../../clearfolio/analysis.py#L31).
 
-The app factory receives a repository factory. Production supplies `PostgresProposalRepository`; the race harness injects the unsafe test adapter through that seam. Deployment config cannot select it. [`test_layering.py`](../../tests/test_layering.py#L81) enforces the route/database dependency rule; [`test_races.py`](../../tests/test_races.py#L16) checks the production seam.
+The provider returns prices, date windows, and a temporary usage hold. Alignment compares exact ordered dates, fixture identity and saved valuation prices. The worker calculates from admission's cash, holdings and terms. It commits the computed result as immutable capture intent before asking the provider to capture. Successful capture publishes READY and marks the outbox done in one transaction. Request and job IDs tie those observations together in logs.
+
+**Open:** [process and capture](../../clearfolio/services/analysis.py#L61), [save intent](../../clearfolio/db/analysis.py#L48), [publish READY](../../clearfolio/db/analysis.py#L96), and [correlation tests](../../tests/test_correlated_logs.py).
 
 <details>
-<summary>Inspect startup, risk, and health entry points</summary>
+<summary>Predict the result of a missing interior price date</summary>
 
-- [`create_app`](../../clearfolio/app.py#L23) builds HTTP wiring without migrations or seeding. [`build_app`](../../clearfolio/wsgi.py#L17) performs startup database work first.
-- [`migrate`](../../clearfolio/db/migrate.py#L21) applies recorded migrations under an advisory lock. [`seed`](../../clearfolio/db/seed.py#L30) preserves existing data and refuses partial initialization.
-- [`calculate_risk`](../../clearfolio/risk.py#L30) uses 60 daily returns, a sample-variance denominator of 59, and fixed weights. From the same returns, [`growth_index`](../../clearfolio/risk.py#L62) and [`rolling_volatility`](../../clearfolio/risk.py#L72) build the saved history. The independent [risk oracle](../../docs/risk-fixture-oracle.md) explains the numbers.
-- [`health.py`](../../clearfolio/routes/health.py#L16) separates process liveness from readiness; [database readiness](../../clearfolio/db/health.py#L6) checks reachability and migration state.
-
-Course anchors: Chapters 5 and 6 for layers and service-owned transactions, Chapter 2 section 2.8 for contract first, Chapter 7 for locks and versions, and Chapter 8 for identity and resource authorization. [Course references](../course/course-references.md) records the source locations and how ClearFolio extends each pattern.
+The comparison requires aligned dates across all securities in the saved window. An incorrect interior date fails even when the provider supplies the expected count and last date. Invalid provider data leads to compensation and a terminal outcome. The ledger stays unchanged. See [worker recovery and alignment](../../docs/async-analysis.md).
 
 </details>
 
-> **Check:** you add a portfolio response field. Which layers need attention?
+**Next:** open the READY comparison and read its units.
+
+### Checkpoint 4 Explain the comparison in the workspace
+
+The proposal's READY result holds two saved paths for the same synthetic historical dates. **Current** uses the admission-time allocation. **Proposed** applies the hypothetical trade to that allocation before computing risk. Growth starts at index 100. Volatility is a daily decimal. Rolling volatility uses a 20-return window and has a warm-up gap. These fixture paths illustrate risk under fixed allocation weights.
+
+**Open:** [comparison calculation](../../clearfolio/analysis.py#L55), [fixture oracle](../../docs/risk-fixture-oracle.md), and [metricUnits in OpenAPI](../../contracts/clearfolio-openapi.yaml#L1255).
+
+The live Portfolio page uses its own read-only endpoint and current cash and holdings. After the sale, its all-cash history shows growth index 100 and zero rolling volatility after warm-up. Reopening the proposal still shows the saved pre-trade comparison at version 0. The Portfolio history read schedules no worker job or charge.
+
+**Open:** [Portfolio history service](../../clearfolio/services/portfolio.py#L33), [current-allocation decision](../../docs/adr/0015-current-allocation-history.md), and [integrated chart checks](../../tests/test_integrated_demo.py#L51).
 
 <details>
-<summary>Check your answer</summary>
+<summary>Predict whether an older reader accepts the new fields</summary>
 
-Start with the contract and response test, retrieve the field in the data layer, and include it in the service result. The existing route can still serialize the result unchanged. Drill 1 makes this concrete.
+The API can add optional `metricUnits` in READY comparison views and optional `failure` metadata on FAILED. The recorded tolerant milestone reader still reads its expected fields from actual responses. A validator pinned to the older closed schema can reject the added fields. Old callers that assumed the first poll was READY also need to handle asynchronous timing. See [consumer coverage](../../tests/test_consumer_compatibility.py) and [verified old-reader run](../final/ticket52-validation.md#successful-packaged-release-evidence).
 
 </details>
 
-- [ ] I can locate the contract, service, data query, and behavior test for a change.
+**Next:** follow what the author edits, what the reviewer approves, and what Apply checks.
 
-**Next:** choose one drill. You do not need to complete all three in one session.
+## 3 Revise, review and Apply
 
-## 5 Practice one change
+### Checkpoint 5 Keep the same identity and preserve the earlier evidence
 
-> **Warning:** use a clean throwaway checkout or scratch copy. Do not run these experiments over uncommitted work. They deliberately change behavior and should not be merged into the milestone.
+A's substantive edit writes revision 2 under the same proposal ID and URL. Revision 1 keeps its terms, scenario links and review history. A READY result from revision 1 cannot enable review or Apply on revision 2. The new commands include `expectedRevision: 2`. A fresh write with a stale revision gets `409 STALE_REVISION`.
 
-The failure counts below come from the original stage 6 scratch runs at `40bad73`. They warn you which callers are affected; expect different counts today.
+**Open:** [workspace saveRevision](../../frontend/workspace.js#L752), [revise service](../../clearfolio/services/proposals.py#L87), [revision checks](../../clearfolio/services/proposals.py#L372), and [migration 007](../../clearfolio/db/migrations/007_proposal_revisions.sql).
 
-Since `40bad73`, browser tests (`tests/test_browser_*.py`) and the workspace tests also exercise portfolio reads and member analysis. Expect them among the failures.
+B's change request survives the edit. After a READY result for revision 2, B's approval of revision 2 clears B's own request. A different reviewer can approve but cannot clear B's request. If only the Portfolio moves, approval still counts for the same terms. The author must refresh the analysis to obtain a scenario at the live Portfolio version.
 
-### Drill 1 Add a response field
+**Open:** [review authorization and write](../../clearfolio/services/proposals.py#L247), [revision decision](../../docs/adr/0013-proposal-revisions-and-review-history.md), and [revision tests](../../tests/test_revisions.py).
 
-**Goal:** `GET /groups/{g}/portfolio` includes `groupName` from `groups.name`.
+<details>
+<summary>Predict when an old scenario can be read and used</summary>
 
-**Lesson:** a response change crosses the contract, data, and service layers.
+The original scenario remains readable as historical evidence. Apply requires a READY result for the current proposal revision at the live Portfolio version. A later worker completion for an older revision changes neither requirement.
 
-1. In the [Portfolio schema](../../contracts/clearfolio-openapi.yaml#L458), add `groupName` to `required` and define a nonempty string property. `additionalProperties: false` means an undeclared response field fails contract validation.
-2. In the [portfolio response test](../../tests/test_portfolio.py#L33), expect `"groupName": "Group 1"`. Run the targeted test and observe a failure.
-3. Add `group_name(conn, group_id)` in [data access](../../clearfolio/db/portfolio.py). Keep `load_portfolio`'s existing tuple shape: proposal reads and commits already unpack it.
-4. In the [portfolio service](../../clearfolio/services/portfolio.py#L20), include the field within the same read-only snapshot. The route needs no change.
+</details>
+
+**Next:** follow the author’s successful request into the transaction.
+
+### Checkpoint 6 Trace the successful Apply to the ledger
+
+A's **Apply trade** sends `POST /groups/{g}/proposals/{p}/commit` with a key and the scenario ID, expected revision and expected Portfolio version. The route checks current membership and authorship before parsing the body. The service checks again in the command transaction, then claims or replays the key. On a fresh command, it locks Portfolio then proposal. Under those locks it checks revision, outstanding changes, independent approval, expected version and scenario identity, readiness and freshness. Trade rules recompute feasibility before the write.
+
+**Open:** [workspace commitTarget](../../frontend/workspace.js#L1841), [Apply route](../../clearfolio/routes/proposals.py#L57), [Apply unit of work](../../clearfolio/services/proposals.py#L287), and [locked trade](../../clearfolio/services/proposals.py#L307).
+
+The successful command writes the ledger trade, cash, holdings, new Portfolio version, proposal state and saved outcome in the same transaction. The 201 receipt describes that committed state. Reloading the workspace issues a read of `/receipt`, which retrieves the saved receipt and its scenario via the ledger relation. The read checks current group membership. A POST retry instead goes through command authorization and the exact-byte key check.
+
+**Open:** [trade and state writes](../../clearfolio/db/proposals.py#L163), [key claim and outcome](../../clearfolio/services/keyed_commands.py#L8), [receipt read](../../clearfolio/services/proposals.py#L51), and [workspace loadReceipt](../../frontend/workspace.js#L1955).
+
+<details>
+<summary>Predict who can read or replay the saved receipt</summary>
+
+An authorized Writer in the group may read the saved receipt. Only the current author can retry the Apply command and receive a stored 201. Removing membership also removes read and replay access. See [receipt checks](../../tests/test_proposal_receipts.py) and [shared Write checks](../../tests/test_write_permission.py#L83).
+
+</details>
+
+**Next:** isolate the protection that explains each refusal.
+
+## 4 Explain a refusal, a race and a retry
+
+### Checkpoint 7 Stop at the first decisive check
+
+| Witness | Where it stops |
+| --- | --- |
+| Missing or invalid bearer returns 401 | The route's authentication wrapper verifies the token before protected work begins. |
+| B tries to Apply A's proposal and gets 403 | B is a current Writer and can see the proposal. The service refuses a non-author before parsing or replay. Self-review is also forbidden. |
+| A Group 2 Writer follows a Group 1 proposal link and gets 404 | The service scopes visibility to current membership and the requested group. |
+| Two approved CAD80 trades contend for Group 2's CAD100 | The Portfolio row lock serializes Apply. One gets 201. The waiter sees version 1 and gets 409 `STALE_PORTFOLIO`. CAD20, eight C shares and one CAD80 ledger write remain. |
+
+**Open:** [authentication wrapper](../../clearfolio/routes/auth.py#L11), [service authorization](../../clearfolio/services/proposals.py#L345), [auth and Apply tests](../../tests/test_apply.py), and [protected HTTP races](../../tests/race_harness.py#L77).
+
+| Protection | Failure it addresses |
+| --- | --- |
+| Portfolio row lock | Two transactions deciding against the same cash or holdings concurrently. |
+| Portfolio version | A reviewed scenario that uses assets from before another trade. |
+| Proposal revision | A request or approval tied to earlier terms at the same proposal ID. |
+| Idempotency key | An exact retry after the caller loses the response. Matching on group, subject, method, path and raw body makes the stored outcome safe to identify. |
+
+<details>
+<summary>Predict whether B can replay A’s exact request</summary>
+
+B gets 403. The service checks current authorship before the command can look up a saved outcome.
+
+</details>
+
+**Next:** follow the retry path for a temporary failure at the provider.
+
+### Checkpoint 8 Explain where retry ends
+
+A single temporary snapshot 503 reschedules the same scenario with backoff and jitter. The recorded run reached READY on the second processing attempt with one capture charge and unchanged assets. Processing has a budget of three committed attempts. Compensation has its own budget of three committed void attempts. A confirmed void, expiry or absent hold ends the failed analysis. Unresolved outcomes leave a dead letter for support. The API failure metadata describes the next action when one is available.
+
+If the worker dies after capture, its next attempt uses the saved intent and the same capture key. The recovery proof keeps the provider process alive and verifies one charge and one result. Provider hold and key state live in process memory. Repeated worker crashes before commit can also roll back attempt counts.
+
+**Open:** [compensation and retry](../../clearfolio/services/analysis.py#L89), [outbox recovery decision](../../docs/adr/0009-outbox-worker-and-capture-reconciliation.md), and [crash proof](../../docs/worker-recovery.md).
+
+<details>
+<summary>Predict which operation uses a fresh key after a stale conflict</summary>
+
+Replaying the same key and unchanged request returns its saved conflict. Read the current revision and Portfolio state first. Prepare any required fresh analysis, then use a new key for the deliberate new Apply request.
+
+</details>
+
+**Next:** explain or change one of these boundaries in a disposable copy.
+
+## 5 Practice in a disposable source copy
+
+### Drill 1 Add a liveness response field
+
+Make a focused Flask request fail on the missing `service` field. Add optional `service: "clearfolio"` to the served OpenAPI schema and the route response. Keep `status: "live"` and keep liveness independent of PostgreSQL and the provider. Follow the ready-to-run red/green recipe in the [prepared defense drill](../final/demo/defense.md#prepared-small-change-identify-the-liveness-service).
+
+### Drill 2 Tighten who may request analysis
+
+Use the scenario service entry point and existing authorization pattern. Start with an owned draft and a second Writer in the same group. Write a focused HTTP assertion expecting 403 when the other Writer requests analysis. Then add an author check before the key claim and before admission. Keep author admission and exact authorized replay working. Compare an outsider's 404 and an unknown-author draft's existing 409 with the changed Writer case. Update the contract's authorization description and response list in the copy.
+
+**Open:** [scenario authorization tests](../../tests/test_scenarios.py), [shared authorization criteria](../../tests/test_write_permission.py#L83), and [admission entry point](../../clearfolio/services/proposals.py#L153).
+
+The baseline accepts another current Writer’s request. The `g1-approver1` and `g1-approver2` cases in `test_first_poll_matches_oracle_and_includes_audit_fields` express that behavior. Keep those cases as evidence of the rule change when practicing in the copy.
+
+### Drill 3 Change transaction isolation
+
+Run the protected concurrency checks with the current repository setting. In the copy, change the write session's isolation from READ COMMITTED to REPEATABLE READ and rerun the same check. Predict what a lock waiter sees when its snapshot predates the winning update. Record the actual response and the final ledger, then restore READ COMMITTED. The older walkthrough's measured failure counts belong to its milestone revision.
 
 ```sh
-python3 -m pytest tests/test_portfolio.py
+python3 -m pytest tests/test_races.py::test_protected_race_over_http tests/test_apply_locking.py -q
 ```
 
-<details>
-<summary>Find the other callers and proof commands</summary>
+**Open:** [repository boundary](../../clearfolio/db/proposals.py#L20), [race cases](../../tests/test_races.py#L110), and [locking decision](../../docs/adr/0003-portfolio-lock-and-version.md).
 
-The original incomplete change failed 16 tests. Other hard-coded portfolio bodies occur in [`test_commit.py`](../../tests/test_commit.py#L48), [`test_contract.py`](../../tests/test_contract.py#L246), [`race_harness.py`](../../tests/race_harness.py#L143), and [`run_restart.py`](../../scripts/run_restart.py#L184). Group 2 expects `"Group 2"`. The workspace renders the portfolio from the response, so check the browser tests that compare it with SQL.
-
-```sh
-python3 -m pytest -m dod5
-python3 tests/run_conformance.py
-python3 -m pytest
-```
-
-</details>
-
-**Done when:** the field matches the correct group, contract validation passes, and the full suite is green.
-
-### Drill 2 Make scenario requests approver only
-
-**Goal:** members can draft and read, but requesting a scenario requires an approver.
-
-**Lesson:** one authorization line has contract and caller consequences.
-
-1. Add a member-gets-403 test in [`test_scenarios.py`](../../tests/test_scenarios.py), validating the error response.
-2. Update the [scenario operation](../../contracts/clearfolio-openapi.yaml#L116) description and declare 403 `FORBIDDEN`. Update [`EXPECTED_ERRORS`](../../tests/test_contract.py#L58).
-3. In [`request_scenario`](../../clearfolio/services/proposals.py#L45), use `_authorize(..., approver=True)`. `Forbidden` already has an HTTP mapping.
-4. Change shared helpers and conformance calls that previously requested a scenario as a member.
+## 6 Practice the defense
 
 <details>
-<summary>Find the setup failures before chasing individual tests</summary>
+<summary>Why does 202 tell us more than “we started a thread”?</summary>
 
-At `40bad73` the one-line change broke dozens of tests with `Scenario failed: HTTP 403` during setup. Today it also breaks the workspace flows that analyze as `g1-member` (control inventory SC-*, PR-05, LA-06) and the [restart harness](../../scripts/run_restart.py#L41), which requests scenarios as `g1-member`. Start with `request_scenario` and `ready` in [`test_scenarios.py`](../../tests/test_scenarios.py#L34), `prepared` in [`test_commit.py`](../../tests/test_commit.py#L20), `prepare_case` in [`race_harness.py`](../../tests/race_harness.py#L31), and live calls in [`conformance.py`](../../tests/conformance.py#L117). Add a live 403 case: the conformance harness requires every declared operation/status pair to be exercised or explicitly exempted.
-
-```sh
-python3 -m pytest -m dod4
-python3 tests/run_conformance.py
-python3 -m pytest
-```
-
-</details>
-
-**Done when:** the new authorization test and required checks pass, and members retain their intended draft/read behavior.
-
-### Drill 3 Change the commit isolation level
-
-**Goal:** predict and observe what changing READ COMMITTED to REPEATABLE READ does.
-
-**Lesson:** stronger isolation can change client-visible failures when retry policy stays the same.
-
-**Do:** change only the write-session isolation in [`db/proposals.py`](../../clearfolio/db/proposals.py#L28). Before running, predict whether the waiting commit returns 409 or 503.
-
-```sh
-python3 -m pytest tests/test_commit_concurrency.py tests/test_races.py tests/test_idempotency.py
-```
-
-<details>
-<summary>Compare with the original observed result</summary>
-
-The original scratch run had 14 failures. A waiting transaction's earlier membership query fixed its REPEATABLE READ snapshot. When `FOR UPDATE` encountered a row changed since that snapshot, PostgreSQL aborted with 40001; this adapter surfaced it as 503. Same-key races also encountered serialization failures.
-
-The injected deadlock trigger checks for `read committed`, so those tests failed for an additional reason. The unsafe oversell control no longer reproduced the oversell because REPEATABLE READ aborted a concurrent writer. That safety outcome still fails the control's intended demonstration.
-
-Adopting this isolation properly would require retrying 40001, re-deciding on retry to retain business conflicts, and revising [ADR 0003](../../docs/adr/0003-portfolio-lock-and-version.md) and journal D-0026. This drill does not authorize that production change.
-
-</details>
-
-**Done when:** you can explain the 503, then undo the experiment in the throwaway checkout and confirm the original `dod1` behavior.
-
-- [ ] I completed one drill and can name the affected contract, tests, and layers.
-
-**Next:** try a few questions below without opening their answers first.
-
-## 6 Check understanding in small sets
-
-Pick one set. Say an answer aloud or sketch it, then open the answer and inspect its source. Revisit uncertain questions in a later session. A checkbox records practice, not mastery.
-
-### Architecture questions 1 to 5
-
-<details>
-<summary>1 Why can routes never import the database layer</summary>
-
-Routes translate HTTP; services own use-case policy and transactions. This keeps transport separate from storage. The AST check in [`test_layering.py`](../../tests/test_layering.py#L43) detects forbidden imports, including aliases and relative imports.
+The scenario status resource and the work to run have committed in PostgreSQL. The status URL remains usable across an API restart and the worker can claim a pending row later.
 
 </details>
 
 <details>
-<summary>2 Where is the commit transaction boundary</summary>
+<summary>What would a lock alone miss?</summary>
 
-The service's session block in [`_commit_once`](../../clearfolio/services/proposals.py#L121). It groups the key, domain decision, ledger, balances, proposal state, and outcome. See [ADR 0003](../../docs/adr/0003-portfolio-lock-and-version.md), extending Chapter 6's Service Layer boundary.
-
-</details>
-
-<details>
-<summary>3 What does build_app do that create_app does not</summary>
-
-[`build_app`](../../clearfolio/wsgi.py#L17) migrates and seeds before calling [`create_app`](../../clearfolio/app.py#L23). Keeping startup database work out of the app factory lets HTTP tests construct an app without a reachable database.
+A lock orders concurrent transactions. A version check still needs to reject an analysis produced in an earlier request against older assets.
 
 </details>
 
 <details>
-<summary>4 Why validate requests from OpenAPI</summary>
+<summary>Which transactions can fill the ledger?</summary>
 
-[`validation.py`](../../clearfolio/validation.py#L12) loads the published schema so implementation checks do not maintain a second copy. Response tests validate against that same contract. This applies Chapter 2 section 2.8's contract-first workflow.
-
-</details>
-
-<details>
-<summary>5 Where is the seam for replacing PostgreSQL</summary>
-
-The repository factory passed to [`create_app`](../../clearfolio/app.py#L23) and the session API used by `ProposalService`. A new adapter must preserve those transaction and persistence semantics; changing the factory alone does not prove equivalence.
-
-</details>
-
-### Commit questions 6 to 10
-
-<details>
-<summary>6 Trace a commit from its header to the ledger</summary>
-
-Authenticate → authorize before parsing → validate → service session and reauthorization → claim key → lock → reload and check → apply trade → store trade and outcome → commit → HTTP 201. Start at [`routes.proposals.commit`](../../clearfolio/routes/proposals.py#L27).
+A successful author Apply writes a ledger entry with the Portfolio and proposal changes. Admission, worker processing, compensation and receipt reads leave the trading ledger unchanged.
 
 </details>
 
 <details>
-<summary>7 What does FOR UPDATE lock and for how long</summary>
+<summary>What is the hardest provider failure window?</summary>
 
-The group's portfolio row until the transaction ends. Under this READ COMMITTED protocol, the waiting transaction then reloads current portfolio and proposal state. See [`lock_portfolio`](../../clearfolio/db/proposals.py#L61).
-
-</details>
-
-<details>
-<summary>8 Why both a lock and a version</summary>
-
-The lock serializes overlapping commits. The version rejects an approval based on analysis reviewed earlier, when no transaction lock was held. See section 3 and [ADR 0003](../../docs/adr/0003-portfolio-lock-and-version.md).
+The provider can capture before the worker commits READY. Durable capture intent plus the same provider key allow recovery when the provider still knows the outcome.
 
 </details>
 
 <details>
-<summary>9 Why use READ COMMITTED for commits</summary>
+<summary>How would you prove a proposed change?</summary>
 
-The service can re-read the winner's state after a lock wait and return a precise 409. A switch to REPEATABLE READ introduces 40001 aborts that this retry policy does not handle. See drill 3 and [ADR 0003](../../docs/adr/0003-portfolio-lock-and-version.md); adopting SERIALIZABLE would also require reconsidering abort/retry behavior.
-
-</details>
-
-<details>
-<summary>10 Why claim the key before locking the portfolio</summary>
-
-A replay returns its stored outcome before later portfolio state is inspected. Concurrent duplicates queue on the unique key claim. Compare [`_commit_once`](../../clearfolio/services/proposals.py#L121) with [`_commit_trade`](../../clearfolio/services/proposals.py#L156).
+Name the rule and its owning layer, write a failing check at the HTTP or service boundary, make the smallest contract and code change, run the focused check, and explain which boundary the test covered.
 
 </details>
 
-### Replay and race questions 11 to 15
-
-<details>
-<summary>11 What happens to two simultaneous requests with the same key</summary>
-
-The unique insert makes the second wait. It replays if the first commits, or claims and executes if the first rolls back. See [`claim_key`](../../clearfolio/db/proposals.py#L68).
-
-</details>
-
-<details>
-<summary>12 Which outcomes bind a new key</summary>
-
-Authorized business 201 and 409 outcomes are stored with the command. Malformed requests, authentication/authorization failures, hidden resources, range-invalid references, and infrastructure failures do not bind a new key. See [`_commit_once`](../../clearfolio/services/proposals.py#L121) and [ADR 0005](../../docs/adr/0005-durable-idempotency-outcomes.md).
-
-</details>
-
-<details>
-<summary>13 Why does a nonnegative constraint miss the oversell</summary>
-
-Both stale writes independently store positive CAD20. The contradiction appears when two CAD80 ledger rows are reconciled against the original CAD100. See the [unsafe adapter](../../tests/unsafe_adapter.py) and [harness](../../tests/race_harness.py#L168).
-
-</details>
-
-<details>
-<summary>14 What is retried and what happens after the third deadlock</summary>
-
-Only 40P01 deadlocks trigger a fresh whole-transaction attempt, at most three total attempts. Exhaustion returns 503, with the new key unbound. See [`commit`](../../clearfolio/services/proposals.py#L110).
-
-</details>
-
-<details>
-<summary>15 Why do the first two protected races return different conflicts</summary>
-
-One proposal with two keys hits COMMITTED first. Two proposals hit the changed portfolio version. Those checks occur in that order in [`_commit_trade`](../../clearfolio/services/proposals.py#L156).
-
-</details>
-
-### Identity questions 16 to 20
-
-<details>
-<summary>16 What does the token prove and what does it omit</summary>
-
-It authenticates a signed subject with valid issuer, audience, and time claims. It does not grant a current group role. See [`verify`](../../clearfolio/auth.py#L51) and [ADR 0004](../../docs/adr/0004-token-identity-and-database-authorization.md).
-
-</details>
-
-<details>
-<summary>17 Why read the role on every request including replay</summary>
-
-A revoked approver must lose permission even with an unexpired token. `_commit_once` authorizes before replay. See [`_authorize`](../../clearfolio/services/proposals.py#L191) and [replay authorization coverage](../../tests/test_idempotency.py#L120).
-
-</details>
-
-<details>
-<summary>18 Why return 404 to an outsider</summary>
-
-It keeps absent groups and inaccessible groups indistinguishable to that caller. A member lacking an action role instead gets 403. See [`_authorize`](../../clearfolio/services/proposals.py#L191), applying Chapter 8's item-access check.
-
-</details>
-
-<details>
-<summary>19 What does pinning HS256 prevent</summary>
-
-Verification does not accept the token's choice of an arbitrary algorithm, including `none`. See [`verify`](../../clearfolio/auth.py#L51) and [`test_auth.py`](../../tests/test_auth.py#L29).
-
-</details>
-
-<details>
-<summary>20 Who can mint tokens and why is there no login endpoint</summary>
-
-Anyone holding the configured shared secret can mint. The development CLI supplies local demo identities, and no HTTP route mints a token on request. In demo mode only, `GET /demo/bootstrap` hands the workspace tokens the API minted at startup for the eight seeded subjects; it never mints for a subject named in a request. See [`services/demo.py`](../../clearfolio/services/demo.py). See [`mint`](../../clearfolio/auth.py#L40) and the [`main` CLI](../../clearfolio/auth.py#L66), [ADR 0004](../../docs/adr/0004-token-identity-and-database-authorization.md).
-
-</details>
-
-### Data and domain questions 21 to 25
-
-<details>
-<summary>21 Why integer cents and where are they formatted</summary>
-
-Trade arithmetic stays in exact integer units. [`price_to_cents`](../../clearfolio/fixture.py#L34) converts fixture prices to cents, and [`select_fixture`](../../clearfolio/fixture.py#L22) picks one of the two supported fixtures (prices-v1 or prices-demo-v2); [`_money`](../../clearfolio/services/proposals.py#L214) formats response strings. The portfolio-read service uses Decimal formatting.
-
-</details>
-
-<details>
-<summary>22 Why divide returns by 60 and variance by 59</summary>
-
-The fixture has 60 daily returns and uses sample variance with one degree of freedom removed. The history's rolling volatility applies the same rule to each window of 20 returns, so it divides by 19. See [`calculate_risk`](../../clearfolio/risk.py#L30), [`rolling_volatility`](../../clearfolio/risk.py#L72) and the independent [oracle](../../docs/risk-fixture-oracle.md).
-
-</details>
-
-<details>
-<summary>23 What is in the migrations and how are concurrent runners serialized</summary>
-
-The [first](../../clearfolio/db/migrations/001_core.sql) defines core groups, users, portfolios, proposals, and ledger storage; the [second](../../clearfolio/db/migrations/002_scenarios_idempotency.sql) adds scenarios and idempotency outcomes. [`migrate`](../../clearfolio/db/migrate.py#L21) uses an advisory lock and a migration ledger.
-
-</details>
-
-<details>
-<summary>24 What happens after restart or partial seeding</summary>
-
-The named volume keeps data. Startup records migrations once and preserves an already seeded database. Startup refuses a partially initialized database and leaves it as it is. See [`seed.py`](../../clearfolio/db/seed.py#L30) and [`run_restart.py`](../../scripts/run_restart.py).
-
-</details>
-
-<details>
-<summary>25 Why return 202 when a scenario is already READY</summary>
-
-The milestone keeps the proposal's 202/status-URL contract while computing synchronously. A future worker can change internals behind that interaction. See [ADR 0002](../../docs/adr/0002-synchronous-scenario-analysis.md) and the [scenario route](../../clearfolio/routes/scenarios.py#L12).
-
-</details>
-
-### Error and operation questions 26 to 30
-
-<details>
-<summary>26 How does an exception become a JSON error</summary>
-
-[`routes.errors.register`](../../clearfolio/routes/errors.py#L58) maps domain/service errors to the catalog. The catch-all logs unexpected detail server-side and returns a generic 500 envelope. [`create_app`](../../clearfolio/app.py#L23) disables exception propagation.
-
-</details>
-
-<details>
-<summary>27 Why do 405 and 413 or 415 become 404 and 400</summary>
-
-The service exposes its locked contract catalog. An unsupported method maps to NOT_FOUND; body/format failures map to INVALID_REQUEST. See [`framework_code`](../../clearfolio/routes/errors.py#L51), journal D-0029.
-
-</details>
-
-<details>
-<summary>28 What belongs in a request log and what stays out</summary>
-
-Method, path, status, duration, and request ID are logged. Headers, bodies, and tokens are excluded. See [`request_log.py`](../../clearfolio/routes/request_log.py#L1).
-
-</details>
-
-<details>
-<summary>29 How do liveness and readiness differ</summary>
-
-Liveness proves the process responds. Readiness checks database reachability and completed migrations. See [health routes](../../clearfolio/routes/health.py#L16) and [database check](../../clearfolio/db/health.py#L6).
-
-</details>
-
-<details>
-<summary>30 Where are the ten done checks and how do I run one</summary>
-
-[`CHECKS`](../../scripts/check_dod.py#L24) maps each criterion to its evidence. Run a marker such as `python3 -m pytest -m dod4` for a targeted item. Restart durability remains a separate script because it restarts containers. The complete runner resets the demo volume, so read its preparation instructions before using it.
-
-</details>
-
-**Stop here:** write down one question that is still uncertain and the next file to open. Return to that question in your next session.
+[Rehearse the timed demo](final-demo.md) · [Glossary](../../GLOSSARY.md)

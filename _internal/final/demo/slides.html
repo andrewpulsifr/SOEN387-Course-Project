@@ -27,10 +27,10 @@
   <p class="lead">A shared paper portfolio.<br>Compare a proposed trade before changing shared cash.</p>
   <ol>
     <li>The <strong>author</strong> drafts and requests analysis.</li>
-    <li>An independent <strong>approver</strong> approves or requests changes.</li>
-    <li>The <strong>author</strong> applies the approved trade against the current version.</li>
+    <li>Another <strong>Writer</strong> approves the current revision or requests changes.</li>
+    <li>The <strong>author</strong> applies the approved revision against the current Portfolio version.</li>
   </ol>
-  <footer>Evidence: ADR-0007; tests/test_reviews.py; tests/test_apply.py. Historical comparisons are observations, not forecasts.</footer>
+  <footer>ADR-0012 and ADR-0013 · Two-Writer walkthrough in tests/test_integrated_demo.py</footer>
 </section>
 <section aria-label="Slide 2: architecture">
   <p class="number">2 / 3</p>
@@ -39,8 +39,8 @@
     PostgreSQL outbox → separate worker → internal mock price provider</div>
   <p><strong>Admission is atomic:</strong> saved inputs, QUEUED scenario and outbox row.</p>
   <p><strong>Analysis is asynchronous:</strong> the worker validates prices and saves the comparison.</p>
-  <p><strong>Apply is protected:</strong> service authorization, portfolio lock, version check and one ledger transaction.</p>
-  <footer>Evidence: ADR-0007/0008/0009; tests/test_async_admission.py; tests/test_apply_locking.py. The provider is separately deployed with its own process and private API.</footer>
+  <p><strong>Apply is protected:</strong> author check, Portfolio lock, revision and version checks, and an atomic ledger write.</p>
+  <footer>ADR-0008, ADR-0009 and ADR-0013 · The mock provider has its own process and private API.</footer>
 </section>
 <section aria-label="Slide 3: cost and crash recovery">
   <p class="number">3 / 3</p>

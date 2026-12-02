@@ -3522,3 +3522,30 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Ticket 52 verification complete
 - **Decision:** The resumed full python3 -m pytest passed 1071 tests with zero skips in 363.40 seconds against real PostgreSQL and host Chromium. Both independent read-only Spec and Standards reviews against START 0c9e5fd42ba53fd1548f2db74dd0618132a87b14, including working-tree records and successful packaged evidence, returned zero actionable findings. Readability, documentation, source checksum and diff passes are complete.
 - **Reason:** The successful packaged run at 79399d4 exercised two isolated Writer profiles, same-URL revision 2, saved history and receipt, author Apply, refreshed Portfolio, provider failures and recovery, 401/403/404, real contention, redacted correlation and all ten clean four-service DoD checks. DoD marker runs passed 430 executions with zero skips; live conformance exercised 70 pairs with 25 named infrastructure exemptions and zero untested pairs. Old-reader/metric checks passed 17 tests with zero skips; capture and compensation crash proofs passed and all disposable projects stopped without deleting main volumes. ADR-0011/0012/0013 and successor pointers D-0181/D-0186/D-0189 are verified in the archive. D-0198 records Class alignment #52; X-0117/X-0118 record both fixed findings. Full evidence is _internal/final/ticket52-validation.md and /tmp/clearfolio-52-fourth. Offline evidence uses prepared images and Chromium external-DNS blocking, not physical network disconnection. No defense edit, submission, credential change or second alignment comment was made.
+
+## D-0200 · decision · 2026-12-02 12:43
+
+- **Stage:** 6
+- **Title:** Refresh the learning walkthrough for the final two-Writer workflow
+- **Decision:** Pin the updated walkthrough to c4d4574 and follow one proposal through queued admission, provider analysis, revision 2, independent review, author Apply and the saved receipt. Preserve the c4f333e milestone formats with pinned historical references under _internal/learning/archive/c4f333e. Keep Markdown as source and publish matching offline HTML and Word editions in the learning index.
+- **Reason:** The verified package at 79399d4 exports the same files as c4d4574. Source snapshots, frontend symbols, literal commands and Word links were checked against the pinned revision. The Word walkthrough renders to eight reviewed pages. The liveness drill went red as expected and passed 98 non-network checks in a disposable copy. The authorization drill changed 202 to 403 at a Flask HTTP seam with a substitute repository and preserved author replay, outsider 404 and legacy 409.
+
+## D-0201 · decision · 2026-12-02 12:43
+
+- **Stage:** 7
+- **Title:** Rehearse the packaged final demo from a dedicated cue sheet
+- **Decision:** Use the learning final-demo editions and updated three slides for presentation, with docs/workspace-demo.md governing package setup. Show QUEUED while the named workspace worker is paused, then resume it. Stage one keyed snapshot 503 separately and show one protected cash race. Reserve three minutes or more for the live defense from a separate source copy.
+- **Reason:** CP-23 and CP-33, REQ CR-43 to CR-48. The ticket #52 packaged rehearsal establishes the outcomes and supplies recorded fallback evidence. The cue helper control flow was checked with recorded worker logs and substitutes for Docker calls. The editable Word cue sheet renders to eight reviewed pages and all 17 action/result pairs stay on the same page. A timed presenter rehearsal remains pending.
+
+## I-0159 · issue · 2026-12-02 12:43
+
+- **Stage:** 7
+- **Title:** Host sandbox blocked fresh learning-edition rehearsal
+- **Body:** The sandbox refused the Docker socket, PostgreSQL loopback and Chromium process launch. The browser URL policy also rejected local-file navigation. Fresh packaged cue rehearsal, live offline browser behavior, the database-backed isolation drill and readiness checks remain unverified in this session. Verified static offline dependencies and embedded source links, the Word renders, 19 export tests and 206 targeted non-network project checks. Verified the same exported runtime contents against the earlier successful ticket #52 package.
+
+## D-0202 · decision · 2026-12-02 12:51
+
+- **Stage:** 7
+- **Title:** Record the final packaged terminal rehearsal and refine the demo cues
+- **Decision:** Document the worker container ID before the pause and resume completion messages. Capture the entire race log while displaying Protected case 1 and the original script exit status. Document the expectedRevision JSON field for fresh Analyze, Review and Apply requests after editing a proposal, including the HTTP 409 REVISION_REQUIRED response when the revision check sees it omitted. Rebuild the HTML and Word cue sheet.
+- **Reason:** The owner reported a live terminal rehearsal of the package extracted from c4d4574, archive SHA-256 42ee9d28820f699967da9036c846a9135af9c22bb08fe2ddd90847fe3962fe6a. The package launch, worker pause and resume, snapshot 503 then 200 with READY on attempt 2 and one charge, protected races with exit 0, two signed-in Writers over HTTP, receipt reload, expected defense assertion and cleanup all matched. Protected case 1 returned one 201 and one 409 STALE_PORTFOLIO, leaving CAD20, C8, version 1 and one CAD80 ledger row. Frontend labels were checked in source. Chromium interaction, presenter timing and the isolation drill remain pending. The new race display was checked in sh and zsh with successful and failing fixtures. All 17 cue groups stay together in the rendered eight-page Word edition, and 24 targeted rehearsal and submission tests passed.
