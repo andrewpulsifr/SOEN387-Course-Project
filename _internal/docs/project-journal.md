@@ -3469,3 +3469,56 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Chromium launch requires host permissions
 - **Body:** The initial full suite and focused rehearsal could not start Chromium inside the sandbox: MachPortRendezvous bootstrap_check_in was denied (1100). Browser checks are not skipped; rerun with host execution permissions. The archive regression separately failed as expected because the new packaged workspace demo instructions do not yet exist at HEAD.
 - **Ticket:** #52
+
+## X-0117 · ai-correction · 2026-12-01 17:27
+
+- **Stage:** 4
+- **Ticket:** #52
+- **Produced:** The packaged rehearsal asserted FAILED in the READY comparison metadata field and stopped although the service correctly displayed its failure alert.
+- **Fault:** Self-review of the live Chromium failure showed that non-READY analyses intentionally render in scenario-error-heading, not scenario-state. Assert the actual failure alert and explicitly request a new analysis to prove browser recovery.
+- **Fix SHA:** 06d7455
+- **Found by:** review-agent
+
+## I-0156 · issue · 2026-12-01 17:28
+
+- **Stage:** 4
+- **Title:** Default review model unavailable
+- **Body:** Both read-only codex exec review processes rejected the configured gpt-6.2-sol model as unavailable to the local ChatGPT account before reviewing. Retry the authorized review command with an explicit supported model and no persistent configuration change; no review pass is claimed for the interrupted runs.
+- **Ticket:** #52
+
+## I-0157 · issue · 2026-12-01 17:29
+
+- **Stage:** 4
+- **Title:** Disposable database port changed during restart proof
+- **Body:** The packaged DoD gate passed checks 1-6, then restart durability restarted its disposable database configured with host port 0. Docker reassigned the published port, leaving the host test URL stale; checks 7, 8 and 10 failed with connection refused at the old port. The disposable project was torn down in finally; main Compose was not targeted. Reserve explicit free loopback ports for the rehearsal before retrying all ten checks.
+- **Ticket:** #52
+
+## X-0118 · ai-correction · 2026-12-01 17:30
+
+- **Stage:** 4
+- **Ticket:** #52
+- **Produced:** The integrated runner inherited host port 0 from the worker-only proof; restarting PostgreSQL invalidated the test database URL.
+- **Fault:** The standalone worker proof never restarts PostgreSQL, but the integrated DoD gate does. Self-review of the connection-refused output identified Docker port reassignment. Reuse the launcher free_port helper to reserve explicit free loopback ports before startup.
+- **Fix SHA:** 79399d4
+- **Found by:** review-agent
+
+## D-0198 · decision · 2026-12-01 17:56
+
+- **Stage:** 4
+- **Title:** Class alignment #52
+- **Decision:** The integrated change matches the pre-coding comment: REQ CR-43 to CR-46 supplies successful integration, handled failure, authorization and contention demonstrations. INTERP CR-65 and TAUGHT CR-66 support declared Compose dependencies and distinct health boundaries. The archived service retains the accepted two-Writer revision and author-only Apply behavior under ADR-0011, ADR-0012 and ADR-0013.
+- **Reason:** Both independent read-only codex exec review axes against START 0c9e5fd42ba53fd1548f2db74dd0618132a87b14 found zero actionable findings through 79399d4. Original outline section 6.3 p5 and Chapter 11 sections 11.3-11.4 pp3-5,15-17 were reopened through course_source.py, and source verification was clean. ENG the supporting runner scopes all nested DoD/restart commands to the extracted disposable project; EXT add API, database, worker and separate provider to the course deployment shape. Successor pointers remain D-0181, D-0186 and D-0189. X-0117 and X-0118 record the self-review runner corrections; final release execution evidence is recorded separately.
+
+## I-0158 · issue · 2026-12-01 17:56
+
+- **Stage:** 4
+- **Title:** Unexpected authentication refusal in disposable setup
+- **Body:** The third packaged run stopped at its first authored HTTP request with 401 although all four containers reported healthy. It had not entered browser or DoD checks. The project was stopped in finally. Local example-config token mint/verify and current host/container UTC checks succeeded; no credential or service policy was changed. Retain this failed run and repeat from a clean disposable project rather than count it as evidence.
+- **Ticket:** #52
+
+## D-0199 · decision · 2026-12-01 21:32
+
+- **Stage:** 4
+- **Title:** Ticket 52 verification complete
+- **Decision:** The resumed full python3 -m pytest passed 1071 tests with zero skips in 363.40 seconds against real PostgreSQL and host Chromium. Both independent read-only Spec and Standards reviews against START 0c9e5fd42ba53fd1548f2db74dd0618132a87b14, including working-tree records and successful packaged evidence, returned zero actionable findings. Readability, documentation, source checksum and diff passes are complete.
+- **Reason:** The successful packaged run at 79399d4 exercised two isolated Writer profiles, same-URL revision 2, saved history and receipt, author Apply, refreshed Portfolio, provider failures and recovery, 401/403/404, real contention, redacted correlation and all ten clean four-service DoD checks. DoD marker runs passed 430 executions with zero skips; live conformance exercised 70 pairs with 25 named infrastructure exemptions and zero untested pairs. Old-reader/metric checks passed 17 tests with zero skips; capture and compensation crash proofs passed and all disposable projects stopped without deleting main volumes. ADR-0011/0012/0013 and successor pointers D-0181/D-0186/D-0189 are verified in the archive. D-0198 records Class alignment #52; X-0117/X-0118 record both fixed findings. Full evidence is _internal/final/ticket52-validation.md and /tmp/clearfolio-52-fourth. Offline evidence uses prepared images and Chromium external-DNS blocking, not physical network disconnection. No defense edit, submission, credential change or second alignment comment was made.
