@@ -36,7 +36,17 @@ def open_workspace(page, origin, subject="g1-member"):
     """Enter the proposal workspace through its visible navigation link."""
     open_portfolio(page, origin, subject)
     page.get_by_role("link", name="Proposals", exact=True).click()
-    expect(page.locator("#proposal-tools")).to_be_visible()
+    expect(page.locator("#proposal-lists")).to_be_visible()
+
+
+def new_proposal(page):
+    if page.locator("#draft-form").is_visible():
+        return
+    if not page.locator("#new-proposal").is_visible():
+        page.locator("#nav-proposals").click()
+        expect(page.locator("#portfolio")).to_have_attribute("aria-busy", "false")
+    page.locator("#new-proposal").click()
+    expect(page.locator("#draft-form")).to_be_visible()
 
 
 def reveal(page, selector):
@@ -59,6 +69,12 @@ def select_control(page, selector, value):
 def fill_control(page, selector, value):
     reveal(page, selector)
     page.fill(selector, value)
+
+
+def choose_verdict(page, value):
+    selector = f"#review-verdict input[value='{value}']"
+    reveal(page, selector)
+    page.locator(selector).check()
 
 
 def account_token(origin, subject):

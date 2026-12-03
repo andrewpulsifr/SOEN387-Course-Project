@@ -41,6 +41,31 @@
                 </select>
               </div>
             </form>
+            <div class="lookup" id="proposal-lookup" hidden>
+              <form class="open" id="open-form" aria-label="Open a saved proposal" novalidate>
+                <div class="field">
+                  <label for="open-id">Proposal ID</label>
+                  <input id="open-id" name="open-id" type="text" inputmode="numeric" autocomplete="off"
+                    class="num" aria-describedby="open-id-error">
+                  <p class="field-error" id="open-id-error" hidden></p>
+                </div>
+                <div class="field action">
+                  <button type="submit" class="secondary" id="open-proposal">Open</button>
+                </div>
+              </form>
+              <div class="field">
+                <label for="remembered" id="remembered-label">Opened in this tab (Group 1)</label>
+                <select id="remembered" name="remembered" aria-describedby="remembered-note">
+                  <option value="">None opened in Group 1</option>
+                </select>
+                <p class="hint" id="remembered-note">IDs this tab created or opened. Each choice is read
+                  again from the service as the current profile.</p>
+              </div>
+              <div class="actions" id="lookup-refresh">
+                <button type="button" class="secondary" id="refresh-proposal" disabled>Refresh proposal</button>
+                <button type="button" class="secondary" id="refresh-lists">Refresh lists</button>
+              </div>
+            </div>
           </div>
         </details>
       </div>
@@ -67,7 +92,7 @@
     <div id="workspace" hidden>
     <section class="portfolio" id="portfolio" aria-labelledby="portfolio-heading" aria-busy="false">
       <div class="section-head">
-        <h1 id="portfolio-heading">Group 1 portfolio</h1>
+        <h1 id="portfolio-heading" tabindex="-1">Group 1 portfolio</h1>
         <button type="button" class="secondary" id="refresh-portfolio">Refresh portfolio</button>
       </div>
       <p id="portfolio-status" role="status" aria-live="polite"></p>
@@ -92,8 +117,12 @@
     </section>
 
     <section class="proposal" id="proposal" aria-labelledby="proposal-heading" aria-busy="false">
-      <h2 id="proposal-heading" class="section-title">Proposals</h2>
-      <p id="proposal-status" role="status" aria-live="polite"></p>
+      <div class="section-head" id="proposal-navigation">
+        <a href="/proposals" id="back-proposals" class="back-link">← Proposals</a>
+        <div id="proposal-refresh"></div>
+      </div>
+      <h1 id="proposal-heading" tabindex="-1">Proposal</h1>
+      <p id="proposal-status" class="read-status" role="status" aria-live="polite"></p>
       <div id="proposal-error" class="error" role="alert" hidden>
         <h3 class="error-heading" id="proposal-error-heading"></h3>
         <p id="proposal-error-text"></p>
@@ -368,26 +397,27 @@
     </section>
 
     <section id="proposal-lists" aria-labelledby="lists-heading">
-      <h2 id="lists-heading" class="section-title">Proposal workspace</h2>
-      <button type="button" class="secondary" id="refresh-lists">Refresh lists</button>
-      <p id="lists-status" role="status" aria-live="polite"></p>
-      <div class="field">
-        <label for="proposal-filter">Show proposals</label>
-        <select id="proposal-filter">
-          <option value="author">My proposals</option>
-          <option value="awaiting">Awaiting my review</option>
-        </select>
+      <div class="section-head page-heading">
+        <h1 id="lists-heading" tabindex="-1">Proposals</h1>
+        <a class="button primary" href="/proposals?view=new" id="new-proposal">New proposal</a>
       </div>
-      <p id="list-empty" role="status"></p>
-      <div>
-        <div id="my-list"><h3>My proposals (<span id="my-count">0</span>)</h3><ul id="my-proposals"></ul></div>
-        <div id="awaiting-list" hidden><h3>Awaiting my review (<span id="awaiting-count">0</span>)</h3><ul id="awaiting-proposals"></ul></div>
+      <div class="panel queue">
+        <div class="queue-toolbar">
+          <div id="proposal-filter" class="queue-filters" role="group" aria-label="Filter proposals">
+            <button type="button" id="filter-author" aria-pressed="true">My proposals <span id="my-count">0</span></button>
+            <button type="button" id="filter-awaiting" aria-pressed="false">Awaiting my review <span id="awaiting-count">0</span></button>
+          </div>
+          <div id="list-refresh"></div>
+        </div>
+        <p id="lists-status" class="read-status" role="status"></p>
+        <p id="list-empty" class="empty-state" role="status"></p>
+        <div id="my-list"><ul class="proposal-list" id="my-proposals"></ul></div>
+        <div id="awaiting-list" hidden><ul class="proposal-list" id="awaiting-proposals"></ul></div>
       </div>
     </section>
 
-    <section id="proposal-tools" aria-label="Draft and open proposals">
-      <form class="draft" id="draft-form" aria-labelledby="draft-heading" novalidate>
-        <h3 id="draft-heading">Draft a proposal</h3>
+    <section id="proposal-tools" aria-labelledby="proposal-heading">
+      <form class="draft panel" id="draft-form" aria-labelledby="proposal-heading" novalidate>
         <div class="row">
           <div class="field">
             <label for="side">Side</label>
@@ -413,38 +443,12 @@
             <p class="hint" id="quantity-hint">A whole number, 1 or more. Nothing is rounded.</p>
             <p class="field-error" id="quantity-error" hidden></p>
           </div>
-          <div class="field action">
-            <button type="submit" class="primary" id="create-proposal">Create proposal</button>
-          </div>
         </div>
-        <p class="note">Drafting records the terms and the current portfolio version. It reserves
-          no cash or shares; the portfolio changes only when its author applies an approved proposal.</p>
+        <div class="actions">
+          <button type="submit" class="primary" id="create-proposal">Create proposal</button>
+          <a class="button secondary" href="/proposals" id="cancel-proposal">Cancel</a>
+        </div>
       </form>
-
-      <div class="lookup">
-        <form class="open" id="open-form" aria-label="Open a saved proposal" novalidate>
-          <div class="field">
-            <label for="open-id">Proposal ID</label>
-            <input id="open-id" name="open-id" type="text" inputmode="numeric" autocomplete="off"
-              class="num" aria-describedby="open-id-error">
-            <p class="field-error" id="open-id-error" hidden></p>
-          </div>
-          <div class="field action">
-            <button type="submit" class="secondary" id="open-proposal">Open</button>
-          </div>
-        </form>
-        <div class="field">
-          <label for="remembered" id="remembered-label">Opened in this tab (Group 1)</label>
-          <select id="remembered" name="remembered" aria-describedby="remembered-note">
-            <option value="">None opened in Group 1</option>
-          </select>
-          <p class="hint" id="remembered-note">IDs this tab created or opened. Each choice is read
-            again from the service as the current profile.</p>
-        </div>
-        <div class="field action">
-          <button type="button" class="secondary" id="refresh-proposal" disabled>Refresh proposal</button>
-        </div>
-      </div>
 
     </section>
 

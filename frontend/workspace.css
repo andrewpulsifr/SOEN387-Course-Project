@@ -266,4 +266,40 @@ details summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
   .credentials { padding: 19px; }
 }
 
-#proposal-lists li { padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.queue { padding: 0; }
+.queue-toolbar { display: flex; gap: 2px 12px; flex-wrap: wrap; justify-content: space-between; align-items: center; padding: 3px 16px; border-bottom: 1px solid var(--rule); }
+.queue-filters { display: flex; flex-wrap: wrap; gap: 0 12px; }
+.queue-filters button { padding-inline: 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--muted); }
+.queue-filters button[aria-pressed="true"] { color: var(--pine); border-color: var(--pine); }
+.queue-filters span { margin-left: 7px; font-size: 12px; }
+#refresh-lists { min-height: 34px; margin-block: 2px; }
+.queue .read-status, .empty-state { padding-inline: 16px; }
+.empty-state { padding-block: 18px; color: var(--muted); }
+.proposal-list { padding: 0; list-style: none; }
+.proposal-list li + li { border-top: 1px solid var(--rule); }
+.proposal-list a {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center;
+  gap: 6px 12px; padding: 12px 16px; color: var(--ink); text-decoration: none;
+}
+.proposal-list a::after { content: "›"; color: var(--pine); }
+.proposal-list a:hover, .proposal-list a:focus-visible { background: var(--pine-light); }
+.proposal-list a:focus-visible { outline-offset: -3px; }
+.row-meta { display: block; color: var(--muted); font-size: 13px; }
+.draft .row, #edit-form .row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+.draft .actions { margin-top: 12px; }
+.back-link { font-size: 14px; font-weight: 650; }
+#workspace:has(#proposal-error[data-access-denied]:not([hidden])) :is(#scenario, #commit-section:not(.has-attempt)) {
+  display: none;
+}
+
+.tool-panel .lookup { margin: 0; padding-top: 8px; }
+@media (max-width: 640px) {
+  .queue { padding: 0; }
+  .queue-toolbar, .proposal-list a { padding-inline: 10px; }
+  .draft .row, #edit-form .row, .sides, .inspector { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 360px) {
+  .proposal-list a { grid-template-columns: minmax(0, 1fr) auto; }
+  .proposal-list a::after { display: none; }
+}

@@ -97,22 +97,49 @@
   // Workspace URLs carry lookup identifiers only. Protected reads still decide
   // whether this account may see the group and proposal, including on reload.
   function pageRoute() {
+    const query = new URLSearchParams(location.search);
     const match = location.pathname.match(/^\/workspace\/groups\/(\d+)\/proposals\/(\d+)$/);
-    if (match) return { name: "detail", group: match[1], id: Number(match[2]) };
-    return { name: location.pathname === "/proposals" ? "proposals" : "portfolio" };
+    if (match) return { name: "detail", group: match[1], id: Number(match[2]),
+      filter: history.state?.filter === "awaiting" ? "awaiting" : "author" };
+    const filter = query.get("filter") === "awaiting" ? "awaiting" : "author";
+    const name = location.pathname !== "/proposals" ? "portfolio"
+      : query.get("view") === "new" ? "new" : "proposals";
+    return { name, filter };
   }
 
   function detailUrl(group, id) { return `/workspace/groups/${group}/proposals/${id}`; }
 
+  function proposalsUrl(filter, creating = false) {
+    const query = new URLSearchParams();
+    if (creating) query.set("view", "new");
+    if (filter === "awaiting") query.set("filter", "awaiting");
+    return "/proposals" + (query.size ? "?" + query : "");
+  }
+
+  function place(id, container) {
+    const element = $(id);
+    if (element.parentElement !== $(container)) $(container).append(element);
+  }
+
   function renderPage() {
-    const { name } = pageRoute();
+    const { name, filter } = pageRoute();
+    const detail = name === "detail";
     $("portfolio").hidden = name !== "portfolio";
-    for (const id of ["proposal", "proposal-lists", "proposal-tools"]) {
-      $(id).hidden = name === "portfolio";
-    }
-    for (const id of ["scenario", "commit-section"]) $(id).hidden = name !== "detail";
-    if (name !== "detail") $("proposal-review").hidden = true;
-    $("proposal-heading").textContent = name === "detail" ? "Proposal detail" : "Proposals";
+    $("proposal").hidden = !detail && name !== "new";
+    $("proposal-lists").hidden = name !== "proposals";
+    $("proposal-tools").hidden = name !== "new";
+    $("proposal-lookup").hidden = name === "portfolio";
+    for (const id of ["scenario", "commit-section"]) $(id).hidden = !detail;
+    if (!detail) $("proposal-review").hidden = true;
+    $("proposal-heading").textContent = detail ? "Proposal" : "New proposal";
+    $("proposal-heading").hidden = detail && !$("proposal-view").hidden;
+    $("proposal").setAttribute("aria-labelledby", $("proposal-heading").hidden ? "proposal-title" : "proposal-heading");
+    $("back-proposals").href = proposalsUrl(filter);
+    $("cancel-proposal").href = proposalsUrl(filter);
+    $("new-proposal").href = proposalsUrl(filter, true);
+    place("refresh-proposal", detail ? "proposal-refresh" : "lookup-refresh");
+    place("refresh-lists", name === "proposals" ? "list-refresh" : "lookup-refresh");
+    renderFilter();
     for (const id of ["nav-portfolio", "nav-proposals"]) {
       const active = id === (name === "portfolio" ? "nav-portfolio" : "nav-proposals");
       if (active) $(id).setAttribute("aria-current", "page");
@@ -121,8 +148,11 @@
   }
 
   function setPage(url) {
+    const current = pageRoute();
     if (url.startsWith("/workspace/")) browsingDetails = true;
-    if (location.pathname !== url) history.pushState(null, "", url);
+    if (location.pathname + location.search !== url) {
+      history.pushState({ filter: current.filter }, "", url);
+    }
     renderPage();
   }
 
@@ -198,7 +228,6 @@
     expiresAt = body.expiresAt;
     select.value = body.subject;
     $("group").value = String(body.groupId);
-    $("proposal-filter").value = "author";
     $("signed-in-identity").textContent = `${body.subject} · Group ${body.groupId}`
       + (roleLabel(body) === "no membership" ? " · No membership" : " · Writer");
     status.textContent = "";
@@ -241,6 +270,7 @@
     $("context").hidden = true;
     $("sign-in-form").hidden = false;
     $("signed-in-identity").textContent = "";
+    $("proposal-lookup").hidden = true;
     $("credentials-status").textContent = message;
     $("passcode").value = "";
   }
@@ -606,9 +636,10 @@
     }
   }
 
-  function showProposalError(heading, text) {
+  function showProposalError(heading, text, denied = false) {
     $("proposal-error-heading").textContent = heading;
     $("proposal-error-text").textContent = text;
+    $("proposal-error").toggleAttribute("data-access-denied", denied);
     $("proposal-error").hidden = false;
   }
 
@@ -641,8 +672,9 @@
   }
 
   function renderProposal(body) {
-    $("proposal-title").textContent = `Proposal ${body.proposalId}: ${body.side} `
-      + `${body.quantity} ${body.securityId}`;
+    $("proposal-title").textContent = tradeTitle(body);
+    $("proposal-heading").hidden = true;
+    $("proposal").setAttribute("aria-labelledby", "proposal-title");
     $("proposal-id").textContent = String(body.proposalId);
     $("proposal-revision").textContent = String(revisionHistory.currentRevision);
     $("edit-form").hidden = body.state !== "DRAFT" || body.author !== context().subject;
@@ -797,6 +829,7 @@
   // These lists show service predicates; the client does not infer eligibility.
   function clearLists() {
     listsGeneration += 1;
+    $("lists-status").classList.remove("quiet-status");
     $("my-proposals").replaceChildren();
     $("awaiting-proposals").replaceChildren();
     $("my-count").textContent = "0";
@@ -805,13 +838,14 @@
   }
 
   function renderFilter() {
-    const mine = $("proposal-filter").value === "author";
+    const mine = pageRoute().filter === "author";
+    $("filter-author").setAttribute("aria-pressed", String(mine));
+    $("filter-awaiting").setAttribute("aria-pressed", String(!mine));
     $("my-list").hidden = !mine;
     $("awaiting-list").hidden = mine;
     const list = $(mine ? "my-proposals" : "awaiting-proposals");
-    $("list-empty").textContent = list.children.length ? "" : mine
-      ? "No proposals of your own yet. Create a draft below."
-      : "No proposals awaiting your review under the current workflow.";
+    $("list-empty").textContent = !$("lists-status").classList.contains("quiet-status") || list.children.length
+      ? "" : mine ? "You haven’t created any proposals yet." : "No proposals awaiting your review.";
   }
 
   function clearProtectedProposals(preserveRefusalDetails = false) {
@@ -827,7 +861,19 @@
     if (!preserveRefusalDetails) clearDetails();
   }
 
-  function proposalList(items) {
+  function tradeTitle(proposal) {
+    const side = proposal.side === "BUY" ? "Buy" : "Sell";
+    return `${side} ${proposal.quantity} ${proposal.quantity === 1 ? "share" : "shares"} of ${proposal.securityId}`;
+  }
+
+  function proposalBadge(proposal, ready) {
+    if (proposal.state === "COMMITTED") return ["Applied", "positive"];
+    if (proposal.reviewStatus === "CHANGES_REQUESTED") return ["Changes requested", "warning"];
+    if (proposal.reviewStatus === "APPROVED") return ["Approved", "positive"];
+    return ready ? ["Ready for review", "neutral"] : ["Draft", "neutral"];
+  }
+
+  function proposalList(items, awaiting = false) {
     return items.map((proposal) => {
       const item = document.createElement("li");
       const link = document.createElement("a");
@@ -840,13 +886,24 @@
         setActive(ctx.group, proposal.proposalId);
         renderRemembered();
         setPage(link.getAttribute("href"));
-        await loadProposal(proposal.proposalId, `Opening proposal ${proposal.proposalId}…`);
+        if (await loadProposal(proposal.proposalId, `Opening proposal ${proposal.proposalId}…`)) {
+          $("proposal-title").focus();
+        }
       });
       const latest = proposal.latestScenario;
-      link.textContent = `Proposal ${proposal.proposalId}: ${proposal.side} ${proposal.quantity} `
-        + `${proposal.securityId} · author ${proposal.author || "Unknown (legacy)"} · `
-        + `${proposal.state} · ${proposal.reviewStatus} · latest analysis: `
-        + (latest ? `${latest.status} (scenario ${latest.scenarioId})` : "none");
+      const [label, tone] = proposalBadge(proposal, awaiting);
+      const heading = document.createElement("strong");
+      heading.textContent = tradeTitle(proposal);
+      const meta = document.createElement("span");
+      meta.className = "row-meta";
+      meta.textContent = `#${proposal.proposalId} · ${proposal.author || "Unknown author"}`
+        + (latest ? ` · Last analysis ${latest.status.toLowerCase()}` : "");
+      const description = document.createElement("span");
+      description.append(heading, meta);
+      const badge = document.createElement("span");
+      badge.className = `badge ${tone}`;
+      badge.textContent = label;
+      link.append(description, badge);
       item.append(link);
       return item;
     });
@@ -881,9 +938,10 @@
       return;
     }
     $("my-proposals").replaceChildren(...proposalList(results[0].body.proposals));
-    $("awaiting-proposals").replaceChildren(...proposalList(results[1].body.proposals));
+    $("awaiting-proposals").replaceChildren(...proposalList(results[1].body.proposals, true));
     $("my-count").textContent = String(results[0].body.proposals.length);
     $("awaiting-count").textContent = String(results[1].body.proposals.length);
+    $("lists-status").classList.add("quiet-status");
     renderFilter();
     $("lists-status").textContent = `Lists read as ${who(ctx)}. `
       + `My proposals: ${results[0].body.proposals.length}; `
@@ -937,6 +995,7 @@
     if (id === null || reviewed === null || reviewed.proposalId !== id) resetScenario();
     proposalLoading = true;
     clearProposal();
+    $("proposal-status").classList.remove("quiet-status");
     $("proposal-status").textContent = message;
     $("proposal").setAttribute("aria-busy", "true");
     updateScenarioControls();
@@ -1007,6 +1066,7 @@
       revisionHistory = revisions;
       renderProposal(body);
       reviewScenarios(body);
+      $("proposal-status").classList.add("quiet-status");
       $("proposal-status").textContent = `Saved proposal ${id} read as ${ctx.subject} at `
         + `${new Date().toLocaleTimeString()}.`;
       if (body.state === "COMMITTED" && $("receipt").hidden) {
@@ -1021,7 +1081,7 @@
     }
     const [heading, text] = explain(response.status, body, ctx,
       `proposal ${id} in Group ${ctx.group}`, "Refresh proposal");
-    showProposalError(heading, text);
+    showProposalError(heading, text, response.status === 401 || response.status === 404);
     showCredentials();
     return false;
   }
@@ -1115,8 +1175,10 @@
       renderProposal(current);
       reviewScenarios(current);
       refreshLists();
+      $("proposal-status").classList.add("quiet-status");
       $("proposal-status").textContent = `Proposal ${body.proposalId} saved by the service as `
         + `${ctx.subject}. No cash or shares were reserved.`;
+      $("proposal-title").focus();
       return;
     }
     if (response.status === 201 || response.status === 200) {
@@ -1157,6 +1219,7 @@
       return;
     }
     const id = Number(raw);
+    $("demo-tools").open = false;
     const { group } = context();
     setPage(detailUrl(group, id));
     setActive(group, null);
@@ -1177,6 +1240,7 @@
       endProposal();
       return;
     }
+    $("demo-tools").open = false;
     setPage(detailUrl(group, id));
     loadProposal(id, `Loading proposal ${id} as ${who(context())}…`);
   }
@@ -2201,17 +2265,30 @@
   }
 
   async function start() {
-    for (const id of ["nav-portfolio", "nav-proposals"]) {
+    const destinations = {
+      "nav-portfolio": "portfolio-heading", "nav-proposals": "lists-heading",
+      "new-proposal": "proposal-heading", "cancel-proposal": "lists-heading",
+      "back-proposals": "lists-heading",
+    };
+    for (const [id, heading] of Object.entries(destinations)) {
       $(id).addEventListener("click", (event) => {
         if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
         browsingDetails = false;
+        if (id === "cancel-proposal") {
+          $("draft-form").reset();
+          for (const field of ["side", "security", "quantity"]) setFieldError(field, null);
+        }
         setPage($(id).getAttribute("href"));
-        openPage();
+        $("demo-tools").open = false;
+        if (id !== "new-proposal" && id !== "cancel-proposal") openPage();
+        $(heading).focus();
       });
     }
     window.addEventListener("popstate", openPage);
-    $("proposal-filter").addEventListener("change", renderFilter);
+    for (const filter of ["author", "awaiting"]) {
+      $(`filter-${filter}`).addEventListener("click", () => setPage(proposalsUrl(filter)));
+    }
     $("sign-in-form").addEventListener("submit", signIn);
     $("sign-out").addEventListener("click", signOut);
     $("group").addEventListener("change", () => {
@@ -2240,8 +2317,14 @@
     }
     $("open-form").addEventListener("submit", openProposal);
     $("remembered").addEventListener("change", onRememberedChange);
-    $("refresh-proposal").addEventListener("click", refreshProposal);
-    $("refresh-lists").addEventListener("click", refreshLists);
+    $("refresh-proposal").addEventListener("click", () => {
+      $("demo-tools").open = false;
+      refreshProposal();
+    });
+    $("refresh-lists").addEventListener("click", () => {
+      $("demo-tools").open = false;
+      refreshLists();
+    });
     $("review-form").addEventListener("submit", submitReview);
     $("edit-form").addEventListener("submit", saveRevision);
     $("review-verdict").addEventListener("change", () => {

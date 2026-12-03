@@ -28,7 +28,9 @@ import time
 
 import psycopg
 import pytest
-from demo_browser import open_workspace, select_account
+from demo_browser import (
+    click_control, fill_control, new_proposal, open_workspace, reveal, select_account, select_control,
+)
 from playwright.sync_api import expect
 
 from contract import validate_response
@@ -64,7 +66,7 @@ def is_create(response):
 
 
 def shown_proposal(page):
-    return tuple(page.locator(f"#proposal-{field}").inner_text() for field in (
+    return tuple(page.locator(f"#proposal-{field}").text_content() for field in (
         "id", "side", "security", "quantity", "state", "draft-version"))
 
 
@@ -83,6 +85,7 @@ def remembered(page):
 
 def create(page, url, *, side=None, security=None, quantity=None):
     """Fill the draft form, click Create proposal and return the POST response."""
+    new_proposal(page)
     if side is not None:
         page.select_option("#side", side)
     if security is not None:
@@ -122,7 +125,8 @@ def test_create_open_select_and_refresh_saved_proposals(
 
     # PR-01: a fresh tab offers BUY 1 B; Create sends the real request and opens
     # the saved server response. Nothing is read before anything is chosen.
-    draft = page.get_by_role("form", name="Draft a proposal")
+    new_proposal(page)
+    draft = page.get_by_role("form", name="New proposal")
     expect(draft.get_by_label("Side")).to_have_value("BUY")
     expect(draft.get_by_label("Security")).to_have_value("B")
     expect(draft.get_by_label("Quantity (whole shares)")).to_have_value("1")
@@ -141,7 +145,7 @@ def test_create_open_select_and_refresh_saved_proposals(
     assert proposal_rows(fresh_db) == [(first["proposalId"], 1, "BUY", "B", 1, "DRAFT", 0)]
     expect_saved(page, fresh_db, first["proposalId"])
     expect(page.locator("#proposal-title")).to_have_text(
-        f"Proposal {first['proposalId']}: BUY 1 B")
+        "Buy 1 share of B")
     expect(page.locator("#proposal-status")).to_contain_text("No cash or shares were reserved")
     expect(page.locator("#proposal-analysis")).to_have_text(
         "Latest analysis: none requested yet. The proposal stays DRAFT until its author "
@@ -163,6 +167,7 @@ def test_create_open_select_and_refresh_saved_proposals(
 
     # PR-03: bad input is explained beside the field and never sent, rounded or coerced.
     saved = proposal_rows(fresh_db)
+    new_proposal(page)
     cases = {
         "": "Enter a quantity",
         "0": "at least 1 share; 0 is not a trade",
@@ -218,7 +223,7 @@ def test_create_open_select_and_refresh_saved_proposals(
 
     # PR-04: choosing a remembered ID re-reads it from the service.
     with page.expect_response(is_read) as info:
-        page.select_option("#remembered", str(first["proposalId"]))
+        select_control(page, "#remembered", str(first["proposalId"]))
     assert info.value.status == 200
     validate_response("get", "/groups/{g}/proposals/{p}", 200, info.value.json())
     expect(page.locator("#proposal-side")).to_have_text("BUY")
@@ -227,14 +232,14 @@ def test_create_open_select_and_refresh_saved_proposals(
     # PR-05: Refresh proposal re-reads saved state. A READY analysis leaves it DRAFT;
     # a commit makes it COMMITTED with its original draft version kept.
     with page.expect_response(is_read):
-        page.select_option("#remembered", str(second["proposalId"]))
+        select_control(page, "#remembered", str(second["proposalId"]))
     status, accepted = request_json(
         demo_origin, f"/groups/1/proposals/{second['proposalId']}/scenarios", "g1-member", {})
     assert wait_scenario(demo_origin, accepted, "g1-member")[1]["status"] == "READY"
     assert status == 202
     held = []
     page.route(f"**/groups/1/proposals/{second['proposalId']}", lambda route: held.append(route))
-    page.click("#refresh-proposal")
+    click_control(page, "#refresh-proposal")
     expect(page.locator("#refresh-proposal")).to_be_disabled()
     expect(page.locator("#proposal")).to_have_attribute("aria-busy", "true")
     expect(page.locator("#proposal-status")).to_contain_text(
@@ -260,12 +265,12 @@ def test_create_open_select_and_refresh_saved_proposals(
         {"scenarioId": accepted["scenarioId"], "expectedVersion": 0}, key="pr-05")
     assert status == 201
     with page.expect_response(is_read):
-        page.click("#refresh-proposal")
+        click_control(page, "#refresh-proposal")
     expect(page.locator("#proposal-state")).to_have_text("COMMITTED")
     expect_saved(page, fresh_db, second["proposalId"])
     expect(page.locator("#proposal-draft-version")).to_have_text("0")
     with page.expect_response(demo_origin + "/groups/1/portfolio/history"):
-        page.click("#detail-refresh-portfolio")
+        click_control(page, "#detail-refresh-portfolio")
     expect(page.locator("#portfolio-version")).to_have_text("1")
     assert portfolio_rows(fresh_db, 1)["version"] == 1
 
@@ -279,9 +284,9 @@ def test_create_open_select_and_refresh_saved_proposals(
     third = response.json()
     assert proposal_rows(fresh_db)[-1] == (third["proposalId"], 1, "BUY", "C", 2, "DRAFT", 1)
     assert remembered(other) == [str(third["proposalId"])]
-    page.fill("#open-id", str(third["proposalId"]))
+    fill_control(page, "#open-id", str(third["proposalId"]))
     with page.expect_response(is_read) as info:
-        page.click("#open-proposal")
+        click_control(page, "#open-proposal")
     assert info.value.status == 200
     validate_response("get", "/groups/{g}/proposals/{p}", 200, info.value.json())
     expect_saved(page, fresh_db, third["proposalId"])
@@ -295,8 +300,8 @@ def test_create_open_select_and_refresh_saved_proposals(
     # PR-07: an ID that is not a positive whole number is explained, never sent.
     sent = len(reads)
     for raw in ("", "0", "abc", "2.5", "-3"):
-        page.fill("#open-id", raw)
-        page.click("#open-proposal")
+        fill_control(page, "#open-id", raw)
+        click_control(page, "#open-proposal")
         expect(page.locator("#open-id-error")).to_contain_text("Enter a proposal ID")
         expect(page.locator("#open-id")).to_have_attribute("aria-invalid", "true")
     assert len(reads) == sent
@@ -323,7 +328,7 @@ def test_create_open_select_and_refresh_saved_proposals(
     expect_saved(page, fresh_db, third["proposalId"])
     sent = len(reads)
     with page.expect_response(demo_origin + "/groups/2/portfolio/history"):
-        page.select_option("#group", "2")
+        select_control(page, "#group", "2")
     expect(page.locator("#proposal-view")).to_be_hidden()
     expect(page.locator("#remembered-label")).to_have_text("Opened in this tab (Group 2)")
     expect(page.locator("#remembered option")).to_have_text(["None opened in Group 2"])
@@ -332,9 +337,9 @@ def test_create_open_select_and_refresh_saved_proposals(
     with page.expect_response(demo_origin + "/groups/2/portfolio/history"):
         select_account(page, "g2-member")
     for proposal_id in (first["proposalId"], 999999):  # cross-group, then unknown
-        page.fill("#open-id", str(proposal_id))
+        fill_control(page, "#open-id", str(proposal_id))
         with page.expect_response(is_read) as info:
-            page.click("#open-proposal")
+            click_control(page, "#open-proposal")
         assert info.value.status == 404
         assert info.value.url.endswith(f"/groups/2/proposals/{proposal_id}")
         validate_response("get", "/groups/{g}/proposals/{p}", 404, info.value.json())
@@ -348,7 +353,7 @@ def test_create_open_select_and_refresh_saved_proposals(
         select_account(page, "g1-member")
     expect_saved(page, fresh_db, third["proposalId"])
     with page.expect_response(is_read) as info:
-        page.select_option("#group", "1")
+        select_control(page, "#group", "1")
     assert info.value.status == 200
     expect(page.locator("#remembered")).to_have_value(str(third["proposalId"]))
     expect_saved(page, fresh_db, third["proposalId"])
@@ -372,6 +377,7 @@ def test_create_in_flight_interrupted_and_late_responses(
 
     # PR-09: while Create is in flight the button is disabled and further
     # submissions (click, Enter, scripted submit) send nothing.
+    new_proposal(page)
     held = []
     page.route("**/groups/1/proposals", lambda route: held.append(route))
     page.click("#create-proposal")
@@ -406,6 +412,7 @@ def test_create_in_flight_interrupted_and_late_responses(
         lost["body"] = route.fetch().json()  # really sent to and answered by the service
         route.abort()
 
+    new_proposal(page)
     page.route("**/groups/1/proposals", lose_response)
     page.fill("#quantity", "3")
     page.click("#create-proposal")
@@ -424,22 +431,23 @@ def test_create_in_flight_interrupted_and_late_responses(
     assert len(rows) == 2 and both_portfolios(fresh_db) == before
     assert remembered(page) == [str(single["proposalId"])]
     page.screenshot(path=tmp_path / "proposal-uncertain.png", full_page=True)
-    page.fill("#open-id", str(lost["body"]["proposalId"]))
+    fill_control(page, "#open-id", str(lost["body"]["proposalId"]))
     with page.expect_response(is_read) as info:
-        page.click("#open-proposal")
+        click_control(page, "#open-proposal")
     assert info.value.status == 200
     expect(page.locator("#proposal-error")).to_be_hidden()
     expect_saved(page, fresh_db, lost["body"]["proposalId"])
 
     # PR-11: a create held while the context moves to Group 2 is delivered late
     # and ignored; its saved terms never appear as the current proposal.
+    new_proposal(page)
     held = []
     page.route("**/groups/1/proposals", lambda route: held.append(route))
     page.fill("#quantity", "4")
     page.click("#create-proposal")
     expect(page.locator("#proposal-status")).to_contain_text("Creating BUY 4 B")
     with page.expect_response(demo_origin + "/groups/2/portfolio/history"):
-        page.select_option("#group", "2")
+        select_control(page, "#group", "2")
     with page.expect_response(demo_origin + "/groups/2/portfolio/history"):
         select_account(page, "g2-member")
     expect(page.locator("#create-proposal")).to_be_disabled()  # still one in flight
@@ -461,10 +469,10 @@ def test_create_in_flight_interrupted_and_late_responses(
     assert both_portfolios(fresh_db) == before
     with page.expect_response(demo_origin + "/groups/1/portfolio/history"):
         select_account(page, "g1-member")
-    expect_saved(page, fresh_db, lost["body"]["proposalId"])
-    with page.expect_response(is_read):
-        page.select_option("#group", "1")
+    expect(page.locator("#proposal-view")).to_be_hidden()
     assert str(late_id) not in remembered(page)
+    with page.expect_response(is_read):
+        select_control(page, "#remembered", str(lost["body"]["proposalId"]))
     expect_saved(page, fresh_db, lost["body"]["proposalId"])
 
     # PR-12: in a tab whose AbortController cannot cancel, an obsolete read
@@ -475,18 +483,18 @@ def test_create_in_flight_interrupted_and_late_responses(
     with guarded.expect_response(demo_origin + "/groups/1/portfolio/history"):
         open_workspace(guarded, demo_origin)
     for proposal_id in (single["proposalId"], lost["body"]["proposalId"]):
-        guarded.fill("#open-id", str(proposal_id))
+        fill_control(guarded, "#open-id", str(proposal_id))
         with guarded.expect_response(is_read):
-            guarded.click("#open-proposal")
+            click_control(guarded, "#open-proposal")
         expect_saved(guarded, fresh_db, proposal_id)
     held = []
     old = f"**/groups/1/proposals/{single['proposalId']}"
     guarded.route(old, lambda route: held.append(route))
-    guarded.select_option("#remembered", str(single["proposalId"]))
+    select_control(guarded, "#remembered", str(single["proposalId"]))
     expect(guarded.locator("#proposal-status")).to_contain_text(
         f"Loading proposal {single['proposalId']}")
     with guarded.expect_response(is_read):
-        guarded.select_option("#remembered", str(lost["body"]["proposalId"]))
+        select_control(guarded, "#remembered", str(lost["body"]["proposalId"]))
     expect_saved(guarded, fresh_db, lost["body"]["proposalId"])
     with guarded.expect_response(is_read) as info:
         held[0].continue_()
@@ -501,7 +509,7 @@ def test_create_in_flight_interrupted_and_late_responses(
     held = []
     denied = f"**/groups/1/proposals/{lost['body']['proposalId']}"
     guarded.route(denied, lambda route: held.append((route, route.fetch())))
-    guarded.click("#refresh-proposal")
+    click_control(guarded, "#refresh-proposal")
     expect(guarded.locator("#proposal-status")).to_contain_text("Refreshing")
     deadline = time.monotonic() + 3
     while not held and time.monotonic() < deadline:
@@ -546,7 +554,8 @@ def test_details_keyboard_and_narrow_layout_for_proposals(
 
     # PR-13: keyboard only: focus is visible on the draft controls, and Enter in
     # the quantity field submits the form.
-    page.focus("#proposal-filter")
+    new_proposal(page)
+    page.focus("#proposal-heading")
     page.keyboard.press("Tab")
     assert page.evaluate("() => document.activeElement.id") == "side"
     outline = page.evaluate(
@@ -620,8 +629,8 @@ def test_details_keyboard_and_narrow_layout_for_proposals(
 
     # PR-16: a server failure on Create is not a confirmed business failure
     # (a contract-valid 503 from targeted response control).
-    with page.expect_response(is_read):
-        select_account(page, "g1-member")
+    select_account(page, "g1-member")
+    new_proposal(page)
     failure = {"code": "SERVICE_UNAVAILABLE", "message": "The service is temporarily unavailable."}
     validate_response("post", "/groups/{g}/proposals", 503, failure)
     page.route("**/groups/1/proposals", lambda route: route.fulfill(status=503, json=failure))
@@ -640,6 +649,7 @@ def test_details_keyboard_and_narrow_layout_for_proposals(
     for upper, lower in zip(boxes, boxes[1:]):
         assert lower["y"] >= upper["y"] + upper["height"] - 1
     assert page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth")
+    reveal(page, "#open-id")
     for selector in ("#side", "#quantity", "#create-proposal", "#open-id", "#open-proposal",
                      "#remembered", "#refresh-proposal", "#proposal-error"):
         box = page.locator(selector).bounding_box()
@@ -664,15 +674,20 @@ def test_copy_legacy_draft_uses_saved_terms_and_current_identity(
     before = both_portfolios(fresh_db)
     with page.expect_response(demo_origin + "/groups/1/portfolio/history"):
         open_workspace(page, demo_origin)
-    page.fill("#open-id", str(legacy_id))
+    fill_control(page, "#open-id", str(legacy_id))
     with page.expect_response(is_read):
-        page.click("#open-proposal")
+        click_control(page, "#open-proposal")
     expect(page.locator("#proposal-author")).to_have_text("Unknown (legacy)")
     expect(page.locator("#copy-proposal")).to_be_visible()
-    # Form edits are independent of the immutable terms being copied.
+    # The independent creation form does not alter the terms being copied.
+    new_proposal(page)
     page.select_option("#side", "BUY")
     page.select_option("#security", "C")
     page.fill("#quantity", "19")
+    page.click("#cancel-proposal")
+    fill_control(page, "#open-id", str(legacy_id))
+    click_control(page, "#open-proposal")
+    expect(page.locator("#copy-proposal")).to_be_visible()
     with page.expect_response(is_read):
         select_account(page, "g1-approver2")
     with page.expect_response(is_create) as info:
@@ -694,9 +709,9 @@ def test_copy_legacy_draft_uses_saved_terms_and_current_identity(
         assert conn.execute("SELECT legacy, author_subject, state, quantity FROM proposals "
                             "WHERE id=%s", (legacy_id,)).fetchone() == (True, None, "DRAFT", 2)
     # The original draft remains readable, but an outsider cannot see or copy it.
-    page.fill("#open-id", str(legacy_id))
+    fill_control(page, "#open-id", str(legacy_id))
     with page.expect_response(is_read):
-        page.click("#open-proposal")
+        click_control(page, "#open-proposal")
     with page.expect_response(is_read) as denied:
         select_account(page, "g1-outsider")
     assert denied.value.status == 404
