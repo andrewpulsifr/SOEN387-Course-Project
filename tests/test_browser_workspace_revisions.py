@@ -4,7 +4,9 @@ import time
 
 import psycopg
 import pytest
-from demo_browser import open_workspace, select_account
+from demo_browser import (
+    choose_verdict, click_control, fill_control, open_workspace, select_account, select_control,
+)
 from playwright.sync_api import expect
 
 from contract import validate_response
@@ -17,6 +19,7 @@ from test_revisions import CHANGED, edit, review
 
 
 def save_terms(page, origin, proposal, revision, terms=CHANGED, status=200):
+    page.click("#edit-proposal")
     page.select_option("#edit-side", terms["side"])
     page.select_option("#edit-security", terms["securityId"])
     page.fill("#edit-quantity", str(terms["quantity"]))
@@ -31,10 +34,10 @@ def save_terms(page, origin, proposal, revision, terms=CHANGED, status=200):
 
 
 def verdict(page, origin, proposal, revision, value="APPROVE", reason=""):
-    page.select_option("#review-verdict", value)
-    page.fill("#review-reason", reason)
+    choose_verdict(page, value)
+    fill_control(page, "#review-reason", reason)
     with page.expect_response(origin + f"/groups/1/proposals/{proposal}/reviews") as info:
-        page.click("#submit-review")
+        click_control(page, "#submit-review")
     assert info.value.status == 200
     validate_response("post", "/groups/{g}/proposals/{p}/reviews", 200, info.value.json())
     assert info.value.request.post_data_json["expectedRevision"] == revision
@@ -57,11 +60,11 @@ def test_same_url_history_requests_freshness_confirmation_and_receipt(page, demo
     reviewer = reviewer_context.new_page()
     try:
         open_workspace(reviewer, demo_origin, "g1-approver1")
-        reviewer.select_option("#proposal-filter", "awaiting")
+        reviewer.click("#filter-awaiting")
         reviewer.locator("#awaiting-proposals").get_by_role("link").click()
         expect(reviewer.locator("#edit-form")).to_be_hidden()
         verdict(reviewer, demo_origin, p, 1)
-        page.click("#refresh-proposal")
+        click_control(page, "#refresh-proposal")
         expect(page.locator("#proposal-review-status")).to_have_text("APPROVED")
         save_terms(page, demo_origin, p, 1)
         with psycopg.connect(fresh_db) as conn:
@@ -76,6 +79,7 @@ def test_same_url_history_requests_freshness_confirmation_and_receipt(page, demo
         expect(page.locator("#proposal-revision")).to_have_text("2")
         expect(page.locator("#proposal-side")).to_have_text("SELL")
         page.set_viewport_size({"width": 390, "height": 844})
+        page.click("#edit-proposal")
         page.focus("#edit-side")
         page.keyboard.press("Tab")
         expect(page.locator("#edit-security")).to_be_focused()
@@ -94,27 +98,27 @@ def test_same_url_history_requests_freshness_confirmation_and_receipt(page, demo
         expect(page.locator("#apply-blocker")).to_contain_text("approval")
         expect(page.locator("#commit")).to_be_disabled()
         # RX-04: independent current-revision review and same-reviewer clearance.
-        reviewer.click("#refresh-lists")
-        expect(reviewer.locator("#awaiting-proposals")).to_contain_text(f"Proposal {p}")
-        reviewer.click("#refresh-proposal")
+        click_control(reviewer, "#refresh-lists")
+        expect(reviewer.locator("#awaiting-proposals")).to_contain_text(f"#{p} ")
+        click_control(reviewer, "#refresh-proposal")
         expect(reviewer.locator("#proposal-revision")).to_have_text("2")
-        reviewer.select_option("#review-verdict", "REQUEST_CHANGES")
-        reviewer.fill("#review-reason", "")
-        reviewer.click("#submit-review")
+        choose_verdict(reviewer, "REQUEST_CHANGES")
+        fill_control(reviewer, "#review-reason", "")
+        click_control(reviewer, "#submit-review")
         expect(reviewer.locator("#review-reason")).to_have_attribute("required", "")
         verdict(reviewer, demo_origin, p, 2, "REQUEST_CHANGES", "Check the sale")
-        expect(reviewer.locator("#awaiting-proposals")).to_contain_text(f"Proposal {p}")
-        page.click("#refresh-proposal")
+        expect(reviewer.locator("#awaiting-proposals")).to_contain_text(f"#{p} ")
+        click_control(page, "#refresh-proposal")
         expect(page.locator("#apply-blocker")).to_contain_text("Outstanding change request")
         expect(page.locator("#commit")).to_be_disabled()
         verdict(reviewer, demo_origin, p, 2)
-        expect(reviewer.locator("#awaiting-proposals")).not_to_contain_text(f"Proposal {p}")
-        page.click("#refresh-proposal")
+        expect(reviewer.locator("#awaiting-proposals")).not_to_contain_text(f"#{p} ")
+        click_control(page, "#refresh-proposal")
         expect(page.locator("#proposal-review-status")).to_have_text("APPROVED")
         # A concurrent portfolio write invalidates analysis, not revision approval.
         with psycopg.connect(fresh_db) as conn:
             conn.execute("UPDATE portfolios SET version=1 WHERE group_id=1")
-        page.click("#detail-refresh-portfolio")
+        click_control(page, "#detail-refresh-portfolio")
         expect(page.locator("#apply-blocker")).to_contain_text("stale Portfolio")
         refreshed, _ = analyze(page)
         applied_scenario_id = refreshed.json()["scenarioId"]
@@ -124,11 +128,11 @@ def test_same_url_history_requests_freshness_confirmation_and_receipt(page, demo
         sent = []
         page.on("request", lambda r: r.url.endswith("/commit") and sent.append(r))
         page.once("dialog", lambda dialog: dialog.dismiss())
-        page.click("#commit")
+        click_control(page, "#commit")
         assert sent == []
         page.once("dialog", lambda dialog: dialog.accept())
         with page.expect_response(demo_origin + f"/groups/1/proposals/{p}/commit") as info:
-            page.click("#commit")
+            click_control(page, "#commit")
         assert info.value.status == 201
         validate_response("post", "/groups/{g}/proposals/{p}/commit", 201, info.value.json())
         assert info.value.request.post_data_json == {"scenarioId": applied_scenario_id,
@@ -186,25 +190,25 @@ def test_stale_review_and_apply_refresh_current_terms_without_retry(page, demo_o
     p = create(page, fresh_db, side="BUY", security="B", quantity="1").json()["proposalId"]
     analyze(page)
     review(demo_origin, p)
-    page.click("#refresh-proposal")
+    click_control(page, "#refresh-proposal")
     expect(page.locator("#proposal-review-status")).to_have_text("APPROVED")
     other_context = page.context.browser.new_context()
     other = other_context.new_page()
     try:
         open_workspace(other, demo_origin, "g1-approver2")
-        other.select_option("#proposal-filter", "awaiting")
+        other.click("#filter-awaiting")
         other.locator("#awaiting-proposals").get_by_role("link").click()
         expect(other.locator("#proposal-revision")).to_have_text("1")
         edit(demo_origin, p)
         with other.expect_response(demo_origin + f"/groups/1/proposals/{p}/reviews") as info:
-            other.click("#submit-review")
+            click_control(other, "#submit-review")
         assert info.value.status == 409 and info.value.json()["code"] == "STALE_REVISION"
         validate_response("post", "/groups/{g}/proposals/{p}/reviews", 409, info.value.json())
         expect(other.locator("#proposal-revision")).to_have_text("2")
         expect(other.locator("#revision-notice")).to_contain_text("not resent")
         page.once("dialog", lambda dialog: dialog.accept())
         with page.expect_response(demo_origin + f"/groups/1/proposals/{p}/commit") as info:
-            page.click("#commit")
+            click_control(page, "#commit")
         assert info.value.status == 409 and info.value.json()["code"] == "STALE_REVISION"
         validate_response("post", "/groups/{g}/proposals/{p}/commit", 409, info.value.json())
         expect(page.locator("#proposal-revision")).to_have_text("2")
@@ -243,9 +247,9 @@ def test_async_progress_failure_and_old_evidence_do_not_gate_new_revision(page, 
             save_terms(page, origin, p, 1)
             expect(page.locator("#proposal-revision")).to_have_text("2")
             assert runner.run_once()
-            page.click("#refresh-scenario")
+            click_control(page, "#refresh-scenario")
             with page.expect_response(origin + f"/groups/1/scenarios/{old_id}") as old_result:
-                page.select_option("#scenario-select", str(old_id))
+                select_control(page, "#scenario-select", str(old_id))
             assert old_result.value.status == 200
             old_body = old_result.value.json()
             validate_response("get", "/groups/{g}/scenarios/{s}", 200, old_body)
@@ -269,7 +273,7 @@ def test_async_progress_failure_and_old_evidence_do_not_gate_new_revision(page, 
             with psycopg.connect(fresh_db) as conn:
                 conn.execute("UPDATE scenarios SET failure=NULL WHERE id=%s", (failed_id,))
             with page.expect_response(origin + f"/groups/1/scenarios/{failed_id}") as failed_result:
-                page.select_option("#scenario-select", str(failed_id))
+                select_control(page, "#scenario-select", str(failed_id))
             assert failed_result.value.status == 200
             validate_response("get", "/groups/{g}/scenarios/{s}", 200, failed_result.value.json())
             expect(page.locator("#scenario")).to_have_attribute("aria-busy", "false")
@@ -294,6 +298,7 @@ def test_revision_save_loading_and_unknown_outcome_never_resends(page, demo_orig
     open_workspace(page, demo_origin)
     p = create(page, fresh_db, side="BUY", security="B", quantity="1").json()["proposalId"]
     expect(page.locator("#proposal-revision")).to_have_text("1")
+    page.click("#edit-proposal")
     page.select_option("#edit-side", "SELL")
     page.select_option("#edit-security", "A")
     held = []
@@ -318,7 +323,7 @@ def test_revision_save_loading_and_unknown_outcome_never_resends(page, demo_orig
     if lose_response:
         held[0].abort()
         expect(page.locator("#revision-notice")).to_contain_text("outcome is unknown")
-        page.click("#refresh-proposal")
+        click_control(page, "#refresh-proposal")
     else:
         held[0].fulfill(response=response)
     expect(page.locator("#proposal-revision")).to_have_text("2")
@@ -342,14 +347,14 @@ def test_receipt_read_recovers_and_ignores_an_obsolete_identity(page, demo_origi
     assert status == 201
     path = demo_origin + f"/groups/1/proposals/{p}/receipt"
     page.route(path, lambda route: route.abort())
-    page.click("#refresh-proposal")
+    click_control(page, "#refresh-proposal")
     expect(page.locator("#commit-status")).to_contain_text("Saved receipt unavailable")
     expect(page.locator("#proposal-state")).to_have_text("COMMITTED")
     expect(page.locator("#scenario-state")).to_have_text("READY")
     expect(page.locator("#receipt")).to_be_hidden()
     page.unroute(path)
     with page.expect_response(path) as restored:
-        page.click("#refresh-proposal")
+        click_control(page, "#refresh-proposal")
     assert restored.value.status == 200
     validate_response("get", "/groups/{g}/proposals/{p}/receipt", 200, restored.value.json())
     expect_receipt(page, receipt)

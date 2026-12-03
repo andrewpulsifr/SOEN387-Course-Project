@@ -33,7 +33,9 @@ import re
 
 import psycopg
 import pytest
-from demo_browser import open_workspace, select_account
+from demo_browser import (
+    click_control, fill_control, open_workspace, select_account, select_control,
+)
 from playwright.sync_api import expect
 
 from contract import validate_response
@@ -93,9 +95,9 @@ def is_analyze(response):
 
 def cells(page, tbody):
     rows = page.locator(f"#{tbody} tr")
-    return [(rows.nth(i).locator("th").inner_text(),
+    return [(rows.nth(i).locator("th").text_content(),
              [c.get_attribute("data-value") for c in rows.nth(i).locator("td").all()],
-             [c.inner_text() for c in rows.nth(i).locator("td").all()])
+             [c.text_content() for c in rows.nth(i).locator("td").all()])
             for i in range(rows.count())]
 
 
@@ -141,7 +143,7 @@ def expect_cleared(page):
 
 def options(page):
     loc = page.locator("#scenario-select option")
-    return [(loc.nth(i).get_attribute("value"), loc.nth(i).inner_text())
+    return [(loc.nth(i).get_attribute("value"), loc.nth(i).text_content())
             for i in range(loc.count())]
 
 
@@ -216,7 +218,7 @@ def test_analyze_follows_its_own_202_and_reviews_the_saved_snapshot(
     # A re-read of the same proposal meanwhile neither reads that newer latest
     # scenario nor supersedes the held Analyze.
     with page.expect_response(is_read) as info:
-        page.click("#refresh-proposal")
+        click_control(page, "#refresh-proposal")
     assert info.value.json()["latestScenario"]["scenarioId"] == other["scenarioId"]
     expect(page.locator("#analyze")).to_have_text("Analyzing…")
     expect(page.locator("#scenario-select")).to_have_value("")
@@ -279,7 +281,7 @@ def test_analyze_follows_its_own_202_and_reviews_the_saved_snapshot(
     assert status == 201 and portfolio_rows(fresh_db, 1)["version"] == 1
     sent = len(scenario_gets)
     with page.expect_response(demo_origin + "/groups/1/portfolio/history"):
-        page.click("#detail-refresh-portfolio")
+        click_control(page, "#detail-refresh-portfolio")
     expect(page.locator("#scenario-live-version")).to_have_text("1")
     expect(page.locator("#scenario-freshness")).to_have_class(re.compile("differs"))
     expect(page.locator("#scenario-freshness")).to_contain_text(
@@ -288,30 +290,30 @@ def test_analyze_follows_its_own_202_and_reviews_the_saved_snapshot(
         "this analysis describes version 0. Current shows that analyzed snapshot")
     expect_review(page, body)
     with page.expect_response(is_read):
-        page.click("#refresh-proposal")
+        click_control(page, "#refresh-proposal")
     expect_review(page, body)
     expect(page.locator("#scenario-draft-version")).to_have_text("0")
     assert len(scenario_gets) == sent  # the saved snapshot is kept, not re-read
     # A transient proposal-refresh failure (dropped in the network) keeps it too.
     page.route(f"**/groups/1/proposals/{pid}", lambda route: route.abort())
-    page.click("#refresh-proposal")
+    click_control(page, "#refresh-proposal")
     expect(page.locator("#proposal-error-heading")).to_have_text("No response")
     expect_review(page, body)
     page.unroute(f"**/groups/1/proposals/{pid}")
     with page.expect_response(is_scenario_read) as read:
         with page.expect_response(is_read):
-            page.click("#refresh-scenario")
+            click_control(page, "#refresh-scenario")
     assert read.value.url == demo_origin + accepted["statusUrl"]
     expect_review(page, body)
     page.screenshot(path=tmp_path / "analysis-review.png", full_page=True)
 
     # SC-04: an older analysis stays selectable; choosing reads it again.
     with page.expect_response(is_scenario_read) as read:
-        page.select_option("#scenario-select", str(other["scenarioId"]))
+        select_control(page, "#scenario-select", str(other["scenarioId"]))
     assert read.value.url == demo_origin + other["statusUrl"]
     expect_review(page, saved(fresh_db, other["scenarioId"]))
     with page.expect_response(is_scenario_read):
-        page.select_option("#scenario-select", str(accepted["scenarioId"]))
+        select_control(page, "#scenario-select", str(accepted["scenarioId"]))
     expect_review(page, body)
 
     # SC-05: Analyze again analyzes the live version 1 (cash only, no A).
@@ -355,8 +357,7 @@ def test_analyze_follows_its_own_202_and_reviews_the_saved_snapshot(
                           "index base 100.",
     }
     expect(page.locator("#history-state")).to_have_text(
-        f"Historical comparison saved with this analysis: 61 dated points from "
-        f"{history['points'][0]['date']} to {history['points'][-1]['date']}.")
+        "Synthetic prices · historical illustration")
     page.click("#scenario-provenance summary")
     expect(page.locator("#scenario-provenance")).not_to_have_attribute("open", "")
 
@@ -425,7 +426,7 @@ def test_infeasible_committed_legacy_and_invalid_results(
     expect(page.locator("#revision-notice")).to_contain_text("not resent")
     assert len(scenario_rows(fresh_db)) == rows
     with page.expect_response(is_read):
-        page.click("#refresh-proposal")
+        click_control(page, "#refresh-proposal")
     expect(page.locator("#proposal-state")).to_have_text("COMMITTED")
     expect(page.locator("#analyze")).to_be_disabled()
     expect(page.locator("#analyze-note")).to_have_text(
@@ -433,7 +434,7 @@ def test_infeasible_committed_legacy_and_invalid_results(
         "stay readable here.")
     expect(page.locator("#scenario-select")).to_be_enabled()
     with page.expect_response(is_scenario_read):
-        page.select_option("#scenario-select", str(first["scenarioId"]))
+        select_control(page, "#scenario-select", str(first["scenarioId"]))
     expect_review(page, saved(fresh_db, first["scenarioId"]))
     expect(page.locator("#scenario-proposal-state")).to_have_text("COMMITTED")
     expect(page.locator("#scenario-approval")).to_have_text(
@@ -451,15 +452,14 @@ def test_infeasible_committed_legacy_and_invalid_results(
                      (legacy_id,))
     with page.expect_response(is_scenario_read) as read:
         with page.expect_response(is_read):
-            page.click("#refresh-scenario")
+            click_control(page, "#refresh-scenario")
     legacy = read.value.json()
     assert "history" not in legacy
     validate_response("get", SCENARIO_PATH, 200, legacy)
     assert legacy == saved(fresh_db, legacy_id)
     expect_review(page, legacy)
     expect(page.locator("#history-state")).to_have_text(
-        "Historical chart unavailable: this older analysis was saved before history was "
-        "recorded. Its tables and provenance remain valid.")
+        "Historical chart unavailable for this saved analysis. The comparison table is still available.")
     page.click("#scenario-provenance summary")
     expect(page.locator("#provenance-list")).to_contain_text(
         "None saved: this older analysis predates saved history.")
@@ -485,7 +485,7 @@ def test_infeasible_committed_legacy_and_invalid_results(
     page.route(url, malformed)
     with page.expect_response(is_scenario_read):
         with page.expect_response(is_read):
-            page.click("#refresh-scenario")
+            click_control(page, "#refresh-scenario")
     expect(page.locator("#scenario-error-heading")).to_have_text("Invalid response")
     expect_cleared(page)
     page.unroute(url)
@@ -495,11 +495,11 @@ def test_infeasible_committed_legacy_and_invalid_results(
     failed.update(status="FAILED", current=None, proposed=None)
     validate_response("get", SCENARIO_PATH, 200, failed)
     with page.expect_response(is_scenario_read):
-        page.select_option("#scenario-select", str(legacy_id))
+        select_control(page, "#scenario-select", str(legacy_id))
     expect_review(page, legacy)
     page.route(url, lambda route: route.fulfill(status=200, json=failed))
     with page.expect_response(is_scenario_read):
-        page.select_option("#scenario-select", str(full_id))
+        select_control(page, "#scenario-select", str(full_id))
     expect(page.locator("#scenario-error-heading")).to_have_text(
         f"Scenario {full_id} is FAILED: no results to compare")
     expect_cleared(page)
@@ -508,7 +508,7 @@ def test_infeasible_committed_legacy_and_invalid_results(
     # SC-12 (targeted control): an unreachable service, then a contract 503, then recovery.
     page.route(url, lambda route: route.abort())
     with page.expect_response(is_read):
-        page.click("#refresh-scenario")
+        click_control(page, "#refresh-scenario")
     expect(page.locator("#scenario-error-heading")).to_have_text("No response")
     expect(page.locator("#detail-status")).to_have_text("no response")
     expect_cleared(page)
@@ -519,14 +519,14 @@ def test_infeasible_committed_legacy_and_invalid_results(
     page.route(url, lambda route: route.fulfill(status=503, json=unavailable))
     with page.expect_response(is_scenario_read):
         with page.expect_response(is_read):
-            page.click("#refresh-scenario")
+            click_control(page, "#refresh-scenario")
     expect(page.locator("#scenario-error-heading")).to_have_text(
         "503 SERVICE_UNAVAILABLE: service unavailable")
     expect_cleared(page)
     page.unroute(url)
     with page.expect_response(is_scenario_read):
         with page.expect_response(is_read):
-            page.click("#refresh-scenario")
+            click_control(page, "#refresh-scenario")
     expect(page.locator("#scenario-error")).to_be_hidden()
     expect_review(page, saved(fresh_db, full_id))
 
@@ -574,12 +574,12 @@ def test_interrupted_analyze_access_changes_and_late_responses(
     lost_id = lost["body"]["scenarioId"]
     assert [r[0] for r in scenario_rows(fresh_db)] == [lost_id]
     with page.expect_response(is_read):
-        page.click("#refresh-scenario")
+        click_control(page, "#refresh-scenario")
     expect(page.locator("#proposal")).to_have_attribute("aria-busy", "false")
     assert options(page)[1][0] == str(lost_id)
     expect(page.locator("#scenario-select")).to_have_value("")
     with page.expect_response(is_scenario_read):
-        page.select_option("#scenario-select", str(lost_id))
+        select_control(page, "#scenario-select", str(lost_id))
     expect_review(page, saved(fresh_db, lost_id))
     page.screenshot(path=tmp_path / "analysis-uncertain.png", full_page=True)
     response, _ = analyze(page)
@@ -608,7 +608,7 @@ def test_interrupted_analyze_access_changes_and_late_responses(
     set_membership(fresh_db, "g1-member", 1, None)
     try:
         with page.expect_response(is_scenario_read) as read:
-            page.select_option("#scenario-select", str(lost_id))
+            select_control(page, "#scenario-select", str(lost_id))
         assert read.value.status == 404
         validate_response("get", SCENARIO_PATH, 404, read.value.json())
         expect(page.locator("#scenario-error-heading")).to_have_text(
@@ -617,7 +617,7 @@ def test_interrupted_analyze_access_changes_and_late_responses(
         assert options(page) == [("", "Open a proposal first")]  # protected list cleared too
         expect(page.locator("#refresh-scenario")).to_be_disabled()
         with page.expect_response(is_read) as info:
-            page.click("#refresh-proposal")
+            click_control(page, "#refresh-proposal")
         assert info.value.status == 404
         expect(page.locator("#proposal-error-heading")).to_have_text(
             "404 NOT_FOUND: not visible to g1-member")
@@ -625,7 +625,7 @@ def test_interrupted_analyze_access_changes_and_late_responses(
         set_membership(fresh_db, "g1-member", 1, "member")
     with page.expect_response(is_scenario_read):
         with page.expect_response(is_read):
-            page.click("#refresh-proposal")
+            click_control(page, "#refresh-proposal")
     expect_review(page, saved(fresh_db, second_id))
 
     # SC-15: an Analyze held while the context moves is delivered late and ignored.
@@ -634,7 +634,7 @@ def test_interrupted_analyze_access_changes_and_late_responses(
     page.click("#analyze")
     expect(page.locator("#analyze")).to_have_text("Analyzing…")
     with page.expect_response(demo_origin + "/groups/2/portfolio/history"):
-        page.select_option("#group", "2")
+        select_control(page, "#group", "2")
     expect_cleared(page)
     expect(page.locator("#analyze")).to_be_disabled()  # still one in flight
     reads = len(sent)
@@ -652,7 +652,7 @@ def test_interrupted_analyze_access_changes_and_late_responses(
     assert late.json()["scenarioId"] in [r[0] for r in scenario_rows(fresh_db)]
     with page.expect_response(is_scenario_read):
         with page.expect_response(is_read):
-            page.select_option("#group", "1")
+            select_control(page, "#group", "1")
     expect_review(page, saved(fresh_db, late.json()["scenarioId"]))
 
     # SC-15 (continued): in a tab whose AbortController cannot cancel, obsolete
@@ -663,17 +663,17 @@ def test_interrupted_analyze_access_changes_and_late_responses(
     guarded.add_init_script("AbortController.prototype.abort = function () {};")
     with guarded.expect_response(demo_origin + "/groups/1/portfolio/history"):
         open_workspace(guarded, demo_origin)
-    guarded.fill("#open-id", str(pid))
+    fill_control(guarded, "#open-id", str(pid))
     with guarded.expect_response(is_scenario_read):
         with guarded.expect_response(is_read):
-            guarded.click("#open-proposal")
+            click_control(guarded, "#open-proposal")
     held = []
     old = f"**/groups/1/scenarios/{lost_id}"
     guarded.route(old, lambda route: held.append(route))
-    guarded.select_option("#scenario-select", str(lost_id))
+    select_control(guarded, "#scenario-select", str(lost_id))
     expect(guarded.locator("#scenario-status")).to_contain_text(f"Loading scenario {lost_id}")
     with guarded.expect_response(is_scenario_read):
-        guarded.select_option("#scenario-select", str(second_id))
+        select_control(guarded, "#scenario-select", str(second_id))
     expect_review(guarded, saved(fresh_db, second_id))
     with guarded.expect_response(is_scenario_read) as info:
         held[0].continue_()
@@ -686,7 +686,7 @@ def test_interrupted_analyze_access_changes_and_late_responses(
         f"GET /groups/1/scenarios/{second_id}")
     held = []
     guarded.route(old, lambda route: held.append(route))
-    guarded.select_option("#scenario-select", str(lost_id))
+    select_control(guarded, "#scenario-select", str(lost_id))
     select_account(guarded, "")
     expect(guarded.locator("#sign-in-form")).to_be_visible()
     with guarded.expect_response(is_scenario_read) as info:
@@ -740,18 +740,19 @@ def test_analysis_keyboard_details_and_narrow_layout(
     expect_review(page, body)
     page.focus("#analyze")
     page.keyboard.press("Tab")
-    assert page.evaluate("() => document.activeElement.id") == "scenario-select"
+    assert page.evaluate("document.activeElement.closest('details').id") == "scenario-options"
+    page.keyboard.press("Enter")
     page.keyboard.press("Tab")
-    assert page.evaluate("() => document.activeElement.id") == "refresh-scenario"
-    # The history inspector and its data table (#27, rows HC-02 and HC-07) come next.
+    assert page.evaluate("document.activeElement.id") == "scenario-select"
     page.keyboard.press("Tab")
-    assert page.evaluate("() => document.activeElement.id") == "history-date"
+    assert page.evaluate("document.activeElement.id") == "refresh-scenario"
     page.keyboard.press("Tab")
-    assert page.evaluate("() => document.activeElement.closest('details').id") == (
-        "history-table-disclosure")
+    assert page.evaluate("document.activeElement.dataset.metric") == "growth"
     page.keyboard.press("Tab")
-    assert page.evaluate("() => document.activeElement.closest('details').id") == (
-        "scenario-provenance")
+    assert page.evaluate("document.activeElement.dataset.metric") == "risk"
+    page.keyboard.press("Tab")
+    assert page.evaluate("document.activeElement.id") == "history-date"
+    page.locator("#scenario-provenance summary").focus()
     page.keyboard.press("Enter")
     expect(page.locator("#scenario-provenance")).to_have_attribute("open", "")
 
@@ -772,8 +773,7 @@ def test_analysis_keyboard_details_and_narrow_layout(
     assert proposed["y"] >= current["y"] + current["height"] - 1
     assert page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth")
     for selector in ("#analyze", "#scenario-select", "#refresh-scenario", "#compare",
-                     "#current-holdings", "#proposed-holdings", "#scenario-provenance",
-                     "#scenario-freshness"):
+                     "#current-holdings", "#proposed-holdings", "#scenario-provenance"):
         box = page.locator(selector).bounding_box()
         assert box["x"] >= 0 and box["x"] + box["width"] <= 390, selector
     page.screenshot(path=tmp_path / "analysis-narrow.png", full_page=True)

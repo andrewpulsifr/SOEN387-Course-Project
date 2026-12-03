@@ -3,7 +3,9 @@
 import pytest
 from playwright.sync_api import expect
 
-from demo_browser import open_workspace, select_account
+from demo_browser import (
+    click_control, open_workspace, select_account,
+)
 from test_browser_analysis import analyze
 from test_browser_commit import commit_ok, expect_receipt
 from test_browser_proposals import create
@@ -29,11 +31,11 @@ def test_two_writer_revision_demo(page, demo_origin, fresh_db):
     reviewer = context.new_page()
     try:
         open_workspace(reviewer, demo_origin, "g1-approver1")
-        reviewer.select_option("#proposal-filter", "awaiting")
-        reviewer.locator("#awaiting-proposals").get_by_role("link", name=f"Proposal {proposal}", exact=False).click()
+        reviewer.click("#filter-awaiting")
+        reviewer.locator("#awaiting-proposals").locator(f"a[href$=\'/proposals/{proposal}\']").click()
         expect(reviewer).to_have_url(url)
         verdict(reviewer, demo_origin, proposal, 1, "REQUEST_CHANGES", "Sell the existing holding instead")
-        page.click("#refresh-proposal")
+        click_control(page, "#refresh-proposal")
         expect(page.locator("#apply-blocker")).to_contain_text("Outstanding change request")
         expect(page.locator("#commit")).to_be_disabled()
         save_terms(page, demo_origin, proposal, 1)
@@ -45,7 +47,7 @@ def test_two_writer_revision_demo(page, demo_origin, fresh_db):
         page.locator("#revision-history summary").first.click()
         expect(page.locator("#revision-history")).to_contain_text("Revision 1: BUY 1 B")
         expect(page.locator("#revision-history")).to_contain_text("REQUEST_CHANGES")
-        reviewer.click("#refresh-proposal")
+        click_control(reviewer, "#refresh-proposal")
         expect(reviewer.locator("#proposal-revision")).to_have_text("2")
         verdict(reviewer, demo_origin, proposal, 2)
         receipt = commit_ok(page, demo_origin).json()

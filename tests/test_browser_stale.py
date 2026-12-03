@@ -30,7 +30,9 @@ import json
 import re
 
 import pytest
-from demo_browser import open_workspace, select_account
+from demo_browser import (
+    click_control, open_workspace, select_account, select_control,
+)
 from playwright.sync_api import expect
 
 from contract import validate_response
@@ -82,7 +84,7 @@ def expect_stale_label(page, sid, key, sent_version, current_version, *, draft=T
     expect(text).to_contain_text("kept exactly as reviewed; they are not updated to the live "
                                  "portfolio.")
     expect(text).to_contain_text("select Analyze again, review the new scenario, then select "
-                                 "Commit proposal" if draft else "stays readable as history")
+                                 "Apply trade" if draft else "stays readable as history")
 
 
 @pytest.mark.browser
@@ -103,7 +105,7 @@ def test_two_tabs_stale_approval_conflict_and_deliberate_recovery(
     response, _ = analyze(page)
     old_sid = response.json()["scenarioId"]
     approve_proposal(demo_origin, pid_a)
-    page.click("#refresh-proposal")
+    click_control(page, "#refresh-proposal")
     expect(page.locator("#proposal-review-status")).to_have_text("APPROVED")
     expect_target(page, pid_a, old_sid, 0)
     pid_b = create(tab_b, fresh_db, side="SELL", security="A",
@@ -136,7 +138,7 @@ def test_two_tabs_stale_approval_conflict_and_deliberate_recovery(
     expect(page.locator("#scenario-freshness")).to_contain_text(
         "This compares what this page last loaded; the service may have changed since")
     with page.expect_response(demo_origin + "/groups/1/portfolio/history"):
-        page.click("#detail-refresh-portfolio")
+        click_control(page, "#detail-refresh-portfolio")
     assert shown_portfolio(page) == ("CAD 200.00", 1, [], True)
     expect(page.locator("#scenario-live-version")).to_have_text("1")
     expect(page.locator("#scenario-freshness")).to_have_class(re.compile(r"\bdiffers\b"))
@@ -181,7 +183,7 @@ def test_two_tabs_stale_approval_conflict_and_deliberate_recovery(
         f"The service refused scenario {old_sid} at expectedVersion 0 as stale (409 "
         "STALE_PORTFOLIO; the portfolio was at version 1), so it is not offered again. To "
         "approve against the current portfolio, select Analyze again, review the new scenario, "
-        "then select Commit proposal: a new attempt with a new key.")
+        "then select Apply trade: a new attempt with a new key.")
     expect(page.locator("#analyze")).to_be_enabled()
     expect(page.locator("#analyze")).to_have_text("Analyze again")
     expect(page.locator("#replay-commit")).to_be_enabled()
@@ -265,7 +267,7 @@ def test_two_tabs_stale_approval_conflict_and_deliberate_recovery(
 
     # TT-09: the old scenario's history stays readable and unchanged, still labelled.
     with page.expect_response(is_scenario_read):
-        page.select_option("#scenario-select", str(old_sid))
+        select_control(page, "#scenario-select", str(old_sid))
     expect_review(page, old_saved)
     assert saved(fresh_db, old_sid) == old_saved
     expect_stale_label(page, old_sid, stale_key, 0, 1, draft=False)
@@ -276,7 +278,7 @@ def test_two_tabs_stale_approval_conflict_and_deliberate_recovery(
     expect(tab_b.locator("#profile")).to_have_value("g1-approver2")
     expect_receipt(tab_b, receipt_b)
     with tab_b.expect_response(demo_origin + "/groups/1/portfolio/history"):
-        tab_b.click("#detail-refresh-portfolio")
+        click_control(tab_b, "#detail-refresh-portfolio")
     assert shown_portfolio(tab_b) == ("CAD 100.00", 2, [("B", 1)], False)
     assert_no_token_leak(tab_b, tokens)
     tab_b.close()
@@ -306,17 +308,17 @@ def test_late_responses_and_access_refusals_across_context_changes(
     # A replay of the frozen attempt then returns the stored receipt.
     with tab.expect_response(is_scenario_read):
         with tab.expect_response(is_read):
-            tab.select_option("#remembered", str(pid_1))
+            select_control(tab, "#remembered", str(pid_1))
     expect_target(tab, pid_1, sid_1, 0)
     held = []
     tab.route(f"**/groups/1/proposals/{pid_1}/commit", lambda route: held.append(route))
     tab.once("dialog", lambda dialog: dialog.accept())
-    tab.click("#commit")
-    expect(tab.locator("#commit")).to_have_text("Committing…")
+    click_control(tab, "#commit")
+    expect(tab.locator("#commit")).to_have_text("Applying…")
     late_key = sent[0][1]
     with tab.expect_response(is_scenario_read):
         with tab.expect_response(is_read):
-            tab.select_option("#remembered", str(pid_2))
+            select_control(tab, "#remembered", str(pid_2))
     expect_review(tab, saved(fresh_db, sid_2b))
     with tab.expect_response(is_commit) as info:
         held[0].continue_()
@@ -336,7 +338,7 @@ def test_late_responses_and_access_refusals_across_context_changes(
     # Replay resends the frozen attempt whatever is selected; proposal 2 stays shown.
     with tab.expect_response(demo_origin + "/groups/1/portfolio/history"):
         with tab.expect_response(is_commit) as info:
-            tab.click("#replay-commit")
+            click_control(tab, "#replay-commit")
     assert info.value.status == 201 and info.value.json() == late.json()
     assert sent[1] == sent[0]
     expect_receipt(tab, late.json())
@@ -349,13 +351,13 @@ def test_late_responses_and_access_refusals_across_context_changes(
                 f"**/groups/1/scenarios/{sid_2a}")
     for pattern in patterns:
         tab.route(pattern, lambda route: held.append(route))
-    tab.click("#detail-refresh-portfolio")
-    tab.select_option("#scenario-select", str(sid_2a))
-    tab.click("#refresh-proposal")
+    click_control(tab, "#detail-refresh-portfolio")
+    select_control(tab, "#scenario-select", str(sid_2a))
+    click_control(tab, "#refresh-proposal")
     expect(tab.locator("#proposal-status")).to_contain_text(f"Refreshing proposal {pid_2}")
     assert len(held) == 3
     with tab.expect_response(demo_origin + "/groups/2/portfolio/history") as info:
-        tab.select_option("#group", "2")
+        select_control(tab, "#group", "2")
     assert info.value.status == 404  # g1-approver1 in Group 2: the real cross-group 404
     with tab.expect_response(demo_origin + "/groups/2/portfolio/history") as info:
         select_account(tab, "g2-member")
@@ -381,7 +383,7 @@ def test_late_responses_and_access_refusals_across_context_changes(
     # context changes; a remembered ID or an earlier approver identity grants nothing.
     with tab.expect_response(demo_origin + "/groups/1/portfolio/history"):
         with tab.expect_response(is_read):
-            tab.select_option("#group", "1")
+            select_control(tab, "#group", "1")
     with tab.expect_response(is_read) as info:
         select_account(tab, "g1-member")
     assert info.value.status == 200
@@ -407,7 +409,7 @@ def test_late_responses_and_access_refusals_across_context_changes(
         expect(tab.locator(hidden)).to_be_hidden()
     assert str(pid_3) in remembered(tab)
     with tab.expect_response(is_read) as info:
-        tab.click("#refresh-proposal")
+        click_control(tab, "#refresh-proposal")
     assert info.value.status == 404
     expect(tab.locator("#commit")).to_be_disabled()
     refused = commit_refused(tab, "#replay-commit")

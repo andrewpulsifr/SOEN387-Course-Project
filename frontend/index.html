@@ -128,23 +128,30 @@
         <p id="proposal-error-text"></p>
       </div>
       <div id="proposal-view" class="saved" hidden>
-        <h3 id="proposal-title"></h3>
-        <dl class="figures terms">
-          <div><dt>Proposal ID</dt><dd class="num" id="proposal-id"></dd></div>
-          <div><dt>Current revision</dt><dd class="num" id="proposal-revision"></dd></div>
-          <div><dt>Side</dt><dd id="proposal-side"></dd></div>
-          <div><dt>Security</dt><dd id="proposal-security"></dd></div>
-          <div><dt>Quantity</dt><dd class="num" id="proposal-quantity"></dd></div>
-          <div><dt>State</dt><dd id="proposal-state"></dd></div>
-          <div><dt>Author</dt><dd id="proposal-author"></dd></div>
-          <div><dt>Drafted at portfolio version</dt><dd class="num" id="proposal-draft-version"></dd></div>
-        </dl>
-        <p id="proposal-next-action" role="status"></p>
-        <p id="proposal-analysis"></p>
-        <p class="note">The author may revise a DRAFT at this URL. Previous terms and evidence stay
-          in history. The draft portfolio version stays fixed; the live version is on Portfolio.</p>
+        <div class="proposal-meta">
+          <span>Proposal #<span id="proposal-id"></span></span>
+          <span id="proposal-stage" class="badge"></span>
+        </div>
+        <div class="section-head">
+          <h1 id="proposal-title" tabindex="-1"></h1>
+          <button type="button" class="secondary" id="edit-proposal" aria-expanded="false"
+            aria-controls="edit-form" hidden>Edit proposal</button>
+        </div>
+        <p class="proposal-meta"><span id="proposal-author"></span><span>Revision <span id="proposal-revision"></span></span></p>
+        <p id="proposal-next-action" class="next-action" role="status"></p>
         <p id="revision-notice" role="status"></p>
-        <form id="edit-form" hidden>
+        <details id="proposal-facts">
+          <summary>Saved proposal details</summary>
+          <dl class="figures terms">
+            <div><dt>Side</dt><dd id="proposal-side"></dd></div>
+            <div><dt>Security</dt><dd id="proposal-security"></dd></div>
+            <div><dt>Quantity</dt><dd id="proposal-quantity"></dd></div>
+            <div><dt>State</dt><dd id="proposal-state"></dd></div>
+            <div><dt>Drafted at portfolio version</dt><dd id="proposal-draft-version"></dd></div>
+          </dl>
+          <p id="proposal-analysis" class="note"></p>
+        </details>
+        <form id="edit-form" class="panel" hidden>
           <h3>Edit trade terms</h3>
           <div class="row">
             <div class="field"><label for="edit-side">Side</label>
@@ -153,13 +160,16 @@
               <select id="edit-security"><option>A</option><option>B</option><option>C</option></select></div>
             <div class="field"><label for="edit-quantity">Quantity</label>
               <input id="edit-quantity" type="number" min="1" step="1" required></div>
-            <div class="field action"><button type="submit" class="primary" id="save-revision">Save revision</button></div>
+            <div class="field action"><div class="actions">
+              <button type="submit" class="primary" id="save-revision">Save revision</button>
+              <button type="button" class="secondary" id="cancel-revision">Cancel</button>
+            </div></div>
           </div>
           <p class="hint">Saving changed terms requires explicit new analysis and independent
             approval. Outstanding change requests remain until their reviewer approves.</p>
         </form>
         <details id="revision-history">
-          <summary>Revision history: terms, reviews and saved analyses</summary>
+          <summary>Revision history</summary>
           <div id="revision-history-list"></div>
         </details>
         <div id="legacy-copy" hidden>
@@ -170,16 +180,14 @@
       </div>
     </section>
 
-    <section class="scenario" id="scenario" aria-labelledby="scenario-heading" aria-busy="false">
-      <h2 id="scenario-heading" class="section-title">Scenario analysis</h2>
-      <p class="note">An analysis compares the opened proposal's Current and Proposed allocations
-        over the fixture's historical daily prices and is saved by the service. It is a
-        historical review, not a forecast, and it never approves or commits the proposal.</p>
-      <div class="row scenario-controls">
-        <div class="field action">
-          <button type="button" class="primary" id="analyze" aria-describedby="analyze-note"
-            disabled>Analyze proposal</button>
-        </div>
+    <section class="scenario panel" id="scenario" aria-labelledby="scenario-heading" aria-busy="false">
+      <div class="section-head">
+        <h2 id="scenario-heading">Scenario analysis</h2>
+        <button type="button" class="primary" id="analyze" disabled>Analyze proposal</button>
+      </div>
+      <details class="scenario-options" id="scenario-options">
+        <summary>Saved analyses</summary>
+        <div class="row scenario-controls">
         <div class="field">
           <label for="scenario-select">Saved analyses of this proposal</label>
           <select id="scenario-select" name="scenario-select" aria-describedby="scenario-select-note"
@@ -192,54 +200,31 @@
         <div class="field action">
           <button type="button" class="secondary" id="refresh-scenario" disabled>Refresh analyses</button>
         </div>
-      </div>
-      <p class="note" id="analyze-note">Open or create a proposal to analyze it.</p>
-      <p id="scenario-status" role="status" aria-live="polite"></p>
+        </div>
+        <p class="note" id="analyze-note"></p>
+      </details>
+      <p id="scenario-status" class="read-status" role="status" aria-live="polite"></p>
       <p id="scenario-revision" class="note"></p>
       <div id="scenario-error" class="error" role="alert" hidden>
         <h3 class="error-heading" id="scenario-error-heading"></h3>
         <p id="scenario-error-text"></p>
       </div>
       <div id="scenario-view" class="saved" hidden>
-        <h3 id="scenario-title"></h3>
         <div id="scenario-stale" class="unknown stale" role="note" hidden>
           <h4 class="unknown-heading" id="scenario-stale-heading"></h4>
           <p id="scenario-stale-text"></p>
         </div>
-        <dl class="figures terms">
-          <div><dt>Scenario status</dt><dd id="scenario-state"></dd></div>
-          <div><dt>Proposal state</dt><dd id="scenario-proposal-state"></dd></div>
-          <div><dt>Analyzed portfolio version</dt><dd class="num" id="scenario-version"></dd></div>
-          <div><dt>Drafted at portfolio version</dt><dd class="num" id="scenario-draft-version"></dd></div>
-          <div><dt>Live portfolio version (last loaded)</dt><dd class="num" id="scenario-live-version"></dd></div>
-        </dl>
-        <p id="scenario-freshness"></p>
-        <p id="scenario-approval" class="note"></p>
+        <div class="scenario-meta">
+          <span class="badge positive" id="scenario-state"></span>
+          <span>Analyzed Portfolio v<span id="scenario-version"></span></span>
+        </div>
+        <p id="scenario-freshness" class="note"></p>
         <table class="compare" id="compare">
-          <caption>Current (the analyzed snapshot) and Proposed, valued on
-            <span id="compare-date"></span></caption>
+          <caption>Current and Proposed · <span id="compare-date"></span></caption>
           <thead><tr><th scope="col">Measure</th><th scope="col" class="num">Current</th>
             <th scope="col" class="num">Proposed</th></tr></thead>
           <tbody id="compare-body"></tbody>
         </table>
-        <div class="sides">
-          <table class="compare" id="current-holdings">
-            <caption>Current positions</caption>
-            <thead><tr><th scope="col">Position</th><th scope="col" class="num">Quantity</th>
-              <th scope="col" class="num">Value (CAD)</th><th scope="col" class="num">Weight</th></tr></thead>
-            <tbody id="current-holdings-body"></tbody>
-          </table>
-          <table class="compare" id="proposed-holdings">
-            <caption>Proposed positions</caption>
-            <thead><tr><th scope="col">Position</th><th scope="col" class="num">Quantity</th>
-              <th scope="col" class="num">Value (CAD)</th><th scope="col" class="num">Weight</th></tr></thead>
-            <tbody id="proposed-holdings-body"></tbody>
-          </table>
-        </div>
-        <p class="note">CAD values are the saved amounts to the cent. Weights are shares of total
-          value. Mean daily return and volatility are historical daily decimals over the full
-          window (volatility is the sample standard deviation); they are not percentages,
-          annualized figures or forecasts.</p>
         <section class="history" id="history" aria-labelledby="history-heading">
           <div class="section-head">
             <h3 id="history-heading">Historical comparison</h3>
@@ -311,80 +296,67 @@
           </div>
         </section>
         <details id="scenario-provenance">
-          <summary>Provenance and method</summary>
+          <summary>Positions and provenance</summary>
+          <h3 id="scenario-title"></h3>
+        <dl class="figures terms">
+          <div><dt>Proposal state</dt><dd id="scenario-proposal-state"></dd></div>
+          <div><dt>Drafted at portfolio version</dt><dd class="num" id="scenario-draft-version"></dd></div>
+          <div><dt>Live portfolio version (last loaded)</dt><dd class="num" id="scenario-live-version"></dd></div>
+        </dl>
+        <p id="scenario-approval" class="note"></p>
+        <div class="sides">
+          <table class="compare" id="current-holdings">
+            <caption>Current positions</caption>
+            <thead><tr><th scope="col">Position</th><th scope="col" class="num">Quantity</th>
+              <th scope="col" class="num">Value (CAD)</th><th scope="col" class="num">Weight</th></tr></thead>
+            <tbody id="current-holdings-body"></tbody>
+          </table>
+          <table class="compare" id="proposed-holdings">
+            <caption>Proposed positions</caption>
+            <thead><tr><th scope="col">Position</th><th scope="col" class="num">Quantity</th>
+              <th scope="col" class="num">Value (CAD)</th><th scope="col" class="num">Weight</th></tr></thead>
+            <tbody id="proposed-holdings-body"></tbody>
+          </table>
+        </div>
+        <p class="note">CAD values are the saved amounts to the cent. Weights are shares of total
+          value. Mean daily return and volatility are historical daily decimals over the full
+          window (volatility is the sample standard deviation); they are not percentages,
+          annualized figures or forecasts.</p>
           <dl class="audit" id="provenance-list"></dl>
         </details>
       </div>
     </section>
 
-    <section id="proposal-review" aria-labelledby="review-heading" hidden>
-      <h2 id="review-heading" class="section-title">Proposal reviews</h2>
-      <p id="proposal-review-status"></p>
+    <section id="proposal-review" class="panel" aria-labelledby="review-heading" hidden>
+      <div class="section-head">
+        <h2 id="review-heading">Reviews</h2>
+        <p id="proposal-review-status" class="badge" role="status"></p>
+      </div>
       <ul id="proposal-reviews"></ul>
+      <p id="review-permission" class="note"></p>
+      <div id="review-main"></div>
+      <details id="review-demo" class="utility" hidden>
+        <summary>Demo tools · test self-review</summary>
+      </details>
       <form id="review-form">
+        <fieldset id="review-verdict">
+          <legend>Verdict</legend>
+          <div class="actions">
+            <label><input type="radio" name="verdict" value="APPROVE" checked> Approve</label>
+            <label><input type="radio" name="verdict" value="REQUEST_CHANGES"> Request changes</label>
+          </div>
+        </fieldset>
         <div class="field">
-          <label for="review-verdict">Verdict</label>
-          <select id="review-verdict">
-            <option value="APPROVE">Approve</option>
-            <option value="REQUEST_CHANGES">Request changes</option>
-          </select>
+          <label for="review-reason">Reason</label>
+          <textarea id="review-reason" aria-describedby="review-reason-hint" maxlength="500" rows="3"></textarea>
+          <p class="hint" id="review-reason-hint">Required when requesting changes.</p>
         </div>
-        <div class="field">
-          <label for="review-reason">Reason (required when requesting changes)</label>
-          <textarea id="review-reason" maxlength="500" rows="3"></textarea>
-        </div>
-        <p id="review-permission" class="note"></p>
-        <p class="note">Any current group Writer other than the author may review, after any
-          READY analysis for the current revision. Each reviewer's latest verdict counts.
-          Only that reviewer can clear their request by approving the current revision.
-          Approval survives a Portfolio-only refresh.</p>
         <button type="submit" class="primary" id="submit-review">Submit review</button>
       </form>
     </section>
 
-    <section class="commit" id="commit-section" aria-labelledby="commit-heading" aria-busy="false">
-      <h2 id="commit-heading" class="section-title">Apply</h2>
-      <p id="apply-blocker" role="status"></p>
-      <button type="button" class="secondary" id="detail-refresh-portfolio">Refresh portfolio snapshot</button>
-      <p class="note" id="commit-guidance"><strong>Author required.</strong> Committing applies
-        the trade to the shared portfolio. Any profile may select Commit proposal: the service
-        checks current group membership and proposal ownership on every attempt and replay, and answers
-        403 FORBIDDEN to a non-author. Independent approval is required; outstanding change
-        requests block Apply.</p>
-      <div class="commit-target" id="commit-target" hidden>
-        <h3>This commit will send</h3>
-        <dl class="figures terms">
-          <div><dt>Proposal</dt><dd class="num" id="commit-proposal-id"></dd></div>
-          <div><dt>Scenario (reviewed)</dt><dd class="num" id="commit-scenario-id"></dd></div>
-          <div><dt>Reviewed portfolio version (expectedVersion)</dt><dd class="num" id="commit-expected-version"></dd></div>
-        </dl>
-      </div>
-      <p class="note" id="commit-note">Open a DRAFT proposal and choose a READY analysis to commit it.</p>
-      <div class="row commit-controls">
-        <div class="field action">
-          <button type="button" class="primary" id="commit" aria-describedby="commit-note"
-            disabled>Commit proposal</button>
-        </div>
-        <div class="field action">
-          <button type="button" class="secondary" id="replay-commit"
-            aria-describedby="attempt-note" disabled>Retry/replay last commit</button>
-        </div>
-      </div>
-      <p class="note" id="attempt-note">No commit attempted in this group from this tab.</p>
-      <dl class="audit" id="attempt-list" hidden>
-        <div><dt>Last attempt</dt><dd id="attempt-request"></dd></div>
-        <div><dt>Request body</dt><dd><pre id="attempt-body"></pre></dd></div>
-        <div><dt>Idempotency-Key</dt><dd id="attempt-key"></dd></div>
-      </dl>
-      <p id="commit-status" role="status" aria-live="polite"></p>
-      <div id="commit-error" class="error" role="alert" hidden>
-        <h3 class="error-heading" id="commit-error-heading"></h3>
-        <p id="commit-error-text"></p>
-      </div>
-      <div id="commit-unknown" class="unknown" role="alert" hidden>
-        <h3 class="unknown-heading" id="commit-unknown-heading">Outcome unknown</h3>
-        <p id="commit-unknown-text"></p>
-      </div>
+    <section class="commit panel" id="commit-section" aria-labelledby="commit-heading" aria-busy="false">
+      <h2 id="commit-heading">Apply trade</h2>
       <div id="receipt" class="receipt" hidden>
         <h3 id="receipt-title">Commit receipt</h3>
         <dl class="figures terms">
@@ -400,6 +372,53 @@
         </table>
         <p id="receipt-no-holdings" hidden>No holdings after the trade.</p>
         <p class="note" id="receipt-note"></p>
+        <a class="button secondary" href="/portfolio" id="receipt-portfolio">View portfolio</a>
+      </div>
+      <p id="apply-blocker" role="status"></p>
+      <div id="snapshot-refresh">
+        <button type="button" class="secondary" id="detail-refresh-portfolio">Refresh portfolio snapshot</button>
+      </div>
+      <div class="actions" id="apply-main"></div>
+      <details id="apply-demo" class="utility" hidden>
+        <summary>Demo tools · test non-author Apply</summary>
+      </details>
+      <details id="apply-details" class="utility">
+        <summary>Apply request and replay</summary>
+        <div class="commit-target" id="commit-target" hidden>
+          <h3>This commit will send</h3>
+          <dl class="figures terms">
+            <div><dt>Proposal</dt><dd class="num" id="commit-proposal-id"></dd></div>
+            <div><dt>Scenario (reviewed)</dt><dd class="num" id="commit-scenario-id"></dd></div>
+            <div><dt>Reviewed portfolio version (expectedVersion)</dt><dd class="num" id="commit-expected-version"></dd></div>
+          </dl>
+        </div>
+        <p class="note" id="commit-note">Open a DRAFT proposal and choose a READY analysis to commit it.</p>
+        <div class="row commit-controls">
+          <div class="field action">
+            <button type="button" class="primary" id="commit" aria-describedby="commit-note"
+              disabled>Apply trade</button>
+          </div>
+          <div id="replay-request" class="field action">
+            <button type="button" class="secondary" id="replay-commit"
+              aria-describedby="attempt-note" disabled>Retry/replay last commit</button>
+          </div>
+        </div>
+        <p class="note" id="attempt-note">No commit attempted in this group from this tab.</p>
+        <dl class="audit" id="attempt-list" hidden>
+          <div><dt>Last attempt</dt><dd id="attempt-request"></dd></div>
+          <div><dt>Request body</dt><dd><pre id="attempt-body"></pre></dd></div>
+          <div><dt>Idempotency-Key</dt><dd id="attempt-key"></dd></div>
+        </dl>
+      </details>
+      <div id="replay-recovery"></div>
+      <p id="commit-status" role="status" aria-live="polite"></p>
+      <div id="commit-error" class="error" role="alert" hidden>
+        <h3 class="error-heading" id="commit-error-heading"></h3>
+        <p id="commit-error-text"></p>
+      </div>
+      <div id="commit-unknown" class="unknown" role="alert" hidden>
+        <h3 class="unknown-heading" id="commit-unknown-heading">Outcome unknown</h3>
+        <p id="commit-unknown-text"></p>
       </div>
     </section>
 

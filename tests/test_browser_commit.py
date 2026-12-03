@@ -30,7 +30,9 @@ import re
 
 import psycopg
 import pytest
-from demo_browser import open_workspace, select_account
+from demo_browser import (
+    click_control, open_workspace, reveal, select_account, select_control,
+)
 from playwright.sync_api import expect
 
 from contract import validate_response
@@ -89,7 +91,7 @@ def money(cents):
 
 def read_approval(page):
     """Read and wait for the displayed approval before attempting a fresh Apply."""
-    page.click("#refresh-proposal")
+    click_control(page, "#refresh-proposal")
     expect(page.locator("#proposal-review-status")).to_have_text("APPROVED")
     expect(page.locator("#proposal")).to_have_attribute("aria-busy", "false")
 
@@ -102,7 +104,7 @@ def commit_ok(page, origin, button="#commit"):
     with page.expect_response(is_read):
         with page.expect_response(origin + "/groups/1/portfolio/history"):
             with page.expect_response(is_commit) as info:
-                page.click(button)
+                click_control(page, button)
     assert info.value.status == 201, info.value.text()
     expect(page.locator("#receipt-transaction")).to_have_text(str(info.value.json()["transactionId"]))
     expect(page.locator("#proposal")).to_have_attribute("aria-busy", "false")
@@ -114,11 +116,12 @@ def commit_refused(page, button="#commit"):
         read_approval(page)
         page.once("dialog", lambda dialog: dialog.accept())
     with page.expect_response(is_commit) as info:
-        page.click(button)
+        click_control(page, button)
     return info.value
 
 
 def expect_target(page, proposal_id, scenario_id, version):
+    reveal(page, "#commit-target")
     expect(page.locator("#commit-target")).to_be_visible()
     expect(page.locator("#commit-proposal-id")).to_have_text(str(proposal_id))
     expect(page.locator("#commit-scenario-id")).to_have_text(str(scenario_id))
@@ -128,6 +131,7 @@ def expect_target(page, proposal_id, scenario_id, version):
 def expect_attempt(page, proposal_id, scenario_id, version, key):
     body = json.dumps({"scenarioId": scenario_id, "expectedVersion": version, "expectedRevision": 1},
                       separators=(",", ":"))
+    reveal(page, "#attempt-list")
     expect(page.locator("#attempt-list")).to_be_visible()
     expect(page.locator("#attempt-request")).to_have_text(
         f"POST /groups/1/proposals/{proposal_id}/commit (proposal {proposal_id}, scenario "
@@ -229,9 +233,9 @@ def test_member_refusal_commit_receipt_and_exact_replay(
     # with the author guidance; nothing was committed by analyzing.
     expect_target(page, pid, sid, 0)
     expect(page.locator("#commit")).to_be_enabled()
-    expect(page.locator("#commit")).to_have_text("Commit proposal")
-    expect(page.locator("#commit-guidance")).to_contain_text("Author required.")
-    expect(page.locator("#commit-guidance")).to_contain_text("403 FORBIDDEN to a non-author")
+    expect(page.locator("#commit")).to_have_text("Apply trade")
+    expect(page.locator("#apply-demo summary")).to_contain_text("test non-author Apply")
+    expect(page.locator("#apply-blocker")).to_contain_text("Only the author may Apply")
     expect(page.locator("#commit-note")).to_have_text(
         "Only the author may Apply. A non-author attempt returns 403. "
         f"Commit sends scenario {sid} and expectedVersion 0, exactly as reviewed. Refreshing the "
@@ -268,16 +272,16 @@ def test_member_refusal_commit_receipt_and_exact_replay(
     held = []
     page.route(f"**/groups/1/proposals/{pid}/commit", lambda route: held.append(route))
     page.once("dialog", lambda dialog: dialog.accept())
-    page.click("#commit")
+    click_control(page, "#commit")
     expect(page.locator("#commit")).to_be_disabled()
-    expect(page.locator("#commit")).to_have_text("Committing…")
+    expect(page.locator("#commit")).to_have_text("Applying…")
     expect(page.locator("#replay-commit")).to_be_disabled()
     expect(page.locator("#analyze")).to_be_disabled()
     expect(page.locator("#commit-section")).to_have_attribute("aria-busy", "true")
     expect(page.locator("#commit-status")).to_have_text(
         f"Committing proposal {pid} (scenario {sid}, expectedVersion 0) as g1-approver1…")
-    page.click("#commit", force=True)
-    page.click("#replay-commit", force=True)
+    click_control(page, "#commit", force=True)
+    click_control(page, "#replay-commit", force=True)
     page.evaluate("() => { document.getElementById('commit').click();"
                   " document.getElementById('replay-commit').click(); }")
     wait(page, 200)
@@ -298,8 +302,7 @@ def test_member_refusal_commit_receipt_and_exact_replay(
     assert receipt["holdings"] == [{"securityId": "A", "quantity": 1},
                                    {"securityId": "C", "quantity": 2}]
     expect_receipt(page, receipt)
-    expect(page.locator("#receipt-note")).to_contain_text(
-        f"Saved outcome of the commit sent with key {first_key}")
+    expect(page.locator("#receipt-note")).to_have_text("Cash and holdings reflect the trade at the version shown.")
     expect(page.locator("#commit-section")).to_have_attribute("aria-busy", "false")
     expect(page.locator("#commit-status")).to_have_text(
         f"Committed: transaction {receipt['transactionId']} as g1-approver1. The live portfolio "
@@ -321,15 +324,14 @@ def test_member_refusal_commit_receipt_and_exact_replay(
     assert sent[2][:2] == (first_body, first_key)
     assert response.json() == receipt
     expect_receipt(page, receipt)
-    expect(page.locator("#receipt-note")).to_contain_text(
-        f"Replayed outcome of the commit sent with key {first_key}")
+    expect(page.locator("#receipt-note")).to_contain_text("Replay returned the saved receipt.")
     assert commit_state(fresh_db) == after
 
     # CM-05: the receipt is not live state: another trade moves the portfolio,
     # and Refresh portfolio shows it while the receipt keeps its own values.
     api_commit(demo_origin, fresh_db, "SELL", "A", 1, "cm-05")
     with page.expect_response(demo_origin + "/groups/1/portfolio/history"):
-        page.click("#detail-refresh-portfolio")
+        click_control(page, "#detail-refresh-portfolio")
     expect(page.locator("#portfolio-version")).to_have_text("2")
     expect(page.locator("#portfolio-cash")).to_have_text("CAD 180.00")
     expect_receipt(page, receipt)
@@ -413,7 +415,7 @@ def test_outcome_unknown_after_a_real_commit_and_exact_replay(
     read_approval(page)
     page.route(f"**/groups/1/proposals/{pid}/commit", lose_response)
     page.once("dialog", lambda dialog: dialog.accept())
-    page.click("#commit")
+    click_control(page, "#commit")
     expect(page.locator("#commit-unknown-heading")).to_have_text("Outcome unknown (no response)")
     expect(page.locator("#commit-unknown-text")).to_contain_text("This is not a confirmed failure")
     expect(page.locator("#commit-unknown-text")).to_contain_text("does not retry automatically")
@@ -481,7 +483,7 @@ def test_stale_conflict_stored_failure_legacy_commit_and_late_response(
     # the service's real 409 is shown with the reviewed values kept.
     api_commit(demo_origin, fresh_db, "SELL", "A", 1, "cm-10")
     with page.expect_response(demo_origin + "/groups/1/portfolio/history"):
-        page.click("#detail-refresh-portfolio")
+        click_control(page, "#detail-refresh-portfolio")
     expect(page.locator("#portfolio-version")).to_have_text("1")
     expect(page.locator("#scenario-live-version")).to_have_text("1")
     expect_target(page, pid, old_sid, 0)
@@ -563,7 +565,7 @@ def test_stale_conflict_stored_failure_legacy_commit_and_late_response(
                      (legacy_id,))
     with page.expect_response(is_scenario_read) as read:
         with page.expect_response(is_read):
-            page.click("#refresh-scenario")
+            click_control(page, "#refresh-scenario")
     assert "history" not in read.value.json()
     expect(page.locator("#history-state")).to_contain_text("Historical chart unavailable")
     expect_target(page, pid, legacy_id, 2)
@@ -585,11 +587,11 @@ def test_stale_conflict_stored_failure_legacy_commit_and_late_response(
     held = []
     page.route(f"**/groups/1/proposals/{pid}/commit", lambda route: held.append(route))
     page.once("dialog", lambda dialog: dialog.accept())
-    page.click("#commit")
-    expect(page.locator("#commit")).to_have_text("Committing…")
+    click_control(page, "#commit")
+    expect(page.locator("#commit")).to_have_text("Applying…")
     late_key = sent[-1][1]
     with page.expect_response(demo_origin + "/groups/2/portfolio/history"):
-        page.select_option("#group", "2")
+        select_control(page, "#group", "2")
     expect_no_outcome(page)
     expect(page.locator("#commit-status")).to_have_text("")
     expect(page.locator("#attempt-list")).to_be_hidden()
@@ -610,7 +612,7 @@ def test_stale_conflict_stored_failure_legacy_commit_and_late_response(
     committed = commit_state(fresh_db)
     with page.expect_response(is_scenario_read):
         with page.expect_response(is_read):
-            page.select_option("#group", "1")
+            select_control(page, "#group", "1")
     expect_receipt(page, late.json())  # restored by a read, before exact replay
     expect(page.locator("#commit-error")).to_be_hidden()
     expect_attempt(page, pid, late_sid, 3, late_key)
@@ -647,6 +649,9 @@ def test_commit_keyboard_details_and_narrow_layout(
     page.keyboard.press("Tab")
     assert page.evaluate("() => document.activeElement.id") == "detail-refresh-portfolio"
     page.keyboard.press("Tab")
+    assert page.evaluate("document.activeElement.closest('details').id") == "apply-demo"
+    page.keyboard.press("Enter")
+    page.keyboard.press("Tab")
     assert page.evaluate("() => document.activeElement.id") == "commit"
     outline = page.evaluate(
         "() => getComputedStyle(document.activeElement).outlineStyle + ' ' "
@@ -667,11 +672,19 @@ def test_commit_keyboard_details_and_narrow_layout(
     expect(page.locator("#detail-body")).to_contain_text('"code": "FORBIDDEN"')
     page.screenshot(path=tmp_path / "commit-forbidden.png", full_page=True)
     reread_as(page, "g1-approver1")
+    expect(page.locator("#portfolio")).to_have_attribute("aria-busy", "false")
+    expect(page.locator("#proposal")).to_have_attribute("aria-busy", "false")
+    expect(page.locator("#scenario-state")).to_have_text("READY")
     page.focus("#detail-refresh-portfolio")
     page.keyboard.press("Tab")
     assert page.evaluate("() => document.activeElement.id") == "commit"
     page.keyboard.press("Tab")
-    assert page.evaluate("() => document.activeElement.id") == "replay-commit"
+    assert page.evaluate("document.activeElement.closest('details').id") == "apply-details"
+    page.keyboard.press("Enter")
+    page.keyboard.press("Tab")
+    replay = page.locator("#replay-commit")
+    expect(replay).to_be_focused()
+    expect(replay).to_be_enabled()
     with page.expect_response(is_read):
         with page.expect_response(is_commit) as info:
             page.keyboard.press("Enter")
@@ -686,12 +699,12 @@ def test_commit_keyboard_details_and_narrow_layout(
 
     # CM-15 (narrow): commit controls, attempt and receipt stack within 390 px.
     page.set_viewport_size({"width": 390, "height": 844})
-    upper = page.locator("#commit").bounding_box()
-    lower = page.locator("#replay-commit").bounding_box()
-    assert lower["y"] >= upper["y"] + upper["height"] - 1
+    expect(page.locator("#commit")).to_be_hidden()
+    receipt_box = page.locator("#receipt").bounding_box()
+    replay_box = page.locator("#replay-commit").bounding_box()
+    assert replay_box["y"] >= receipt_box["y"] + receipt_box["height"] - 1
     assert page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth")
-    for selector in ("#commit", "#replay-commit", "#attempt-list", "#receipt",
-                     "#receipt-holdings", "#commit-guidance"):
+    for selector in ("#replay-commit", "#attempt-list", "#receipt", "#receipt-holdings"):
         box = page.locator(selector).bounding_box()
         assert box["x"] >= 0 and box["x"] + box["width"] <= 390, selector
     page.screenshot(path=tmp_path / "commit-narrow.png", full_page=True)
@@ -724,7 +737,7 @@ def test_author_sees_blocked_apply_and_receipt_after_independent_review(page, de
     path = f"/groups/1/proposals/{pid}/reviews"
     assert request_json(demo_origin, path, "g1-approver1",
                         {"verdict": "REQUEST_CHANGES", "reason": "Check exposure"})[0] == 200
-    page.click("#refresh-proposal")
+    click_control(page, "#refresh-proposal")
     expect(page.locator("#apply-blocker")).to_contain_text("Outstanding change request")
     expect(page.locator("#commit")).to_be_disabled()
     status, refused = request_json(demo_origin, f"/groups/1/proposals/{pid}/commit", "g1-member", body, key="outstanding-request")

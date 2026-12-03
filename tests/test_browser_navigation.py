@@ -39,6 +39,7 @@ def test_pages_filters_creation_links_reload_and_group_denial(page, portfolio_db
         proposal = page.locator("#proposal-id").inner_text()
         detail = f"/workspace/groups/1/proposals/{proposal}"
         expect(page).to_have_url(origin + detail)
+        expect(page.locator("#proposal-next-action")).to_contain_text("Analyze")
         page.reload()
         expect(page.locator("#proposal-id")).to_have_text(proposal)
         expect(page.locator("#proposal-author")).to_have_text("g1-member")
@@ -82,3 +83,54 @@ def test_pages_filters_creation_links_reload_and_group_denial(page, portfolio_db
             expect(outsider.locator("#proposal-author")).to_have_text("")
         finally:
             outsider.context.close()
+
+
+@pytest.mark.browser
+def test_detail_sequence_and_shared_single_series_inspector(page, portfolio_db):
+    with live_server(portfolio_db, config={"DEMO_MODE": True, "PRICE_FIXTURE": "prices-demo-v2"}) as origin:
+        from test_browser_analysis import analyze
+        from test_browser_proposals import create
+        open_workspace(page, origin)
+        create(page, portfolio_db)
+        _, read = analyze(page)
+        body = read.json()
+        expect(page.locator("#history-view")).to_be_visible()
+        ids = ["proposal-view", "scenario", "compare", "history", "proposal-review", "commit-section"]
+        page.set_viewport_size({"width": 1440, "height": 1000})
+        page.evaluate("window.scrollTo(0, 0)")
+        positions = [page.locator("#" + id).bounding_box()["y"] for id in ids]
+        assert positions == sorted(positions)
+        assert positions[4] <= 1800
+        page.set_viewport_size({"width": 390, "height": 844})
+        assert page.locator("#proposal-title").bounding_box()["y"] < 844
+        assert page.locator("#proposal-review").bounding_box()["y"] <= 2600
+        expect(page.locator("#commit-heading")).to_have_text("Apply trade")
+        # The same presentation accepts a saved one-series history. #51 supplies
+        # the authenticated portfolio read; no calculation or new API is added here.
+        history = {**body["history"], "points": [
+            {"date": p["date"], "portfolio": p["current"]} for p in body["history"]["points"]]}
+        page.evaluate("([history, source]) => window.ClearFolioHistory.render(history, source, [['portfolio', 'Portfolio']])",
+                      [history, body])
+        expect(page.locator("#growth-chart path[data-series=portfolio]")).to_have_count(1)
+        expect(page.locator("#growth-chart path[data-series=proposed]")).to_have_count(0)
+        expect(page.locator("#history-readout")).to_contain_text("Portfolio")
+        page.focus("#history-date")
+        page.keyboard.press("Home")
+        expect(page.locator("#readout-date")).to_have_text(history["points"][0]["date"])
+        expect(page.locator("#readout-growth-portfolio")).to_have_text("100.00")
+        page.get_by_role("button", name="Rolling volatility").click()
+        expect(page.locator("#growth-chart")).to_be_hidden()
+        expect(page.locator("#readout-date")).to_have_text(history["points"][0]["date"])
+        page.locator("#risk-chart").click(position={"x": 100, "y": 80})
+        expect(page.locator("#risk-chart")).not_to_have_attribute("data-inspected", "0")
+        expect(page.locator("#growth-chart")).to_have_attribute("data-inspected",
+            page.locator("#risk-chart").get_attribute("data-inspected"))
+        page.set_viewport_size({"width": 390, "height": 844})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+EXECUTED_ROWS = {
+    "NV-01": test_pages_filters_creation_links_reload_and_group_denial,
+    "NV-02": test_pages_filters_creation_links_reload_and_group_denial,
+    "NV-03": test_detail_sequence_and_shared_single_series_inspector,
+}

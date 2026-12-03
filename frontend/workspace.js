@@ -619,6 +619,10 @@
 
   function clearProposal(preserveError = false) {
     $("proposal-view").hidden = true;
+    $("proposal-heading").hidden = false;
+    $("proposal").setAttribute("aria-labelledby", "proposal-heading");
+    $("edit-proposal").setAttribute("aria-expanded", "false");
+    $("review-demo").open = false;
     if (!preserveError) $("proposal-error").hidden = true;
     $("legacy-copy").hidden = true;
     $("copy-proposal").hidden = true;
@@ -678,7 +682,9 @@
     $("proposal").setAttribute("aria-labelledby", "proposal-title");
     $("proposal-id").textContent = String(body.proposalId);
     $("proposal-revision").textContent = String(revisionHistory.currentRevision);
-    $("edit-form").hidden = body.state !== "DRAFT" || body.author !== context().subject;
+    $("edit-proposal").hidden = body.state !== "DRAFT" || body.author !== context().subject;
+    $("edit-proposal").setAttribute("aria-expanded", "false");
+    $("edit-form").hidden = true;
     $("edit-side").value = body.side;
     $("edit-security").value = body.securityId;
     $("edit-quantity").value = String(body.quantity);
@@ -701,19 +707,32 @@
     $("proposal-analysis").textContent = body.state === "DRAFT"
       ? `${analysis} The proposal stays DRAFT until its author applies it after approval.`
       : `${analysis} The proposal was committed.`;
-    $("proposal-next-action").textContent = body.state === "COMMITTED" ? "Applied. Inspect the saved evidence below."
-      : !currentScenarios().some((s) => s.status === "READY") ? "Next action: Analysis required. Analyze proposal, then inspect its saved result."
-      : body.reviewStatus === "CHANGES_REQUESTED" ? "Next action: Resolve the outstanding change requests."
-      : body.reviewStatus !== "APPROVED" ? "Next action: Ask another Writer to review the analysis."
-      : "Next action: The author can Apply after checking portfolio freshness below.";
+    const own = body.author === context().subject;
+    const ready = currentScenarios().some((scenario) => scenario.status === "READY");
+    const [label, tone] = proposalBadge(body, ready);
+    $("proposal-stage").textContent = label;
+    $("proposal-stage").className = `badge ${tone}`;
+    $("proposal-next-action").textContent = body.state === "COMMITTED" ? ""
+      : body.author === null ? "This saved proposal has an unknown author."
+      : !ready ? own ? "Analyze this revision to open review." : "Waiting for a ready analysis of this revision."
+      : body.reviewStatus === "CHANGES_REQUESTED" ? "Check the outstanding change requests below."
+      : body.reviewStatus !== "APPROVED" ? own ? "Waiting for an independent review." : "Compare the scenario, then submit your review."
+      : own ? "Approval recorded. Check the analyzed Portfolio before applying." : "Approval recorded. The author can apply when the analysis is current.";
+    const selfReview = body.state === "DRAFT" && ready && own;
+    $("review-demo").hidden = !selfReview;
+    place("review-form", selfReview ? "review-demo" : "review-main");
+    $("review-form").hidden = !selfReview && (own || !ready || body.state !== "DRAFT");
+    $("revision-history").hidden = revisionHistory.revisions.length < 2;
+
     $("proposal-view").hidden = false;
     $("proposal-review").hidden = false;
     $("proposal-review-status").textContent = body.reviewStatus || "UNREVIEWED";
+    $("proposal-review-status").dataset.status = body.reviewStatus || "UNREVIEWED";
     $("review-permission").textContent = body.author === null
       ? "Unknown author: this saved proposal cannot receive new reviews or Apply."
       : body.state === "COMMITTED" ? "Applied proposal: saved reviews remain readable; new reviews are refused."
       : body.author === context().subject
-        ? "You authored this proposal. Ask another Writer to review it; self-review returns 403."
+        ? "You authored this proposal. Another Writer reviews it."
         : !currentScenarios().some((s) => s.status === "READY")
           ? "Analysis required: a READY result for the current revision must be saved before you may independently review."
         : "You may independently review this Writer's READY proposal. Only its author may Apply.";
@@ -818,7 +837,8 @@
       const loaded = await loadProposal(id, "Reading saved revision…");
       if (!loaded || !reviewed || reviewed.proposalId !== id || access !== accessGeneration) return;
       refreshLists();
-      $("revision-notice").textContent = "Terms saved. Changed terms require explicit fresh analysis and approval.";
+      $("revision-notice").textContent = "Terms saved. Analyze the new revision before review.";
+      $("edit-proposal").focus();
     } else if (response && [401, 404].includes(response.status)) {
       clearProtectedProposals(true);
     } else {
@@ -958,7 +978,7 @@
     const selection = proposalGeneration;
     const proposalId = reviewed.proposalId;
     const path = `/groups/${ctx.group}/proposals/${proposalId}/reviews`;
-    const terms = { verdict: $("review-verdict").value, expectedRevision: revisionHistory.currentRevision };
+    const terms = { verdict: $("review-verdict").querySelector("input:checked").value, expectedRevision: revisionHistory.currentRevision };
     if ($("review-reason").value !== "") terms.reason = $("review-reason").value;
     const json = JSON.stringify(terms);
     const key = newKey("review");
@@ -1357,7 +1377,15 @@
 
   function compareRow(label, current, proposed, format) {
     const row = document.createElement("tr");
-    row.append(header(label), cell("td", format(current), current),
+    const measure = header(label);
+    const qualifier = label.indexOf(" (");
+    if (qualifier !== -1) {
+      measure.textContent = label.slice(0, qualifier);
+      const units = document.createElement("small");
+      units.textContent = label.slice(qualifier);
+      measure.append(units);
+    }
+    row.append(measure, cell("td", format(current), current),
       cell("td", format(proposed), proposed));
     return row;
   }
@@ -1447,6 +1475,9 @@
   function showScenarioError(heading, text) {
     $("scenario-error-heading").textContent = heading;
     $("scenario-error-text").textContent = text;
+    const pending = / is (QUEUED|RUNNING):/.test(heading);
+    $("scenario-error").classList.toggle("progress", pending);
+    $("scenario-error").setAttribute("role", pending ? "status" : "alert");
     $("scenario-error").hidden = false;
   }
 
@@ -1474,6 +1505,8 @@
     const failure = currentFailure();
     const retry = failureAction(failure) === "REQUEST_NEW_SCENARIO";
     button.hidden = failure !== null && !retry;
+    button.classList.toggle("primary", shownScenario === null || retry);
+    button.classList.toggle("secondary", shownScenario !== null && !retry);
     button.textContent = analyzing ? "Analyzing…" : retry ? "Request new scenario"
       : p !== null && p.scenarios.length ? "Analyze again" : "Analyze proposal";
     button.disabled = analyzing || committing || editing || proposalLoading || p === null || revisionHistory === null
@@ -1560,7 +1593,7 @@
   // Versions and freshness compare what this page last loaded; they never
   // claim the service has not changed since.
   function renderFreshness() {
-    renderApplyBlocker();
+    renderCommitControls();
     if (shownScenario === null) return;
     const analyzed = shownScenario.portfolioVersion;
     const line = $("scenario-freshness");
@@ -1568,11 +1601,12 @@
       + "since, so select Refresh portfolio to check.";
     if (livePortfolio === null) {
       $("scenario-live-version").textContent = "not loaded";
-      line.classList.remove("differs");
+      line.classList.remove("differs", "quiet-status");
       line.textContent = "The live portfolio is not loaded, so this page cannot compare "
         + "versions. Select Refresh portfolio.";
       return;
     }
+    line.classList.toggle("quiet-status", livePortfolio.version === analyzed);
     const at = livePortfolio.at.toLocaleTimeString();
     $("scenario-live-version").textContent = String(livePortfolio.version);
     line.classList.toggle("differs", livePortfolio.version !== analyzed);
@@ -1593,7 +1627,7 @@
   const REFUSED_LABEL = " · approval refused (stale)";
   // The one recovery path after a stale refusal, shown wherever it is explained.
   const APPROVE_AGAIN = "To approve against the current portfolio, select Analyze again, "
-    + "review the new scenario, then select Commit proposal: a new attempt with a new key.";
+    + "review the new scenario, then select Apply trade: a new attempt with a new key.";
 
   function refusalFor(id) {
     const byScenario = refusals.get(context().group);
@@ -1632,8 +1666,8 @@
   }
 
   function renderScenarioContext() {
-    renderCommitControls();
     renderStale();
+    renderFreshness();
     if (shownScenario === null || reviewed === null) return;
     renderScenarioRevision(shownScenario.scenarioId);
     $("scenario-proposal-state").textContent = reviewed.state;
@@ -1643,7 +1677,6 @@
         + `${reviewed.proposalId} stays DRAFT until its author applies it after approval.`
       : `Proposal ${reviewed.proposalId} is COMMITTED. This analysis stays readable as `
         + "history; it is not a fresh analysis.";
-    renderFreshness();
   }
 
   function renderScenarioRevision(id) {
@@ -1720,6 +1753,7 @@
     ensureOption(id);
     $("scenario-select").value = String(id);
     clearScenarioView();
+    $("scenario-status").classList.remove("quiet-status");
     $("scenario-status").textContent = message;
     $("scenario").setAttribute("aria-busy", "true");
     const ctx = context();
@@ -1740,6 +1774,7 @@
     if (kind === "READY") {
       shownScenario = body;
       renderScenario(body, url);
+      $("scenario-status").classList.add("quiet-status");
       $("scenario-status").textContent = `Saved scenario ${id} read as ${ctx.subject} at `
         + `${new Date().toLocaleTimeString()}.`;
       return true;
@@ -1804,6 +1839,7 @@
     dropShownScenario();
     $("scenario-select").value = "";
     updateScenarioControls();
+    $("scenario-status").classList.remove("quiet-status");
     $("scenario-status").textContent = `Analyzing proposal ${proposal.proposalId} `
       + `(${proposal.side} ${proposal.quantity} ${proposal.securityId}) as ${who(ctx)}…`;
     $("scenario").setAttribute("aria-busy", "true");
@@ -1928,6 +1964,7 @@
     const { group } = context();
     const target = commitTarget();
     const record = attempts.get(group) || null;
+    $("commit-section").classList.toggle("has-attempt", record !== null);
     // An attempt whose outcome is unknown is resolved by its own exact replay,
     // never by a second attempt with a new key for the same proposal.
     const blocked = record !== null && record.unknown && target !== null
@@ -1940,10 +1977,23 @@
     $("commit-scenario-id").textContent = target ? String(target.scenarioId) : "";
     $("commit-expected-version").textContent = target ? String(target.expectedVersion) : "";
     const button = $("commit");
-    button.textContent = committing && !replaying ? "Committing…" : "Commit proposal";
+    const p = reviewed;
+    const nonAuthor = p !== null && p.author !== context().subject;
+    const stale = target !== null && livePortfolio !== null && target.expectedVersion !== livePortfolio.version;
+    const verifiedReceipt = !$("receipt").hidden;
+    const demo = (nonAuthor || stale) && target !== null && !verifiedReceipt;
+    $("apply-demo").hidden = !demo;
+    $("apply-demo").querySelector("summary").textContent = p?.author === null
+      ? "Demo tools · test legacy Apply"
+      : nonAuthor ? "Demo tools · test non-author Apply" : "Demo tools · test stale Apply";
+    place("commit", demo ? "apply-demo" : "apply-main");
+    button.hidden = verifiedReceipt || p?.state === "COMMITTED" || (nonAuthor && !demo);
+    button.textContent = committing && !replaying ? "Applying…" : "Apply trade";
     button.disabled = committing || analyzing || editing || proposalLoading || target === null || blocked
       || refused !== null || reviewed.reviewStatus !== "APPROVED";
-    const p = reviewed;
+    $("apply-blocker").hidden = verifiedReceipt;
+    const applied = verifiedReceipt || p?.state === "COMMITTED";
+    place("detail-refresh-portfolio", applied ? "apply-details" : "snapshot-refresh");
     $("commit-note").textContent = blocked
       ? `The outcome of the last commit attempt for proposal ${target.proposalId} is unknown. `
         + "Select Retry/replay last commit to resolve it with the same key; a new attempt is not "
@@ -1969,6 +2019,8 @@
     const replay = $("replay-commit");
     replay.textContent = committing && replaying ? "Replaying…" : "Retry/replay last commit";
     replay.disabled = committing || analyzing || record === null;
+    place("replay-commit", record?.unknown ? "replay-recovery" : "replay-request");
+    $("apply-details").hidden = !applied && target === null && record === null;
     $("attempt-list").hidden = record === null;
     if (record === null) {
       $("attempt-note").textContent = `No commit attempted in Group ${group} from this tab.`;
@@ -1987,6 +2039,7 @@
   }
 
   function clearCommitOutcome() {
+    $("commit-status").classList.remove("quiet-status");
     $("commit-status").textContent = "";
     $("commit-error").hidden = true;
     $("commit-unknown").hidden = true;
@@ -2043,7 +2096,7 @@
     }
   }
 
-  function showReceipt(body, request = null, replay = false) {
+  function showReceipt(body, replay = false) {
     $("receipt-title").textContent = `Commit receipt: transaction ${body.transactionId}`;
     $("receipt-transaction").textContent = String(body.transactionId);
     $("receipt-proposal").textContent = String(body.proposalId);
@@ -2057,12 +2110,10 @@
     $("receipt-holdings-body").replaceChildren(...rows);
     $("receipt-holdings").hidden = rows.length === 0;
     $("receipt-no-holdings").hidden = rows.length !== 0;
-    $("receipt-note").textContent = request ? `${replay ? "Replayed" : "Saved"} outcome of the commit sent `
-      + `with key ${request.key}, received at ${new Date().toLocaleTimeString()}. This receipt `
-      + "records the trade's result and does not change with later trades; the live portfolio "
-      + "above shows the current state."
-      : "Saved Apply receipt read from the service. Cash and holdings record the original trade outcome; the live Portfolio may have changed. No command was sent.";
+    $("receipt-note").textContent = (replay ? "Replay returned the saved receipt. " : "")
+      + "Cash and holdings reflect the trade at the version shown.";
     $("receipt").hidden = false;
+    renderCommitControls();
   }
 
   // Business conflicts (409) are outcomes the service stored for the key.
@@ -2151,7 +2202,8 @@
     }
     const code = body && typeof body.code === "string" ? body.code : `HTTP ${status}`;
     if (valid) {
-      showReceipt(body, request, replay);
+      showReceipt(body, replay);
+      $("commit-status").classList.add("quiet-status");
       $("commit-status").textContent = `${replay ? "Replay returned" : "Committed:"} transaction `
         + `${body.transactionId} as ${ctx.subject}. The live portfolio and proposal above are `
         + "read again from the service.";
@@ -2267,7 +2319,7 @@
     const destinations = {
       "nav-portfolio": "portfolio-heading", "nav-proposals": "lists-heading",
       "new-proposal": "proposal-heading", "cancel-proposal": "lists-heading",
-      "back-proposals": "lists-heading",
+      "back-proposals": "lists-heading", "receipt-portfolio": "portfolio-heading",
     };
     for (const [id, heading] of Object.entries(destinations)) {
       $(id).addEventListener("click", (event) => {
@@ -2326,8 +2378,26 @@
     });
     $("review-form").addEventListener("submit", submitReview);
     $("edit-form").addEventListener("submit", saveRevision);
+    $("edit-proposal").addEventListener("click", () => {
+      if ($("edit-proposal").getAttribute("aria-expanded") === "true") {
+        $("cancel-revision").click();
+        return;
+      }
+      $("edit-form").hidden = false;
+      $("edit-proposal").setAttribute("aria-expanded", "true");
+      $("edit-side").focus();
+    });
+    $("cancel-revision").addEventListener("click", () => {
+      if (editing || !reviewed) return;
+      $("edit-side").value = reviewed.side;
+      $("edit-security").value = reviewed.securityId;
+      $("edit-quantity").value = String(reviewed.quantity);
+      $("edit-form").hidden = true;
+      $("edit-proposal").setAttribute("aria-expanded", "false");
+      $("edit-proposal").focus();
+    });
     $("review-verdict").addEventListener("change", () => {
-      $("review-reason").required = $("review-verdict").value === "REQUEST_CHANGES";
+      $("review-reason").required = $("review-verdict").querySelector("input:checked").value === "REQUEST_CHANGES";
     });
     $("analyze").addEventListener("click", analyze);
     $("scenario-select").addEventListener("change", onScenarioChange);

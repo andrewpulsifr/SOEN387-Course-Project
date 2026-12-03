@@ -4,7 +4,9 @@ import time
 
 import psycopg
 import pytest
-from demo_browser import open_workspace, select_account
+from demo_browser import (
+    choose_verdict, click_control, fill_control, open_workspace, select_account, select_control,
+)
 from playwright.sync_api import expect
 
 from live_server import live_server, request_json
@@ -34,41 +36,41 @@ def test_lists_older_ready_latest_failure_and_reviews_across_tabs(page, portfoli
             assert runner.run_once() and runner.run_once()
             # RV-01: each tab reads the service's filtered collection.
             open_workspace(page, origin)
-            expect(page.locator("#my-proposals")).to_contain_text(f"Proposal {p}")
+            expect(page.locator("#my-proposals")).to_contain_text(f"#{p} ")
             expect(page.locator("#my-proposals")).to_contain_text("g1-member")
-            expect(page.locator("#my-proposals")).to_contain_text("BUY 1 B")
-            expect(page.locator("#my-proposals")).to_contain_text("FAILED")
+            expect(page.locator("#my-proposals")).to_contain_text("Buy 1 share of B")
+            expect(page.locator("#my-proposals")).to_contain_text("Last analysis failed")
             reviewer = page.context.browser.new_context().new_page()
             try:
                 open_workspace(reviewer, origin)
                 select_account(reviewer, "g1-approver1")
-                reviewer.select_option("#proposal-filter", "awaiting")
+                reviewer.click("#filter-awaiting")
                 queue = reviewer.locator("#awaiting-proposals")
-                expect(queue).to_contain_text(f"Proposal {p}")
+                expect(queue).to_contain_text(f"#{p} ")
                 # RV-02: an older saved READY remains navigable beside latest FAILED.
                 queue.get_by_role("link").click()
                 expect(reviewer.locator("#proposal-analysis")).to_contain_text("FAILED")
-                reviewer.select_option("#scenario-select", str(old["scenarioId"]))
+                select_control(reviewer, "#scenario-select", str(old["scenarioId"]))
                 expect(reviewer.locator("#scenario-state")).to_have_text("READY")
                 expect(reviewer.locator("#proposal-analysis")).to_contain_text("FAILED")
                 # RV-03: newest verdict/reason count; approval removes this queue entry.
-                reviewer.select_option("#review-verdict", "REQUEST_CHANGES")
-                reviewer.fill("#review-reason", "Please recheck the exposure.")
+                choose_verdict(reviewer, "REQUEST_CHANGES")
+                fill_control(reviewer, "#review-reason", "Please recheck the exposure.")
                 with reviewer.expect_response(origin + path + "/reviews") as info:
-                    reviewer.click("#submit-review")
+                    click_control(reviewer, "#submit-review")
                 assert info.value.status == 200
                 assert info.value.request.header_value("idempotency-key")
                 expect(reviewer.locator("#proposal-reviews")).to_contain_text("REQUEST_CHANGES")
                 expect(reviewer.locator("#proposal-reviews")).to_contain_text("Please recheck the exposure.")
                 expect(reviewer.locator("#scenario-state")).to_have_text("READY")
-                reviewer.select_option("#review-verdict", "APPROVE")
-                reviewer.fill("#review-reason", "Exposure checked.")
-                reviewer.click("#submit-review")
+                choose_verdict(reviewer, "APPROVE")
+                fill_control(reviewer, "#review-reason", "Exposure checked.")
+                click_control(reviewer, "#submit-review")
                 expect(reviewer.locator("#proposal-reviews")).to_contain_text("APPROVE")
-                expect(queue).not_to_contain_text(f"Proposal {p}")
+                expect(queue).not_to_contain_text(f"#{p} ")
                 expect(page.locator("#profile")).to_have_value("g1-member")
-                page.click("#refresh-lists")
-                expect(page.locator("#my-proposals")).to_contain_text("APPROVED")
+                click_control(page, "#refresh-lists")
+                expect(page.locator("#my-proposals")).to_contain_text("Approved")
                 reviewer.screenshot(path=tmp_path / "older-ready-reviewed.png", full_page=True)
                 # RV-04: access loss clears protected content without changing the other tab.
                 select_account(reviewer, "g1-outsider")
@@ -105,7 +107,7 @@ def test_list_denial_clears_details_and_invalidates_earlier_success(
         def hold_read(route):
             held.append((route, route.fetch()))
         page.route(origin + path, hold_read)
-        page.click("#refresh-proposal")
+        click_control(page, "#refresh-proposal")
         expect(page.locator("#proposal-status")).to_contain_text("Refreshing")
         deadline = time.monotonic() + 3
         while not held and time.monotonic() < deadline:
@@ -121,7 +123,7 @@ def test_list_denial_clears_details_and_invalidates_earlier_success(
                 status=503, json={"code": "SERVICE_UNAVAILABLE", "message": "Unavailable"}))
         elif first_filter_failure == "pending":
             page.route(origin + "/groups/1/proposals?author=me", lambda route: pending.append(route))
-        page.click("#refresh-lists")
+        click_control(page, "#refresh-lists")
         expect(page.locator("#lists-status")).to_contain_text("404")
         expect(page.locator("#proposal-view")).to_be_hidden()
         expect(page.locator("#detail-body")).to_have_text("")
@@ -143,9 +145,9 @@ def test_draft_denial_clears_loaded_proposal_lists(page, portfolio_db):
                                        {"side": "BUY", "securityId": "B", "quantity": 1})
         assert status == 201
         open_workspace(page, origin)
-        expect(page.locator("#my-proposals")).to_contain_text(f"Proposal {proposal['proposalId']}")
-        page.locator("#my-proposals").get_by_role("link").click()
-        expect(page.locator("#proposal-view")).to_be_visible()
+        expect(page.locator("#my-proposals")).to_contain_text(f"#{proposal['proposalId']} ")
+        page.click("#new-proposal")
+        expect(page.locator("#draft-form")).to_be_visible()
         with psycopg.connect(portfolio_db) as conn:
             conn.execute("DELETE FROM memberships WHERE user_id="
                          "(SELECT id FROM users WHERE subject='g1-member')")
@@ -178,7 +180,7 @@ def test_two_writers_author_review_and_apply_in_independent_profiles(
     analyze(page)
     expect(page.locator("#review-permission")).to_contain_text("You authored this proposal")
     with page.expect_response(demo_origin + f"/groups/1/proposals/{p}/reviews") as self_review:
-        page.click("#submit-review")
+        click_control(page, "#submit-review")
     assert self_review.value.status == 403
 
     context = page.context.browser.new_context()
@@ -187,17 +189,17 @@ def test_two_writers_author_review_and_apply_in_independent_profiles(
         # WR-02: other Writer finds the READY proposal and independently approves.
         open_workspace(other, demo_origin, reviewer)
         expect(other.locator("#profile")).to_contain_text("Write")
-        other.select_option("#proposal-filter", "awaiting")
+        other.click("#filter-awaiting")
         other.locator("#awaiting-proposals").get_by_role("link").click()
         expect(other.locator("#review-permission")).to_contain_text("You may independently review")
         with other.expect_response(demo_origin + f"/groups/1/proposals/{p}/reviews") as approved:
-            other.click("#submit-review")
+            click_control(other, "#submit-review")
         assert approved.value.status == 200
         expect(other.locator("#awaiting-proposals")).to_be_empty()
         expect(other.locator("#proposal-review-status")).to_have_text("APPROVED")
         expect(other.locator("#commit-note")).to_contain_text("Only the author may Apply")
         assert commit_refused(other).status == 403
-        page.click("#refresh-proposal")
+        click_control(page, "#refresh-proposal")
         expect(page.locator("#proposal-review-status")).to_have_text("APPROVED")
         receipt = commit_ok(page, demo_origin).json()
         expect_receipt(page, receipt)
