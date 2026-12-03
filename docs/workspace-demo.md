@@ -55,12 +55,12 @@ the synthetic price paths are bundled locally.
 1. Sign in as `g1-member` in profile A and `g1-approver1` in profile B. Check
    each signed-in identity and group. Portfolio starts at CAD100, A1, version 0.
    Inspect the single-series historical chart with the keyboard date slider.
-2. In A, open Proposals and create BUY 1 B. Analyze explicitly; the API returns
+2. In A, open Proposals, choose **New proposal**, and create BUY 1 B. Analyze explicitly; the API returns
    202 and a status URL. The separate worker and provider produce READY.
-   Inspect Current and Proposed growth and rolling volatility before Reviews.
+   Use the chart switch to inspect Current and Proposed growth and rolling volatility before Reviews.
 3. In B, select Awaiting my review and follow the proposal link. Request
    changes with a reason. Refresh A: the outstanding request blocks Apply.
-4. In A, edit the same proposal to SELL 1 A. Its ID and URL stay the same,
+4. In A, choose **Edit proposal** and save SELL 1 A. Its ID and URL stay the same,
    revision becomes 2 and analysis is required. Expand earlier revision
    history to show the original terms, scenario and change request.
 5. Analyze revision 2. In B, refresh and approve that revision. This clears
@@ -89,7 +89,8 @@ Never enable them on a real deployment or delete the ordinary project's volume.
   zero charges, then run a new analysis after recovery. Transient 503 and lost
   reply checks should recover on the same scenario with one capture charge.
 - Show 401 for absent/invalid bearer, 403 for self-review or non-author Apply,
-  and a group-scoped 404 for a copied cross-group proposal link. A username's
+  and a group-scoped 404 for a copied cross-group proposal link. Open the
+  corresponding **Demo tools** disclosure for the browser denial actions. A username's
   historical member/approver spelling is no longer a permission distinction.
 - Race two independently approved BUY 8 C proposals against group 2's CAD100
   at version 0. Expect one 201 and one 409 STALE_PORTFOLIO, CAD20, C8,

@@ -9,15 +9,16 @@ The demo retains actionable denial controls so its 403 witness is observable.
 
 | ID | Setup | Action | Visible result | HTTP / persistence |
 | --- | --- | --- | --- | --- |
-| WR-01 | Independent signed-in Writer profile, either seeded identity | Create and analyze BUY 1 B, then attempt self-review (expected denial) | Write label; saved READY analysis; author guidance; 403 | Proposal POST 201, scenario POST 202 and saved READY GET; review POST 403 |
-| WR-02 | WR-01, second signed-in Writer profile | Open Awaiting my review, follow link and approve; attempt non-author Apply (expected denial); author refreshes, Applies and refreshes Portfolio | Review guidance, APPROVED, empty queue, author-only Apply guidance, 403, receipt, CAD 0.00/version 1 with A 1 and B 1 | Review POST 200, non-author Apply 403, author Apply 201, refreshed Portfolio GET; exactly one ledger row |
+| WR-01 | Independent signed-in Writer profile, either seeded identity | Create and analyze BUY 1 B, then open Demo tools in Reviews and attempt self-review (expected denial) | Write label; saved READY analysis; author guidance; 403 | Proposal POST 201, scenario POST 202 and saved READY GET; review POST 403 |
+| WR-02 | WR-01, second signed-in Writer profile | Open Awaiting my review, follow link and approve; open Demo tools in Apply and attempt non-author Apply (expected denial); author refreshes, Applies and refreshes Portfolio | Review guidance, APPROVED, empty queue, author-only Apply guidance, 403, receipt, CAD 0.00/version 1 with A 1 and B 1 | Review POST 200, non-author Apply 403, author Apply 201, refreshed Portfolio GET; exactly one ledger row |
 
 ## Workspace pages and detail navigation (#47)
 
 Executed by `tests/test_browser_navigation.py` with Chromium, real PostgreSQL,
-the API and provider-backed worker. Existing scenario, history, review and Apply
-rows continue to run through the Proposals navigation link. The Portfolio page
-is separate; detail keeps the draft, lookup and filtered lists below Apply.
+the API and provider-backed worker. **New proposal** opens a dedicated form.
+**Cancel** returns to the selected queue, whose filter survives reload and Back.
+Proposal detail has a link back to that queue. Lookup, remembered IDs, and
+request-group selection are in **Demo tools**.
 
 | ID | Setup | Action | Visible result | HTTP / persistence |
 | --- | --- | --- | --- | --- |
@@ -25,13 +26,17 @@ is separate; detail keeps the draft, lookup and filtered lists below Apply.
 | NV-02 | NV-01 proposal link, independent browser context | Enter copied link, sign in as another group's member, reload | 404 explanation; no target terms, author, scenario or raw response data | Real group-scoped detail GET 404 on entry and reload |
 | NV-03 | New proposal with READY saved history | Inspect detail; render the same saved Current values as one series; use keyboard and pointer at narrow width | Terms and next action, then analysis table and historical comparison, then Reviews and Apply; shared Growth index/Rolling volatility inspector works with one or two series without overflow | Scenario 202/status GETs and worker/provider processing; chart only formats saved values |
 
-Keyboard order now follows analysis before Reviews: Analyze, saved-analysis
-selector, Refresh analyses, date inspector, data disclosure, provenance, review
-verdict/reason/submit, Refresh portfolio snapshot, Commit proposal and replay.
-Draft controls follow the list filter. The SC-16, HC-07, CM-15 and TT-06 tests
-assert the applicable sequence; the original rows below retain their domain
-and data assertions. Apply remains labelled Commit proposal on the command button
-for compatibility with the existing demonstration and API vocabulary.
+Keyboard order follows Scenario analysis, chart metric and date inspection,
+method and data disclosures, Reviews, and Apply. **Saved analyses** holds the
+saved-analysis selector and refresh. Use **Edit proposal** to reveal revision
+fields and **Apply request and replay** for the last attempt. An unknown outcome
+puts **Retry/replay last commit** directly in Apply.
+
+The older rows below use **Commit proposal** to name the **Apply trade** button.
+For the expected self-review and non-author Apply denials, open the **Demo
+tools** disclosure in the corresponding section. It sends the same request
+through the service and displays the same 403. The stale Apply disclosure also
+keeps that refusal demonstrable from its saved scenario.
 
 ## Proposal lists and verdicts (#37)
 
@@ -46,7 +51,7 @@ is fabricated: malformed provider prices produce the newer FAILED result.
 | RV-03 | RV-02 | Request changes with a reason, then approve with a reason; refresh author's lists | Latest verdict and reason replace the earlier one; proposal leaves reviewer's queue and author sees APPROVED | Keyed review POSTs return 200; persisted proposal GET returns latest reviews |
 | RV-04 | RV-03 | Sign in as outsider, then sign out | Lists, proposal, comparison and reasons clear; author profile keeps its identity | Outsider reads 404; sign-out 204 and sign-in screen |
 | RV-05 | Saved proposal response in Request details; another real successful read held | Remove current membership and refresh lists, with the author filter denied, returning a controlled 503, or still pending; deliver the earlier 200 | Protected views and raw details clear immediately and stay cleared; either filter's denial wins without waiting for its sibling | Real awaiting-list 404; held proposal 200 ignored after access loss; executed by `test_list_denial_clears_details_and_invalidates_earlier_success` |
-| RV-06 | Loaded author list and proposal; current membership removed | Create another draft | Both lists and protected portfolio clear; details contain only the refusal | Real draft POST 404; executed by `test_draft_denial_clears_loaded_proposal_lists` |
+| RV-06 | Loaded author list; current membership removed with the new proposal form open | Submit the draft | Both lists and protected portfolio clear; details contain only the refusal | Real draft POST 404; executed by `test_draft_denial_clears_loaded_proposal_lists` |
 
 Every browser control used as acceptance proof, and every control a ticket
 adds to the client, is listed here and executed in real Chromium by a

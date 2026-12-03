@@ -128,7 +128,8 @@ automatically. Direct API clients can replay a draft using the same key and byte
 
 The Proposals page (`/proposals`) defaults to **My proposals** (drafts and
 applied proposals); **Awaiting my review** selects the service's current queue.
-Counts and empty states accompany each filter. The lists use
+Counts and empty states accompany each filter. **New proposal** opens the
+creation form and **Cancel** returns to the selected queue. The lists use
 `GET /groups/{g}/proposals?author=me` and `?awaiting=me`. **Refresh lists** reloads
 both under the current tab's identity. Each entry shows saved terms, author,
 state, latest analysis and review status. Each row links to
@@ -268,7 +269,7 @@ unavailable because allocation weights are undefined; it has no fabricated chart
 See [the allocation-history decision](docs/adr/0015-current-allocation-history.md)
 and [the independent fixture oracle](docs/risk-fixture-oracle.md).
 
-On detail, **Save revision** edits side, security and quantity for the author.
+On detail, **Edit proposal** opens the form for the author to revise side, security and quantity.
 **Revision history** retains every revision's terms, verdicts, reasons and saved
 scenario links. Historical results are labelled and cannot enable Apply for changed
 terms. After an edit, explicitly **Analyze proposal**; another Writer finds the
@@ -278,7 +279,7 @@ request. The Apply blocker names missing analysis, approval, requests or a stale
 Portfolio. Refreshing only the Portfolio keeps the revision's approval; analyze
 again at the fresh version. Every command includes the viewed revision. A stale
 revision response refreshes current terms without resending the rejected action.
-**Commit proposal** asks for confirmation of the terms, revision, scenario and
+**Apply trade** asks for confirmation of the terms, revision, scenario and
 Portfolio version before sending one keyed Apply. Its receipt and provenance
 stay readable after reload and for another group Writer through
 `GET /groups/{g}/proposals/{p}/receipt`, which returns the saved outcome and the
@@ -360,7 +361,7 @@ signed in. Sign in again to continue. Sessions expire after one hour and
 return to sign-in; no launcher restart is needed. A relaunch rotates both
 signing secrets, invalidates old sessions and bearers, and keeps demo data.
 
-The Request group control supports cross-group denial demonstrations while
+The **Request group** control in **Demo tools** supports cross-group denial demonstrations while
 the signed-in identity and home group remain visible. It cannot change
 identity. Role labels grant no permission: every domain call, including
 recorded command replay, still verifies the bearer and reads current
