@@ -17,6 +17,7 @@ from flask import abort, request
 from clearfolio.app import create_app
 from clearfolio.routes.request_log import REQUEST_LOGGER
 from contract import validate_response
+from price_provider.app import create_app as create_provider
 
 INTERNAL_DETAIL = "boom-detail in /srv/clearfolio/secret_module.py"
 
@@ -163,13 +164,15 @@ def log_lines():
     """Capture what the request logger writes, one entry per line."""
     stream = io.StringIO()
     handler = logging.StreamHandler(stream)
-    handler.setFormatter(logging.Formatter("%(message)s"))
-    logger = logging.getLogger(REQUEST_LOGGER)
-    logger.addHandler(handler)
+    handler.setFormatter(logging.Formatter("%(levelname)s %(message)s"))
+    loggers = [logging.getLogger(name) for name in (REQUEST_LOGGER, "price_provider.request")]
+    for logger in loggers:
+        logger.addHandler(handler)
     try:
         yield lambda: [line for line in stream.getvalue().splitlines() if line]
     finally:
-        logger.removeHandler(handler)
+        for logger in loggers:
+            logger.removeHandler(handler)
 
 
 TOKEN = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1MSJ9.c2lnbmF0dXJl"
@@ -177,7 +180,7 @@ TOKEN = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1MSJ9.c2lnbmF0dXJl"
 
 def test_every_response_has_a_request_id_logged_on_exactly_one_json_line(client, log_lines):
     responses = [
-        client.get("/health/live", headers={"Authorization": f"Bearer {TOKEN}"}),
+        client.post("/test/echo", json={}, headers={"Authorization": f"Bearer {TOKEN}"}),
         client.get("/no/such/route", headers={"Authorization": f"Bearer {TOKEN}"}),
         client.post("/test/echo", data="{bad", content_type="application/json",
                     headers={"Authorization": f"Bearer {TOKEN}"}),
@@ -186,7 +189,7 @@ def test_every_response_has_a_request_id_logged_on_exactly_one_json_line(client,
     ]
     lines = log_lines()
     assert len(lines) == len(responses)
-    entries = [json.loads(line) for line in lines]
+    entries = [json.loads(line.split(" ", 1)[1]) for line in lines]
     ids = [r.headers.get("X-Request-ID") for r in responses]
     assert all(ids) and len(set(ids)) == len(ids)
     for request_id, response in zip(ids, responses):
@@ -209,10 +212,57 @@ def test_incoming_request_id_is_echoed_and_unsafe_one_replaced(client):
 
 
 def test_query_string_is_not_logged(client, log_lines):
-    client.get(f"/health/live?access_token={TOKEN}")
+    client.post(f"/test/echo?access_token={TOKEN}", json={})
     [line] = log_lines()
     assert TOKEN not in line
-    assert json.loads(line)["path"] == "/health/live"
+    assert json.loads(line.split(" ", 1)[1])["path"] == "/test/echo"
+
+
+@pytest.mark.parametrize("show_probes", [False, True], ids=["default", "DEBUG"])
+def test_api_and_provider_health_log_severity(monkeypatch, log_lines, show_probes):
+    if show_probes:
+        monkeypatch.setenv("CLEARFOLIO_LOG_LEVEL", "DEBUG")
+    else:
+        monkeypatch.delenv("CLEARFOLIO_LOG_LEVEL", raising=False)
+    api = create_app().test_client()
+    provider = create_provider({"API_KEY": "plan", "INSPECTION_KEY": "inspect",
+                                "CONTROL_ENABLED": False}).test_client()
+    monkeypatch.setattr("clearfolio.routes.health.is_ready", lambda _: True)
+    probes = [
+        (api.get("/health/live"), "/health/live", 200),
+        (api.get("/health/ready"), "/health/ready", 200),
+        (provider.get("/health"), "/health", 200),
+    ]
+    monkeypatch.setattr("clearfolio.routes.health.is_ready", lambda _: False)
+    ordinary = [
+        (api.get("/health/ready", headers={"X-Request-ID": "failed-readiness"}), "/health/ready", 503),
+        (api.get("/docs"), "/docs", 200),
+        (api.post("/health/live"), "<unmatched>", 404),
+        (provider.post("/snapshots"), "/snapshots", 401),
+        (provider.get("/unknown"), "<unmatched>", 404),
+    ]
+    lines = log_lines()
+    assert len(lines) == len(ordinary) + (len(probes) if show_probes else 0)
+    by_id = {}
+    for line in lines:
+        level, payload = line.split(" ", 1)
+        event = json.loads(payload)
+        by_id[event["requestId"]] = (level, event)
+    for expected_level, responses in (("INFO", ordinary), ("DEBUG" if show_probes else None, probes)):
+        for response, path, status in responses:
+            assert response.status_code == status
+            correlation = response.headers["X-Request-ID"]
+            if expected_level is None:
+                assert correlation not in by_id
+                continue
+            level, event = by_id[correlation]
+            assert level == expected_level
+            assert event == {
+                "event": "http.request", "requestId": correlation,
+                "method": response.request.method, "path": path,
+                "status": status, "durationMs": event["durationMs"],
+            }
+            assert event["durationMs"] >= 0
 
 
 def test_valid_json_post_still_reaches_the_route(client):

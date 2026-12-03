@@ -102,6 +102,6 @@ Commit runs in an explicit READ COMMITTED transaction with the portfolio row loc
 
 One test-only harness starts the real HTTP service against a disposable database inside the Compose PostgreSQL instance and re-creates fresh state (CAD100, no shares, version 0) per case. It runs both the unsafe control and the three protected cases. The demo database is never touched. Details: `docs/concurrency-evidence.md`. <!-- B2, D-0024 -->
 
-## 9. Logging <!-- B3, D-0025 -->
+## 9. Logging <!-- B3, D-0025, D-0205 -->
 
-One JSON log line per request containing a request id. The id is echoed in a response header (`X-Request-ID`). Tokens and secrets are never logged. This covers the outline's structured-log-with-correlation-id item at minimal scope.
+The API and price provider classify one JSON event per HTTP request. Successful (2xx) requests on matched health routes use DEBUG and appear when either stack runs with `CLEARFOLIO_LOG_LEVEL=DEBUG`. Failed probes and other requests use INFO, the default level. Each event carries the request id echoed in `X-Request-ID`. Tokens and secrets are never logged.

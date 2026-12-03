@@ -60,6 +60,11 @@ or database loss fails the probe; Compose probes every 2 seconds. Provider failu
 after startup does not affect API or worker health: calls use bounded retries.
 Debug mode is off; the API and provider use gunicorn.
 
+Successful (2xx) requests on API `/health/live`, `/health/ready`, and provider
+`/health` are logged at DEBUG. Failed probes and other HTTP requests are logged
+at INFO. Both Compose stacks default to `CLEARFOLIO_LOG_LEVEL=INFO`. Set it to
+`DEBUG` when starting the services to include successful probes.
+
 Follow an analysis with `docker compose logs --no-log-prefix api worker price-provider`.
 Send a short opaque `X-Request-ID` (1–64 ASCII letters, digits or hyphens), or use
 the generated ID in the admission response. The saved admission ID is restored

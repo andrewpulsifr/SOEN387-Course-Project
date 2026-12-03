@@ -26,6 +26,7 @@ services:
       context: .
       dockerfile: Dockerfile.provider
     environment:
+      CLEARFOLIO_LOG_LEVEL: "${CLEARFOLIO_LOG_LEVEL:-INFO}"
       # Empty values let Compose inspection run; provider startup refuses them.
       PRICE_PROVIDER_API_KEY: "${PRICE_PROVIDER_API_KEY:-}"
       PRICE_PROVIDER_INSPECTION_KEY: "${PRICE_PROVIDER_INSPECTION_KEY:-}"
@@ -78,6 +79,7 @@ services:
       CLEARFOLIO_TOKEN_AUDIENCE: "${CLEARFOLIO_TOKEN_AUDIENCE:?set it in .env (cp -n .env.example .env)}"
       CLEARFOLIO_DATABASE_URL: "${CLEARFOLIO_DATABASE_URL:?set it in .env (cp -n .env.example .env)}"
       CLEARFOLIO_DEBUG: "0"
+      CLEARFOLIO_LOG_LEVEL: "${CLEARFOLIO_LOG_LEVEL:-INFO}"
       # Packaged price fixture: prices-v1 (default) or prices-demo-v2.
       CLEARFOLIO_PRICE_FIXTURE: "${CLEARFOLIO_PRICE_FIXTURE:-prices-v1}"
     ports:

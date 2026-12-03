@@ -3615,3 +3615,17 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Stage:** 4
 - **Title:** Demo handoff preflight environment
 - **Body:** The managed sandbox blocked GitHub access and local integration resources. GitHub reads and tracker setup succeeded on the host. The host pytest run then found the existing Compose PostgreSQL service stopped at 127.0.0.1:5432. Started the existing service with docker compose up -d --wait db before rerunning the suite.
+
+## I-0162 · issue · 2026-12-03 18:48
+
+- **Stage:** 4
+- **Title:** Nested Standards review cannot reach GitHub
+- **Body:** The Sol Standards review ran in the read-only CLI sandbox and could not fetch issue #54 from GitHub. The outer session had already opened the current body with gh on the host and passed its acceptance criteria to the independent Spec review. Standards reviewed the diff and local policy files. Both reviews reported zero actionable findings.
+- **Ticket:** #54
+
+## D-0211 · decision · 2026-12-03 18:48
+
+- **Stage:** 4
+- **Title:** Class alignment #54
+- **Decision:** Preserve the liveness and readiness decisions from CR-66 and the structured correlation event from CR-60 and CR-61. Apply D-0205 to classify only matched successful HTTP probes at DEBUG for CP-15, CP-16 and CP-31.
+- **Reason:** The severity selection keeps dependency failures visible at INFO and preserves on-demand probe detail. The request event and its header correlation are unchanged at either level.

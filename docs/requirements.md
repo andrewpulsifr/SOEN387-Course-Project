@@ -26,7 +26,7 @@ Each property names its chapter. **Bold** marks what the milestone covers.
 5. Foreign-service integration: async, retry-safe, compensation (ch. 9). **Deferred.**
 6. **Idempotent, evolvable operations**: idempotency keys, documented error model, at least one backward-compatible change during the term (ch. 3).
 7. **Durable persistence**: real database with migrations (ch. 6-7).
-8. Deployable, observable artifact: env config, container, health checks, structured logs with correlation id (ch. 10-11). **Covered at minimal scope**: health checks and one JSON log line per request with a request id; no job ids. <!-- D-0013, D-0025 -->
+8. Deployable, observable artifact: env config, container, health checks, structured logs with correlation id (ch. 10-11). **Milestone scope**: health checks and request ids on JSON request events. The final service logs successful health probes at DEBUG and other requests at INFO. <!-- D-0013, D-0025, D-0205 -->
 9. Basic stability measure: rate limit, timeout/retry, circuit breaker or cache (ch. 12). Deferred.
 
 ## 4. Technical requirements (outline section 4)
@@ -125,7 +125,7 @@ These differences were fixed in the milestone plan before design began; the desi
 | Scenario computed by a worker from a mock provider | Computed synchronously from fixture prices in the repo |
 | Migration 2 adds scenarios, outbox jobs, idempotency records | Outbox moves to Week 12 (see `docs/accepted-design.md` section 4) <!-- D-0017 --> |
 | `/health/live`, `/health/ready` | In the milestone <!-- D-0013 --> |
-| Structured logs with request and job ids | Minimal: one JSON line per request with a request id echoed in a response header; no job ids; tokens never logged |
+| Structured logs with request and job ids | Request events carry the id echoed in the response header. Successful health probes are visible at DEBUG. Failed probes and other requests use INFO. Tokens are never logged. |
 | Web client | Swagger UI served from the OpenAPI file |
 
 ## 10. Final requirements register
@@ -155,7 +155,7 @@ How to read it:
 | CP-13 | Configuration, keys, database URLs and tokens come from the environment; no secrets in source. | outline §2, §4, §6.1 | Deployment, observability & stability 10% | met | `tests/test_compose.py`; `.env.example` holds placeholders only; `.gitignore` excludes `.env` |
 | CP-14 | A container image or equivalent, or a single documented command, to run the service; no debug mode in the production run configuration. The Compose file must also start the provider and the worker. | outline §2, §4, §7 | Deployment, observability & stability 10% | partial | DoD 8 and 10 for the API and database. Provider and worker in Compose: remaining (CP-30) |
 | CP-15 | Liveness and readiness health checks. | outline §2, §4, §7 | Deployment, observability & stability 10% | partial | `/health/live` and `/health/ready` for the API. Worker and provider: remaining |
-| CP-16 | Structured logs that carry a correlation identifier through a request. | outline §2, §4, §7 | Deployment, observability & stability 10% | partial | One JSON line per request with a request id (`clearfolio/routes/request_log.py`). The id across the worker: remaining (CP-31) |
+| CP-16 | Structured logs that carry a correlation identifier through a request. | outline §2, §4, §7 | Deployment, observability & stability 10% | partial | JSON request events with a request id at INFO, with successful matched health probes at DEBUG (`service_logging.py`). See CP-31 for worker correlation. |
 | CP-17 | At least one stability measure working: rate limiting, a timeout with retry-and-backoff, a circuit breaker on the foreign call, or a cache. | outline §2, §7 | Deployment, observability & stability 10% | remaining | remaining |
 | CP-18 | A correct error, never a crash and never a stack trace, on invalid, missing or malicious input. Extend this to the worker and provider paths. | outline §4 | none listed | met | DoD 8; `tests/test_hostile_input.py`. Worker and provider paths: remaining |
 | CP-19 | Clear, readable code organised into modules that match the layers. | outline §4 | none listed | met | DoD 9; module layout of `clearfolio/` |

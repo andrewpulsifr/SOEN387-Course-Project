@@ -29,6 +29,7 @@ services:
       context: .
       dockerfile: Dockerfile.provider
     environment:
+      CLEARFOLIO_LOG_LEVEL: "${CLEARFOLIO_LOG_LEVEL:-INFO}"
       PRICE_PROVIDER_API_KEY: local-demo-plan
       PRICE_PROVIDER_INSPECTION_KEY: local-demo-inspection
       PRICE_PROVIDER_FIXTURE: prices-demo-v2
@@ -74,6 +75,7 @@ services:
       CLEARFOLIO_TOKEN_AUDIENCE: clearfolio-demo-api
       CLEARFOLIO_DATABASE_URL: postgresql://clearfolio:clearfolio@db:5432/clearfolio
       CLEARFOLIO_DEBUG: "0"
+      CLEARFOLIO_LOG_LEVEL: "${CLEARFOLIO_LOG_LEVEL:-INFO}"
       # Fixed for this persistent project, so every saved scenario shares one fixture.
       CLEARFOLIO_PRICE_FIXTURE: prices-demo-v2
       CLEARFOLIO_DEMO_MODE: "1"

@@ -8,6 +8,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 import json
 import logging
+import os
 import re
 import sys
 import time
@@ -16,17 +17,18 @@ import uuid
 from flask import g, request
 
 REQUEST_ID_HEADER = "X-Request-ID"
+_HEALTH_PATHS = {"/health/live", "/health/ready", "/health"}
 _SAFE_ID = re.compile(r"[A-Za-z0-9-]{1,64}")
 _context = ContextVar("log_context", default={})
 
 
-def configure_logger(name):
+def configure_logger(name, *, level=logging.INFO):
     logger = logging.getLogger(name)
     if not logger.handlers:
         handler = logging.StreamHandler(sys.stdout)
         handler.setFormatter(logging.Formatter("%(message)s"))
         logger.addHandler(handler)
-    logger.setLevel(logging.INFO)
+    logger.setLevel(level)
     logger.propagate = False
     return logger
 
@@ -55,7 +57,7 @@ def request_id():
 
 
 def register_request_log(app, *, logger_name="clearfolio.request"):
-    logger = configure_logger(logger_name)
+    logger = configure_logger(logger_name, level=os.getenv("CLEARFOLIO_LOG_LEVEL", "INFO"))
 
     @app.before_request
     def start():
@@ -67,9 +69,11 @@ def register_request_log(app, *, logger_name="clearfolio.request"):
         # Admission replay may have restored its original durable ID.
         correlation = response.headers.get(REQUEST_ID_HEADER) or g.request_id
         response.headers[REQUEST_ID_HEADER] = correlation
-        emit(logger, "http.request", requestId=correlation, method=request.method,
-             # Templates avoid disclosing credentials/PII placed in a URL path.
-             path=request.url_rule.rule if request.url_rule else "<unmatched>",
-             status=response.status_code,
+        # Templates avoid disclosing credentials/PII placed in a URL path.
+        path = request.url_rule.rule if request.url_rule else "<unmatched>"
+        status = response.status_code
+        level = logging.DEBUG if path in _HEALTH_PATHS and 200 <= status < 300 else logging.INFO
+        emit(logger, "http.request", level=level, requestId=correlation, method=request.method,
+             path=path, status=status,
              durationMs=round((time.perf_counter() - g.request_started) * 1000, 3))
         return response

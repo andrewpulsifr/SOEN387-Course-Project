@@ -74,6 +74,14 @@ def test_price_fixture_is_explicit_configuration_defaulting_to_v1(compose):
     assert env_example()["CLEARFOLIO_PRICE_FIXTURE"] == "prices-v1"
 
 
+@pytest.mark.parametrize("filename", ["compose.yaml", "compose.demo.yaml"])
+def test_both_http_services_allow_debug_logging_with_info_default(filename):
+    services = yaml.safe_load((REPO / filename).read_text(encoding="utf-8"))["services"]
+    for name in ("api", "price-provider"):
+        assert services[name]["environment"]["CLEARFOLIO_LOG_LEVEL"] == "${CLEARFOLIO_LOG_LEVEL:-INFO}"
+    assert env_example()["CLEARFOLIO_LOG_LEVEL"] == "INFO"
+
+
 def test_env_example_holds_every_key_with_dev_only_values():
     pairs = env_example()
     assert pairs["API_PORT"] == "8000"
