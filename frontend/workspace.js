@@ -151,14 +151,14 @@
   }
 
   function showCredentials() {
-    const status = $("credentials-status");
+    const status = $("session-status");
     const section = $("credentials");
     section.classList.toggle("expired", credentialsExpired());
     if (expiresAt === null) return;
     if (credentialsExpired()) {
       signedOut("Session expired. Sign in again.");
     } else {
-      status.textContent = `Session expires at ${clockTime(expiresAt)}. Sign in again after expiry.`;
+      status.textContent = `Session expires at ${clockTime(expiresAt)}.`;
     }
   }
 
@@ -199,7 +199,12 @@
     select.value = body.subject;
     $("group").value = String(body.groupId);
     $("proposal-filter").value = "author";
-    $("signed-in-identity").textContent = `${body.subject} · Group ${body.groupId}`;
+    $("signed-in-identity").textContent = `${body.subject} · Group ${body.groupId}`
+      + (roleLabel(body) === "no membership" ? " · No membership" : " · Writer");
+    status.textContent = "";
+    $("credentials").hidden = true;
+    $("workspace-nav").hidden = false;
+    $("demo-tools").open = false;
     $("sign-in-form").hidden = true;
     $("sign-out").hidden = false;
     $("context").hidden = false;
@@ -228,6 +233,10 @@
     clearCommitOutcome();
     $("profile").replaceChildren(new Option("Signed out", ""));
     $("workspace").hidden = true;
+    $("workspace-nav").hidden = true;
+    $("credentials").hidden = false;
+    $("session-status").textContent = "";
+    $("demo-tools").open = false;
     $("sign-out").hidden = true;
     $("context").hidden = true;
     $("sign-in-form").hidden = false;
@@ -268,7 +277,8 @@
       if (response.status !== 204) throw new Error();
       signedOut("Signed out. Sign in to continue.");
     } catch {
-      $("credentials-status").textContent = "Sign-out could not reach the service. Try again.";
+      $("session-status").textContent = "Sign-out could not reach the service. Try again.";
+      $("demo-tools").open = true;
     }
   }
 
@@ -2204,7 +2214,19 @@
     $("proposal-filter").addEventListener("change", renderFilter);
     $("sign-in-form").addEventListener("submit", signIn);
     $("sign-out").addEventListener("click", signOut);
-    $("group").addEventListener("change", onContextChange);
+    $("group").addEventListener("change", () => {
+      $("demo-tools").open = false;
+      onContextChange();
+    });
+    document.addEventListener("pointerdown", (event) => {
+      if (!$("demo-tools").contains(event.target)) $("demo-tools").open = false;
+    });
+    $("demo-tools").addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && $("demo-tools").open) {
+        $("demo-tools").open = false;
+        $("demo-tools").querySelector("summary").focus();
+      }
+    });
     $("profile").addEventListener("change", onContextChange);
     $("refresh-portfolio").addEventListener("click", refreshPortfolio);
     $("detail-refresh-portfolio").addEventListener("click", refreshPortfolio);

@@ -39,6 +39,28 @@ def open_workspace(page, origin, subject="g1-member"):
     expect(page.locator("#proposal-tools")).to_be_visible()
 
 
+def reveal(page, selector):
+    """Open native disclosures through the same summaries a presenter uses."""
+    closed = page.locator(selector).locator("xpath=ancestor::details[not(@open)]")
+    while closed.count():
+        closed.first.locator(":scope > summary").click()
+
+
+def click_control(page, selector, **options):
+    reveal(page, selector)
+    page.click(selector, **options)
+
+
+def select_control(page, selector, value):
+    reveal(page, selector)
+    page.select_option(selector, value)
+
+
+def fill_control(page, selector, value):
+    reveal(page, selector)
+    page.fill(selector, value)
+
+
 def account_token(origin, subject):
     """Explicit credential check, with no all-account bootstrap or token persistence."""
     opener = build_opener(HTTPCookieProcessor(CookieJar()))

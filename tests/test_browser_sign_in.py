@@ -30,7 +30,7 @@ def test_profiles_isolate_login_logout_and_credentials(browser, fresh_db):
             sign_in(author)
             sign_in(reviewer, "g1-approver1")
             for page, subject in ((author, "g1-member"), (reviewer, "g1-approver1")):
-                expect(page.locator("#signed-in-identity")).to_have_text(subject + " · Group 1")
+                expect(page.locator("#signed-in-identity")).to_have_text(subject + " · Group 1 · Writer")
                 expect(page.locator("#portfolio-cash")).to_have_text("CAD 100.00")
                 expect(page.locator("#portfolio-version")).to_have_text("0")
                 expect(page.locator("#holdings-body")).to_contain_text("A")
@@ -46,7 +46,7 @@ def test_profiles_isolate_login_logout_and_credentials(browser, fresh_db):
             reviewer.reload()
             expect(reviewer.locator("#portfolio-cash")).to_have_text("CAD 100.00")
             sign_in(author, "g2-member")
-            expect(author.locator("#signed-in-identity")).to_have_text("g2-member · Group 2")
+            expect(author.locator("#signed-in-identity")).to_have_text("g2-member · Group 2 · Writer")
             expect(author.locator("#portfolio-heading")).to_have_text("Group 2 portfolio")
 
 
@@ -93,5 +93,5 @@ def test_late_unauthorized_response_cannot_sign_out_a_new_session(page, fresh_db
         assert held[0][1].status == 401
         held[0][0].fulfill(response=held[0][1])
         page.unroute("**/groups/1/portfolio/history")
-        expect(page.locator("#signed-in-identity")).to_have_text("g1-approver1 · Group 1")
+        expect(page.locator("#signed-in-identity")).to_have_text("g1-approver1 · Group 1 · Writer")
         expect(page.locator("#workspace")).to_be_visible()

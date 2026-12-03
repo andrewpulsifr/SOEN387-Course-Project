@@ -33,7 +33,9 @@ except ImportError as exc:  # pragma: no cover - exercised only on a broken setu
         pytrace=False,
     )
 
-from demo_browser import open_portfolio as open_workspace, select_account
+from demo_browser import (
+    click_control, open_portfolio as open_workspace, select_account, select_control,
+)
 from clearfolio.db.seed import seed
 from contract import validate_response
 from live_server import approve_proposal, live_server, request_json, wait_scenario
@@ -93,7 +95,7 @@ def select_context(page, origin, *, group=None, profile=None):
         profile[1] if profile else page.locator("#group").input_value())
     with page.expect_response(f"{origin}/groups/{target}/portfolio/history") as info:
         if group is not None:
-            page.select_option("#group", group)
+            select_control(page, "#group", group)
         else:
             select_account(page, profile)
     return info.value
@@ -173,8 +175,8 @@ def test_selectors_refresh_and_details_show_real_verdicts(
     expect(page.locator("#portfolio-cash")).to_have_text("CAD 100.00")
     assert shown_portfolio(page) == ("CAD 100.00", 0, [("A", 1)], False)
     expect_matches_database(page, fresh_db, 1)
-    expect(page.locator("#credentials-status")).to_contain_text("expires at")
-    expect(page.locator("#credentials-status")).to_contain_text("Sign in again")
+    expect(page.locator("#session-status")).to_contain_text("expires at")
+    expect(page.locator("#credentials")).to_be_hidden()
     expect(page.locator(".wordmark")).to_have_text("ClearFolio")
 
     # WS-02: Refresh portfolio shows a loading state, then the changed live data.
@@ -268,7 +270,7 @@ def test_selectors_refresh_and_details_show_real_verdicts(
 
     # WS-08: the API docs link opens the bundled Swagger UI in a new tab.
     with page.context.expect_page() as popup_info:
-        page.click("#api-docs")
+        click_control(page, "#api-docs")
     docs = popup_info.value
     docs.wait_for_load_state()
     assert docs.url == demo_origin + "/docs"
@@ -430,7 +432,7 @@ def test_failure_states_clear_the_view_and_recover(page, demo_origin, fresh_db, 
         page.reload()
     assert info.value.status == 200
     expect(page.locator("#profile option")).to_have_count(1)
-    expect(page.locator("#credentials-status")).to_contain_text("expires at")
+    expect(page.locator("#session-status")).to_contain_text("expires at")
 
     # Only the deliberately aborted requests failed; the network-error console
     # lines belong to those planned aborts.
@@ -450,7 +452,7 @@ def test_expired_credentials_explain_recovery_and_narrow_layout_stacks(
     open_workspace(page, demo_origin)
     expect(page.locator("#portfolio-cash")).to_have_text("CAD 100.00")
     status = page.locator("#credentials-status")
-    expect(status).to_contain_text("expires at")
+    expect(page.locator("#session-status")).to_contain_text("expires at")
     page.clock.fast_forward("01:00:05")
     expect(status).to_contain_text("Session expired")
     expect(page.locator("#workspace")).to_be_hidden()
@@ -462,6 +464,7 @@ def test_expired_credentials_explain_recovery_and_narrow_layout_stacks(
     page.keyboard.press("Tab")
     assert page.evaluate("() => document.activeElement.id") == "passcode"
     page.set_viewport_size({"width": 390, "height": 844})
+    page.locator("#demo-tools summary").click()
     for selector in ("#username", "#passcode", "#sign-in", "#api-docs"):
         box = page.locator(selector).bounding_box()
         assert box["x"] >= 0 and box["x"] + box["width"] <= 390, selector
