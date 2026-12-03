@@ -3556,3 +3556,62 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Align ClearFolio workspace with the approved mockups
 - **Decision:** Use the shared paper-and-pine shell, a dedicated creation view, linked queues, a shared chart metric switch, and separate analysis, review and Apply sections. Keep advanced demo controls and exact replay reachable through disclosures. Preserve the server contract, authorization, and revision and portfolio checks.
 - **Reason:** The owner approved the frontend alignment plan. Chromium moved the READY Reviews heading from 3365 to 1376 px on desktop and from 5099 to 1439 px on mobile. The desktop Portfolio Holdings heading moved from 1716 to 814 px. The full regression run passed 1071 tests and 29 focused checks passed after the final UI refinements. An isolated candidate archive passed all ten definition-of-done checks, the real two-Writer browser demo and both worker recovery proofs. Live conformance exercised 70 cases with 25 named exemptions and no untested cases. CP-20, CP-23 and CP-33. CR-43 through CR-46 REQ cover the demo witnesses. Screen comparison and diagnostics are retained with the original local visualization.
+
+## D-0204 · decision · 2026-12-03 14:02
+
+- **Title:** Local read-only payment browser
+- **Decision:** Run a separate demo-only helper with a loopback host port, a recent metered scenario list, and live provider inspection on selection.
+- **Reason:** Reuse PostgreSQL and the existing provider inspection adapter while keeping operator evidence outside the member API and submission archive.
+
+## I-0160 · issue · 2026-12-03 14:02
+
+- **Title:** Payment browser review corrections
+- **Body:** Moved list response mapping into the service layer, named the provider outcome fields, and made the browser test wait for delayed evidence to be consumed before checking that the current selection still wins.
+
+## D-0205 · decision · 2026-12-03 16:26
+
+- **Stage:** 2
+- **Title:** Keep successful health probes at DEBUG
+- **Decision:** Amend D-0025. Keep the structured request event and correlation identifier. Log 2xx API liveness, API readiness and provider health probes at DEBUG. Failed probes, unmatched routes and other HTTP requests retain their INFO classification. CLEARFOLIO_LOG_LEVEL defaults to INFO in both Compose stacks.
+- **Reason:** CP-15, CP-16 and CP-31 (REQ). CR-66 (TAUGHT, Chapter 11 §11.4) identifies the health signals. CR-60 (TAUGHT) and CR-61 (INTERP, Chapter 10 §10.4) support structured correlation across the worker hop. ENG: a configurable severity exception makes operational failures visible at the default level and retains successful probe details for investigation.
+
+## D-0206 · decision · 2026-12-03 16:26
+
+- **Stage:** 2
+- **Title:** Seed the seven Group 1 demo states through the service
+- **Decision:** After a fresh start of the isolated demo stack, create the unreviewed draft, revision-2 changes-requested draft, approved draft, READY analysis, FAILED analysis, committed proposal and receipt, and CAPTURE_UNRESOLVED dead letter through real API, worker and provider-control flows. Scope fault injection to the demo provider and scenario keys. Commit BUY 1 C first, leaving CAD90, A×1 and C×1 at v1. Start the live workflow with BUY 1 C, then revise to SELL 1 A. The live commit leaves CAD190 and C×1 at v2.
+- **Reason:** Owner confirmed Phase A at Checkpoint 1. CP-23 and CP-33 (REQ, CR-43 and CR-44) call for workflow and failure evidence. CP-29 (REQ) keeps failed analysis visible and the ledger unchanged. CR-56 (INTERP, Chapter 9 §9.6) supports surfacing exhausted compensation. ENG: existing course examples cover failure branches, while seeding these seven states through the live service preserves the normal transaction and authorization checks and prepares evidence before the presentation.
+
+## D-0207 · decision · 2026-12-03 16:26
+
+- **Stage:** 2
+- **Title:** Run a hybrid presenter walkthrough with keyboard controls
+- **Decision:** Put the stdlib runner and presenter-only material under _internal. The welcome screen lists the links, including the workspace, API docs, operator view and passcode hint. Space advances, b goes back, r retries and q quits. Terminal steps render live evidence and its source link, while browser cues leave the draft, analysis, independent review, revision and author Apply in the two browser profiles. A failed step reports its error and offers retry or skip.
+- **Reason:** CP-23 and CP-33 (REQ, CR-43 to CR-48). CR-57 (INTERP, Chapter 9 §9.6) supports showing defined failure outcomes. ENG: a keyboard-driven presenter runner keeps terminal work reproducible and leaves the two Writers visibly in control of their respective browser actions. The course failure examples provide evidence patterns for those cues.
+
+## D-0208 · decision · 2026-12-03 16:26
+
+- **Stage:** 2
+- **Title:** Rehearse grader startup from the submission archive
+- **Decision:** Use the existing README Compose startup on port 8000, add a quick-start links block, and rehearse it from an extracted submission archive through all ten definition-of-done checks. Align the shipped demo guide, presenter guide and its editions, and refresh the CP status table using named evidence. Preserve the existing four-service startup and keep the seed and runner outside the grader workflow.
+- **Reason:** CP-14, CP-22i and CP-30 (REQ). CR-42 (REQ, outline §6.2) calls for run instructions. CR-65 (INTERP, Chapter 11 §11.3) supports a reproducible Compose environment. ENG: rehearsing the documented startup from the actual delivery format verifies the grader's entry point with the existing interface.
+
+## D-0209 · decision · 2026-12-03 16:34
+
+- **Stage:** 3
+- **Title:** Publish the demo improvements spec and approved test seams
+- **Decision:** Published GitHub issue #53 as the parent spec, with no queue label. The owner approved captured HTTP logs, fresh demo-stack state checks, runner catalogue and rehearsal, and clean archive startup with the ten definition-of-done checks.
+- **Reason:** D-0205–D-0208 trace the decisions and CP/CR evidence. The GitHub CLI could not reach GitHub and the connected account did not have repository access, so the signed-in browser was used to create and verify the issue. The four-ticket breakdown awaits the owner checkpoint.
+
+## D-0210 · decision · 2026-12-03 16:56
+
+- **Stage:** 3
+- **Title:** Publish four demo improvement implementation issues
+- **Decision:** Owner approved the breakdown. Published #54 (logging), #55 (seed), #56 (runner, blocked by #55), and #57 (grader and docs, blocked by #54, #55 and #56), all referencing parent spec #53 in their bodies. The parent lists all four.
+- **Reason:** D-0205–D-0209 provide the decision and course traceability. The GitHub connector could publish the issues after repository access was enabled. The CLI could not resolve api.github.com, and the connector exposes no write operation for native sub-issue or dependency links. The two independent tickets are ready-for-agent. The two dependent tickets remain outside the queue until their native blockers can be recorded.
+
+## I-0161 · issue · 2026-12-03 18:36
+
+- **Stage:** 4
+- **Title:** Demo handoff preflight environment
+- **Body:** The managed sandbox blocked GitHub access and local integration resources. GitHub reads and tracker setup succeeded on the host. The host pytest run then found the existing Compose PostgreSQL service stopped at 127.0.0.1:5432. Started the existing service with docker compose up -d --wait db before rerunning the suite.

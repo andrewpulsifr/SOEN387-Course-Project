@@ -381,3 +381,46 @@ ADR-0009 and ADR-0007 updated for B1 to B3.
 ## Open questions
 
 None in the final spec. Use issue #31 and the updated ADRs for ticket planning.
+
+## Seed feasibility check (2026-12-03)
+
+**Recommendation. Go for all seven states, with provider fault controls enabled for the demo stack.** The demo provider currently omits both control settings, so `/_control` returns 404. Enable it only in the demo Compose file with a dedicated key and keep the endpoint on the private Compose network. The ordinary stack defaults to controls off (`compose.demo.yaml:26–36`, `.env.example:25–43`, `price_provider/app.py:14–41,79–85`). Pause the demo worker while admitting each fault scenario and arming controls for its scenario-specific keys, then resume it. Reuse the container-local control request from `ComposeProof.provider` (`scripts/run_worker_recovery.py:153–178`).
+
+- **FAILED. Go.** Arm one malformed snapshot and let the first void succeed. Expect `FAILED` with `PRICE_DATA_INVALID`, a `done` outbox row, and no change to assets or ledger. `run_compensation` provides this failure path with extra crash and retry steps. The simpler flow is covered by `test_real_provider_reconciliation_and_no_asset_effects`. The `snapshot_503` cue recovers to READY after one 503 (`scripts/run_worker_recovery.py:273–311`, `tests/test_compensation.py:42–73`, `_internal/final/demo/demo_cues.py:40–66`).
+- **Dead letter. Go.** Let the snapshot succeed, then arm three keyed capture 503s and three keyed void 503s. Expect `FAILED`, outbox `dead` with `CAPTURE_UNRESOLVED`, and **Needs review** in the operator view. `test_dead_letter_retains_reason_and_counts_and_emits_error` gives the recipe. `run_capture` and `run_compensation` demonstrate recovery in isolated projects (`tests/test_compensation.py:76–94`, `scripts/run_worker_recovery.py:245–311`, `_internal/operator_browser/repository.py:15–22`, `_internal/operator_browser/static/operator.js:75–78`).
+- **Time budget to `dead`.** One snapshot, three captures and three voids at up to 2 s each, plus up to 3 s of jittered backoff (0.5 + 1 s in each phase) and up to 0.6 s of idle polls. Budget about **17.6 s** on an otherwise idle, healthy stack, plus database and scheduling overhead. The injected 503s return immediately, so the configured backoff and poll budget for the seed path is **3.6 s** (`clearfolio/worker.py:26–58`, `clearfolio/services/analysis.py:14–28,61–122`, `price_provider/service.py:72–94`).
+
+**Group 1.** Commit **BUY 1 C** first from CAD100 and A×1 at v0. The receipt and post-seed baseline are **CAD90, A×1 and C×1, v1, one ledger entry**. Create the remaining states against v1.
+
+| State | Proposed terms |
+| --- | --- |
+| Unreviewed draft | BUY 1 C, with no analysis or review |
+| Changes requested, revision 2 | Analyze BUY 2 C, request changes, then revise to BUY 3 C |
+| Approved and ready to apply | SELL 1 C, with READY analysis for v1 and approval from the other Writer |
+| READY analysis | BUY 4 C |
+| FAILED analysis | BUY 5 C |
+| Dead-letter analysis | BUY 6 C |
+
+The live walkthrough starts with **BUY 1 C** (proposed CAD80, A×1 and C×2), then still revises to **SELL 1 A**. After the author applies the revised proposal, expect **CAD190, C×1, v2 and two ledger entries**. Its saved comparison uses v1. The old BUY 1 B costs CAD100, and selling A in the seed would consume the only A needed for the live revision. A later portfolio commit makes the separately seeded approval's v1 analysis stale (`clearfolio/db/seed.py:63–67`, `clearfolio/services/proposals.py:257–266,307–343,394–404`, `_internal/learning/final-demo.md:96–132`).
+
+## Demo improvements decisions (2026-12-03)
+
+| Grill decision | Accepted design | Record |
+| --- | --- | --- |
+| Q1, Q5 | Prioritize demo readiness for December 3, then finish the shipped documentation by the 11:55 PM deadline. | D-0207, D-0208 |
+| Q3 | Classify 2xx API and provider health probes at DEBUG. Failed probes, unmatched routes and other requests retain INFO. `CLEARFOLIO_LOG_LEVEL` defaults to INFO in both Compose stacks. | D-0205, amends D-0025 |
+| Q6–Q8, Q14 | Seed all seven states in Group 1 after a fresh run of the port-8387 demo stack. The owner approved the feasibility result, quantities and walkthrough above. Use the API, worker and scoped provider controls for state changes. Guard against a non-fresh database before writing. The grader, DoD and curl demo keep their existing fixtures and entry points. | D-0206 |
+| Q2, Q4, Q9 | The presenter-only runner opens with every link. Terminal steps run and show live evidence, with a statement of what each demonstrates. Browser cues leave draft, analyze, review, revise and apply to the two live profiles. A failed step offers retry or skip. | D-0207 |
+| Q11, Q13 | Rehearse the README startup from an extracted archive on port 8000 and run the ten DoD checks. Add quick-start links and align the README, shipped demo guide, logging design docs, presenter guide and editions, and CP status evidence. Retain the existing Compose command and four services. | D-0208 |
+| Q10, Q12, Q15, Q16 | Use the completed grill, feasibility check, spec and four tickets on `main` in the main checkout. Run logging, seed, runner, then grader and docs. The operator-browser commit is an owner preflight item for implementation. | D-0205–D-0208 |
+
+### Approved test seams and published spec
+
+The owner approved these seams at Checkpoint 2. Publication is recorded in D-0209. [Spec #53](https://github.com/andrewpulsifr/SOEN387-Course-Project/issues/53)
+
+| Slice | Approved verification |
+| --- | --- |
+| Logging | Use the existing request-log capture fixture at the HTTP seam. Check default INFO, DEBUG opt-in, failed readiness, unmatched routes and normal requests. Verify Compose propagation of the log-level setting. |
+| Seed | Run from a fresh demo stack and verify all seven states through public reads and the operator view. Check the non-fresh rejection, the approved draft's v1 applicability, and the unchanged ledger on failure. |
+| Runner | Unit-test the step catalogue, then run the non-interactive `--auto` dry run on the seeded stack. Rehearse the keypresses and live browser cues with the two profiles. |
+| Grader and docs | Rehearse the README from the built and extracted zip through all ten DoD checks. Run the submission-package tests for the export boundary and shipped links. |

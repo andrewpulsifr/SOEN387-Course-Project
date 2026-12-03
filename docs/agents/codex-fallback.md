@@ -2,18 +2,18 @@
 
 Codex takes over only when the owner says "use Codex", usually after the Claude driver stops on a usage limit (exit `30`) or for a design stage. Only one agent works on `main` at a time. Codex has no `/implement` or `/code-review` and does not run the `/grill-with-docs`, `/to-spec` or `/to-tickets` skills, so this file lists the equivalent steps: section 2 for a ticket, section 5 for the design interview, the spec and the tickets. Every ticket output must pass the same checks that `scripts/run-tickets.sh` applies. Course sources follow `docs/agents/course-sources.md` in every section.
 
-Work in the clone at `~/Desktop/SOEN387_Cours_Project-codex`. Use `python3`, since `python` is not on PATH.
+Use the checkout named by the active handoff. The default fallback clone is `~/Desktop/SOEN387_Cours_Project-codex`. Use `python3`, since `python` is not on PATH.
 
 ## 0. Launch (owner)
 
-Start Codex from the clone on the frontier model at high effort, with network access. The default sandbox has no network, so `gh` and `git push` fail.
+Use the Sol model family for every Codex launch, review and delegated run in this repository. Start the CLI on `gpt-6.1-sol` at high reasoning effort from the checkout named by the active handoff. Verify GitHub issue access and the Git remote in the execution environment before claiming a ticket.
 
 ```
 cd ~/Desktop/SOEN387_Cours_Project-codex
-codex -m gpt-6-astra -c model_reasoning_effort=high -c sandbox_workspace_write.network_access=true
+codex -m gpt-6.1-sol -c model_reasoning_effort=high -c sandbox_workspace_write.network_access=true
 ```
 
-In the Codex app, pick GPT-6-Astra at High and turn on network access for this project.
+In the Codex app, select GPT-6.2-Sol at High when available, or GPT-6.1-Sol at High. In each CLI review, explicitly set `-m gpt-6.1-sol -c 'review_model="gpt-6.1-sol"' -c model_reasoning_effort=high` so the review also uses Sol. If the selected model is unavailable, select an available Sol model or report the model-access blocker. Keep the selection on the invocation or session.
 
 ## 1. Activate
 

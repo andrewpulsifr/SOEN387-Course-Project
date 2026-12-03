@@ -1,0 +1,32 @@
+name: clearfolio-payment-browser
+
+services:
+  operator-browser:
+    image: clearfolio-demo-api:local
+    command:
+      - gunicorn
+      - --bind
+      - 0.0.0.0:8080
+      - --workers
+      - "1"
+      - --threads
+      - "4"
+      - "_internal.operator_browser.app:create_app()"
+    environment:
+      CLEARFOLIO_DATABASE_URL: postgresql://clearfolio:clearfolio@db:5432/clearfolio
+      CLEARFOLIO_PROVIDER_URL: http://price-provider:8001
+      PRICE_PROVIDER_INSPECTION_KEY: "${CLEARFOLIO_OPERATOR_INSPECTION_KEY:-local-demo-inspection}"
+    ports:
+      - "127.0.0.1:${CLEARFOLIO_OPERATOR_PORT:-8388}:8080"
+    volumes:
+      - type: bind
+        source: .
+        target: /app/_internal/operator_browser
+        read_only: true
+    networks:
+      - demo
+
+networks:
+  demo:
+    external: true
+    name: "${CLEARFOLIO_DEMO_PROJECT:-clearfolio-demo}_default"

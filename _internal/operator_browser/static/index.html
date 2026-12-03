@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Data-access payments · ClearFolio</title>
+  <link rel="stylesheet" href="/static/operator.css">
+  <script src="/static/operator.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <span class="brand">ClearFolio</span>
+      <span class="view-label">Operator view</span>
+    </div>
+  </header>
+  <main>
+    <h1>Data-access payments</h1>
+    <p class="intro">Select a scenario to check its provider charge.</p>
+    <div class="workspace">
+      <section class="panel" aria-labelledby="list-heading">
+        <div class="panel-header">
+          <h2 id="list-heading">Recent scenarios</h2>
+          <span class="muted">Analysis status</span>
+        </div>
+        <p id="list-message" class="message" role="status">Loading scenarios…</p>
+        <ul id="scenario-list" aria-label="Scenarios"></ul>
+      </section>
+      <section id="scenario-detail" class="panel" aria-labelledby="detail-heading" hidden>
+        <div class="panel-header">
+          <h2 id="detail-heading"></h2>
+          <button type="button" id="refresh-provider">Refresh provider</button>
+        </div>
+        <p id="detail-message" class="message" role="status" hidden></p>
+        <div id="evidence" aria-live="polite" hidden>
+          <div class="provider">
+            <div class="label">Provider lookup</div>
+            <div class="outcome">
+              <strong id="provider-charge"></strong>
+              <span id="provider-status" class="status"></span>
+            </div>
+            <p id="provider-note" class="muted"></p>
+          </div>
+          <dl>
+            <div><dt>Snapshot key</dt><dd id="snapshot-key"></dd></div>
+            <div><dt>Capture key</dt><dd id="capture-key"></dd></div>
+            <div><dt>Provider instance</dt><dd id="provider-instance"></dd></div>
+            <div><dt>Last checked</dt><dd id="checked-at"></dd></div>
+          </dl>
+          <div class="finding">
+            <div class="label">Saved operator finding</div>
+            <strong id="finding-disposition"></strong>
+            <p id="finding-details" class="muted"></p>
+            <p id="finding-follow-up"></p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

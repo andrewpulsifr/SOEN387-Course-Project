@@ -13,5 +13,6 @@
 /scripts/run-tickets.sh export-ignore
 /tests/test_alignment_checks.py export-ignore
 /tests/test_journal.py export-ignore
+/tests/test_operator_browser.py export-ignore
 /tests/test_run_tickets.py export-ignore
 /tests/test_submission_package.py export-ignore
