@@ -82,8 +82,10 @@ def test_portfolio_inspection_controls_and_narrow_layout(page, demo_origin, fres
     expect(page.locator("#portfolio-history-table-body tr").nth(20)).not_to_contain_text("unavailable")
     page.set_viewport_size({"width": 390, "height": 844})
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    for selector in ("#portfolio-growth-chart", "#portfolio-risk-chart", "#portfolio-history-date",
-                     "#portfolio-history-readout", "#portfolio-history-assumptions"):
+    page.get_by_role("button", name="Rolling volatility").click()
+    expect(page.locator("#portfolio-growth-chart")).to_be_hidden()
+    expect(page.locator("#portfolio-readout-date")).to_have_text(body["history"]["points"][30]["date"])
+    for selector in ("#portfolio-risk-chart", "#portfolio-history-date", "#portfolio-history-readout"):
         box = page.locator(selector).bounding_box()
         assert 0 <= box["x"] < box["x"] + box["width"] <= 390
     page.locator("#portfolio-history").screenshot(path=tmp_path / "portfolio-history-narrow.png")

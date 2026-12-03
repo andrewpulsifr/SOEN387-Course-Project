@@ -9,6 +9,7 @@ from playwright.sync_api import expect
 
 from consumer_readers import milestone_read
 from contract import validate_response
+from demo_browser import click_control, fill_control
 from live_server import live_server, request_json
 from test_browser_analysis import cells, is_scenario_read, open_page
 from test_portfolio import portfolio_db  # noqa: F401
@@ -62,9 +63,9 @@ def test_workspace_metric_labels_and_formatting_fallback(page, client, portfolio
                      (Jsonb({k: v for k, v in body.items() if k != "scenarioId"}), accepted["scenarioId"]))
     with live_server(portfolio_db, config={"DEMO_MODE": True}, analysis=False) as origin:
         open_page(page, origin)
-        page.fill("#open-id", str(body["proposalId"]))
+        fill_control(page, "#open-id", str(body["proposalId"]))
         with page.expect_response(is_scenario_read):
-            page.click("#open-proposal")
+            click_control(page, "#open-proposal")
         expect(page.locator("#scenario-view")).to_be_visible()
         rows = cells(page, "compare-body")
         cash = "Cash (CAD at valuation date)" if metadata == "present" else "Cash (CAD)"

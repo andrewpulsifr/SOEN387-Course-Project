@@ -15,7 +15,7 @@ window.ClearFolioHistory = (() => {
   // prefix; no scenario or portfolio math lives here.
   function create(root = document, prefix = "") {
     const SVG = "http://www.w3.org/2000/svg";
-    const VIEW = { width: 640, height: 240, left: 64, right: 104, top: 16, bottom: 32 };
+    const VIEW = { width: 640, height: 190, left: 64, right: 104, top: 16, bottom: 32 };
     const PLOT = {
       x: VIEW.left, y: VIEW.top,
       w: VIEW.width - VIEW.left - VIEW.right, h: VIEW.height - VIEW.top - VIEW.bottom,
@@ -249,10 +249,22 @@ window.ClearFolioHistory = (() => {
       inspect(Math.min(points.length - 1, Math.max(0, i)));
     }
 
+    function selectMetric(metric) {
+      $("growth-figure").hidden = metric !== "growth";
+      $("risk-figure").hidden = metric !== "risk";
+      for (const button of $("history-metrics").querySelectorAll("button")) {
+        button.setAttribute("aria-pressed", String(button.dataset.metric === metric));
+      }
+      for (const row of $("history-readout").querySelectorAll("[data-metric]")) {
+        row.hidden = row.dataset.metric !== metric;
+      }
+    }
+
     function clear() {
       points = null;
       domains.clear();
       $("history-view").hidden = true;
+      $("history-metrics").hidden = true;
       for (const chart of CHARTS) {
         const svg = $(chart.id);
         svg.replaceChildren();
@@ -283,8 +295,9 @@ window.ClearFolioHistory = (() => {
       $("history-valuation").textContent = source.valuationDate;
       $("history-first-rolling").textContent = first ? first.date : "not reached in this window";
       $("history-date").max = String(points.length - 1);
-      const readout = (id, title) => {
+      const readout = (id, title, metric) => {
         const div = document.createElement("div");
+        if (metric) div.dataset.metric = metric;
         const dt = document.createElement("dt");
         dt.textContent = title;
         const dd = document.createElement("dd");
@@ -295,7 +308,7 @@ window.ClearFolioHistory = (() => {
       };
       $("history-readout").replaceChildren(readout("readout-date", "Date"),
         ...CHARTS.flatMap((c) => series.map(([name, text]) => readout(
-          `readout-${c.readout}-${name}`, `${c.readout === "growth" ? "Growth index" : "Rolling volatility"} · ${text}`))));
+          `readout-${c.readout}-${name}`, text, c.readout))));
       const headings = ["Date", ...CHARTS.flatMap((c) => series.map(([, text]) =>
         `${c.readout === "growth" ? "Growth" : "Rolling volatility"} · ${text}`))];
       $("history-table").querySelector("thead tr").replaceChildren(...headings.map((title, i) => {
@@ -308,17 +321,20 @@ window.ClearFolioHistory = (() => {
       $("history-legend").replaceChildren(...series.map(([name, text]) => {
         const span = document.createElement("span");
         span.className = `key ${style(name)}`;
-        span.textContent = `${text}: ${style(name) === "current" ? "solid Pine" : "dashed Copper"} line `;
+        span.textContent = text;
         return span;
       }));
-      $("growth-series-description").textContent = series.length === 1
-        ? "The portfolio starts at 100 on the first date." : "Both allocations start at 100 on the first date.";
       for (const chart of CHARTS) draw(chart);
       $("history-table-body").replaceChildren(...tableRows());
+      selectMetric("growth");
       $("history-view").hidden = false;
+      $("history-metrics").hidden = false;
       inspect(points.length - 1);
     }
 
+    for (const button of $("history-metrics").querySelectorAll("button")) {
+      button.addEventListener("click", () => selectMetric(button.dataset.metric));
+    }
     $("history-date").addEventListener("input", (event) => inspect(Number(event.target.value)));
     for (const chart of CHARTS) $(chart.id).addEventListener("click", onChartClick);
 

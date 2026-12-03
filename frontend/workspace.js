@@ -71,7 +71,7 @@
   const portfolioHistoryRoot = $("history").cloneNode(true);
   for (const element of [portfolioHistoryRoot, ...portfolioHistoryRoot.querySelectorAll("*")]) {
     if (element.id) element.id = `portfolio-${element.id}`;
-    for (const attribute of ["for", "aria-labelledby", "aria-describedby"]) {
+    for (const attribute of ["for", "aria-labelledby", "aria-describedby", "aria-controls"]) {
       if (element.hasAttribute(attribute)) element.setAttribute(attribute,
         element.getAttribute(attribute).split(" ").map((id) => `portfolio-${id}`).join(" "));
     }
@@ -84,7 +84,6 @@
   $("portfolio-history-assumptions").lastElementChild.textContent =
     "Current-allocation illustration including cash: cash has zero return. This historical illustration "
     + "is not a forecast or recorded portfolio performance, and does not guarantee future results.";
-  $("portfolio-history-summary-reference").textContent = "over the full window";
   $("portfolio-history-table-disclosure").querySelector("summary").textContent =
     "Data table: every analyzed date";
   const portfolioCharts = window.ClearFolioHistory.create(portfolioHistoryRoot, "portfolio-");
@@ -468,6 +467,7 @@
     livePortfolio = null;
     renderFreshness();
     $("portfolio-heading").textContent = `Group ${ctx.group} portfolio`;
+    $("portfolio-status").classList.remove("quiet-status");
     $("portfolio-status").textContent = `Loading Group ${ctx.group} as ${who(ctx)}…`;
     $("portfolio").setAttribute("aria-busy", "true");
     button.disabled = true;
@@ -498,6 +498,7 @@
           : "Read-only illustration using synthetic prices.");
       livePortfolio = { version: body.snapshot.version, at: new Date() };
       renderFreshness();
+      $("portfolio-status").classList.add("quiet-status");
       $("portfolio-status").textContent = `Live portfolio read as ${ctx.subject} at `
         + `${new Date().toLocaleTimeString()}.`;
       return;
@@ -1687,10 +1688,8 @@
     $("proposed-holdings-body").replaceChildren(...positionRows(proposed));
     const history = body.history;
     $("history-state").textContent = history === undefined
-      ? "Historical chart unavailable: this older analysis was saved before history was "
-        + "recorded. Its tables and provenance remain valid."
-      : `Historical comparison saved with this analysis: ${history.points.length} dated points `
-        + `from ${history.points[0].date} to ${history.points[history.points.length - 1].date}.`;
+      ? "Historical chart unavailable for this saved analysis. The comparison table is still available."
+      : "Synthetic prices · historical illustration";
     // The charts change in the same task as the tables (history-chart.js).
     if (history === undefined) window.ClearFolioHistory.clear();
     else window.ClearFolioHistory.render(history, body);

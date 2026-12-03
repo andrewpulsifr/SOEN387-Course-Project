@@ -95,18 +95,18 @@
         <h1 id="portfolio-heading" tabindex="-1">Group 1 portfolio</h1>
         <button type="button" class="secondary" id="refresh-portfolio">Refresh portfolio</button>
       </div>
-      <p id="portfolio-status" role="status" aria-live="polite"></p>
+      <p id="portfolio-status" class="read-status" role="status" aria-live="polite"></p>
       <div id="portfolio-error" class="error" role="alert" hidden>
         <h2 class="error-heading" id="portfolio-error-heading"></h2>
         <p id="portfolio-error-text"></p>
       </div>
-      <div id="portfolio-view" hidden>
+      <div id="portfolio-view" class="panel" hidden>
         <dl class="figures">
           <div><dt>Cash</dt><dd class="num" id="portfolio-cash"></dd></div>
           <div><dt>Portfolio version</dt><dd class="num" id="portfolio-version"></dd></div>
         </dl>
         <div id="portfolio-history-slot"></div>
-        <h2>Holdings</h2>
+        <h2 id="holdings-heading">Holdings</h2>
         <table class="holdings" id="holdings">
           <caption class="visually-hidden">Holdings by security</caption>
           <thead><tr><th scope="col">Security</th><th scope="col" class="num">Quantity</th></tr></thead>
@@ -241,26 +241,33 @@
           window (volatility is the sample standard deviation); they are not percentages,
           annualized figures or forecasts.</p>
         <section class="history" id="history" aria-labelledby="history-heading">
-          <h4 id="history-heading">Historical comparison</h4>
+          <div class="section-head">
+            <h3 id="history-heading">Historical comparison</h3>
+            <div id="history-metrics" class="segmented" role="group" aria-label="Chart metric" hidden>
+              <button type="button" data-metric="growth" aria-pressed="true" aria-controls="growth-figure">Growth index</button>
+              <button type="button" data-metric="risk" aria-pressed="false" aria-controls="risk-figure">Rolling volatility</button>
+            </div>
+          </div>
           <p id="history-state"></p>
           <div id="history-view" hidden>
-            <ul class="note assumptions" id="history-assumptions">
-              <li>Synthetic daily prices from fixture <span id="history-fixture"></span>. The
-                dates include weekends, so 20 observations are not 20 trading sessions.</li>
-              <li>Each allocation keeps the weights it has on the valuation date
-                (<span id="history-valuation"></span>) for the whole window: a hypothetical
-                portfolio rebalanced daily, with fractional positions and no trading costs.</li>
-              <li>This is a historical illustration, not a forecast. It does not guarantee that
-                either allocation will do better.</li>
-            </ul>
-            <p class="legend" id="history-legend"><span class="key current">Current: solid Pine line</span>
-              <span class="key proposed">Proposed: dashed Copper line</span></p>
+            <p class="legend" id="history-legend"></p>
+            <figure class="chart" id="growth-figure">
+              <figcaption>Growth index · base 100</figcaption>
+              <svg id="growth-chart" class="history-chart" viewBox="0 0 640 190" role="img"
+                aria-labelledby="growth-chart-title growth-chart-desc"></svg>
+            </figure>
+            <figure class="chart" id="risk-figure" hidden>
+              <figcaption>Rolling volatility · daily decimal · 20 returns.
+                Available from <span id="history-first-rolling"></span>.</figcaption>
+              <svg id="risk-chart" class="history-chart" viewBox="0 0 640 190" role="img"
+                aria-labelledby="risk-chart-title risk-chart-desc"></svg>
+            </figure>
             <div class="inspector">
               <div class="field">
                 <label for="history-date">Inspect a date</label>
                 <input type="range" id="history-date" min="0" max="60" step="1" value="0"
                   aria-describedby="history-date-hint">
-                <p class="hint" id="history-date-hint">Arrow keys move one date; Home and End jump
+                <p class="visually-hidden" id="history-date-hint">Arrow keys move one date; Home and End jump
                   to the first and last date. Clicking either chart picks the nearest date.</p>
               </div>
               <dl class="readout" id="history-readout" aria-live="polite">
@@ -271,21 +278,21 @@
                 <div><dt>Rolling volatility · Proposed</dt><dd class="num" id="readout-risk-proposed"></dd></div>
               </dl>
             </div>
-            <figure class="chart" id="growth-figure">
-              <figcaption><strong>Growth index, base 100.</strong> <span id="growth-series-description">Both allocations start at
-                100 on the first date.</span> This is an index, not a CAD value or ledger
-                performance.</figcaption>
-              <svg id="growth-chart" class="history-chart" viewBox="0 0 640 240" role="img"
-                aria-labelledby="growth-chart-title growth-chart-desc"></svg>
-            </figure>
-            <figure class="chart" id="risk-figure">
-              <figcaption><strong>Rolling volatility, 20 observations.</strong> The sample
-                standard deviation of the last 20 daily returns, as a daily decimal. It is not
-                annualized and is not the full-window volatility <span id="history-summary-reference">in the table above</span>. It is
-                unavailable (a gap) until <span id="history-first-rolling"></span>.</figcaption>
-              <svg id="risk-chart" class="history-chart" viewBox="0 0 640 240" role="img"
-                aria-labelledby="risk-chart-title risk-chart-desc"></svg>
-            </figure>
+            <details id="history-method">
+              <summary>Analysis method</summary>
+              <ul class="note assumptions" id="history-assumptions">
+              <li>Synthetic daily prices from fixture <span id="history-fixture"></span>. The
+                dates include weekends, so 20 observations are not 20 trading sessions.</li>
+              <li>Each allocation keeps the weights it has on the valuation date
+                (<span id="history-valuation"></span>) for the whole window: a hypothetical
+                portfolio rebalanced daily, with fractional positions and no trading costs.</li>
+              <li>Growth starts at index 100 and measures hypothetical growth. It does not measure cash or recorded performance.</li>
+              <li>Rolling volatility is the sample standard deviation of the last 20 daily returns.
+                It is a daily decimal and is not annualized. The summary table uses the full window.</li>
+              <li>This is a historical illustration, not a forecast. It does not guarantee that
+                either allocation will do better.</li>
+              </ul>
+            </details>
             <details id="history-table-disclosure">
               <summary>Data table: every saved date</summary>
               <div class="table-scroll">

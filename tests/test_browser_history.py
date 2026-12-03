@@ -27,7 +27,9 @@ import re
 
 import psycopg
 import pytest
-from demo_browser import open_workspace, select_account
+from demo_browser import (
+    click_control, fill_control, open_workspace, select_account, select_control,
+)
 from playwright.sync_api import expect
 
 from contract import validate_response
@@ -57,7 +59,7 @@ CHARTS = (("growth-chart", "growthIndex", 2), ("risk-chart", "rollingVolatility"
 SERIES = ("current", "proposed")
 UNAVAILABLE = "unavailable (fewer than 20 returns)"
 PATH = re.compile(r"([ML])(-?\d+\.\d+) (-?\d+\.\d+)")
-PINE, COPPER = "rgb(48, 75, 60)", "rgb(167, 75, 48)"
+PINE, COPPER = "rgb(48, 75, 60)", "rgb(144, 67, 41)"
 
 
 # ---- reading the page ----
@@ -164,9 +166,7 @@ def expect_charts(page, body, inspected=60):
     """Both views, labels and the data table are exactly `body`'s saved history."""
     points = body["history"]["points"]
     expect(page.locator("#history-view")).to_be_visible()
-    expect(page.locator("#history-state")).to_have_text(
-        f"Historical comparison saved with this analysis: {len(points)} dated points from "
-        f"{points[0]['date']} to {points[-1]['date']}.")
+    expect(page.locator("#history-state")).to_have_text("Synthetic prices · historical illustration")
     for chart, key, digits in CHARTS:
         geo = geometry(page, chart)
         values = [p[s][key] for p in points for s in SERIES if p[s][key] is not None]
@@ -306,27 +306,25 @@ def test_buy_b_charts_inspector_and_table_show_the_saved_history(
     expect_literals(page, body, "BUY 1 B")
     points = body["history"]["points"]
     assert beats(points, "current", "proposed") == 25  # Current wins 25 return dates
-    expect(page.locator("#growth-figure figcaption")).to_contain_text(
-        "Growth index, base 100. Both allocations start at 100 on the first date. This is an "
-        "index, not a CAD value or ledger performance.")
+    expect(page.locator("#growth-figure figcaption")).to_contain_text("Growth index · base 100")
     caption = page.locator("#risk-figure figcaption")
-    expect(caption).to_contain_text("Rolling volatility, 20 observations.")
-    expect(caption).to_contain_text("sample standard deviation of the last 20 daily returns")
-    expect(caption).to_contain_text("not annualized and is not the full-window volatility")
-    expect(caption).to_contain_text("unavailable (a gap) until 2026-09-21")
+    expect(caption).to_contain_text("Rolling volatility · daily decimal · 20 returns")
+    expect(caption).to_contain_text("Available from 2026-09-21")
+    page.locator("#history-method summary").click()
     assumptions = page.locator("#history-assumptions").inner_text()
     for phrase in ("Synthetic daily prices from fixture prices-demo-v2",
                    "dates include weekends, so 20 observations are not 20 trading sessions",
                    f"weights it has on the valuation date ({body['valuationDate']})",
                    "rebalanced daily", "fractional positions", "no trading costs",
-                   "not a forecast", "does not guarantee that either allocation will do better"):
+                   "not a forecast", "sample standard deviation of the last 20 daily returns",
+                   "not annualized", "summary table uses the full window"):
         assert phrase in assumptions, phrase
-    expect(page.locator("#history .legend")).to_have_text(
-        "Current: solid Pine line Proposed: dashed Copper line")
+    page.locator("#history-method summary").click()
+    expect(page.locator("#history .legend")).to_have_text("CurrentProposed")
     stable = chart_state(page)
 
     # HC-02: keyboard date inspection; the domains and lines never move.
-    page.focus("#refresh-scenario")
+    page.locator("#history-metrics [data-metric=risk]").focus()
     page.keyboard.press("Tab")
     assert page.evaluate("() => document.activeElement.id") == "history-date"
     outline = page.evaluate(
@@ -358,6 +356,9 @@ def test_buy_b_charts_inspector_and_table_show_the_saved_history(
         page.mouse.click(box["x"] + (x0 + i * w / 60) * scale, box["y"] + (y0 + h / 2) * scale)
 
     click_chart("growth-chart", 30)
+    expect_inspected(page, points, 30)
+    page.get_by_role("button", name="Rolling volatility").click()
+    expect(page.locator("#growth-chart")).to_be_hidden()
     expect_inspected(page, points, 30)
     click_chart("risk-chart", 5)
     expect_inspected(page, points, 5)  # a warm-up date: rolling unavailable
@@ -448,7 +449,7 @@ def test_buy_a_and_sell_a_histories_switch_without_stale_plots(
     buy_a_proposal, sell_proposal = buy_a["proposalId"], sell_a["proposalId"]
     held = hold(page, buy_a["scenarioId"])
     with page.expect_response(is_read):
-        page.select_option("#remembered", str(buy_a_proposal))
+        select_control(page, "#remembered", str(buy_a_proposal))
     expect(page.locator("#scenario-status")).to_contain_text(
         f"Loading scenario {buy_a['scenarioId']}")
     expect(page.locator("#scenario-view")).to_be_hidden()
@@ -460,7 +461,7 @@ def test_buy_a_and_sell_a_histories_switch_without_stale_plots(
     expect_charts(page, buy_a)
     with page.expect_response(is_scenario_read):
         with page.expect_response(is_read):
-            page.select_option("#remembered", str(sell_proposal))
+            select_control(page, "#remembered", str(sell_proposal))
     expect_charts(page, sell_a)
 
     # Analyze again in the same proposal; the selector switches between its histories.
@@ -469,7 +470,7 @@ def test_buy_a_and_sell_a_histories_switch_without_stale_plots(
     assert again == saved(fresh_db, response.json()["scenarioId"])
     expect_charts(page, again)
     with page.expect_response(is_scenario_read):
-        page.select_option("#scenario-select", str(sell_a["scenarioId"]))
+        select_control(page, "#scenario-select", str(sell_a["scenarioId"]))
     expect_charts(page, sell_a)
     page.screenshot(path=tmp_path / "history-sell-a.png", full_page=True)
 
@@ -496,14 +497,13 @@ def test_legacy_invalid_inaccessible_and_late_reads_clear_the_plots(
                      (legacy_id,))
     with page.expect_response(is_scenario_read) as info:
         with page.expect_response(is_read):
-            page.click("#refresh-scenario")
+            click_control(page, "#refresh-scenario")
     legacy = info.value.json()
     assert "history" not in legacy and legacy == saved(fresh_db, legacy_id)
     validate_response("get", SCENARIO_PATH, 200, legacy)
     expect_review(page, legacy)  # tables retained
     expect(page.locator("#history-state")).to_have_text(
-        "Historical chart unavailable: this older analysis was saved before history was "
-        "recorded. Its tables and provenance remain valid.")
+        "Historical chart unavailable for this saved analysis. The comparison table is still available.")
     expect_no_plot(page)
     expect(page.locator("#scenario-error")).to_be_hidden()
     expect(page.locator("#analyze")).to_be_enabled()
@@ -511,7 +511,7 @@ def test_legacy_invalid_inaccessible_and_late_reads_clear_the_plots(
 
     # HC-06: present-but-malformed history (targeted control) clears the plots.
     with page.expect_response(is_scenario_read):
-        page.select_option("#scenario-select", str(first["scenarioId"]))
+        select_control(page, "#scenario-select", str(first["scenarioId"]))
     expect_charts(page, first)
     url = f"**/groups/1/scenarios/{first['scenarioId']}"
 
@@ -526,7 +526,7 @@ def test_legacy_invalid_inaccessible_and_late_reads_clear_the_plots(
     page.route(url, malformed)
     with page.expect_response(is_scenario_read):
         with page.expect_response(is_read):
-            page.click("#refresh-scenario")
+            click_control(page, "#refresh-scenario")
     expect(page.locator("#scenario-error-heading")).to_have_text("Invalid response")
     expect_no_plot(page)
     page.screenshot(path=tmp_path / "history-invalid-error.png", full_page=True)
@@ -546,12 +546,12 @@ def test_legacy_invalid_inaccessible_and_late_reads_clear_the_plots(
         reshaped = reshape(index, value)
         with page.expect_response(is_scenario_read):
             with page.expect_response(is_read):
-                page.click("#refresh-scenario")
+                click_control(page, "#refresh-scenario")
         expect_charts(page, first)
         page.route(url, reshaped)
         with page.expect_response(is_scenario_read):
             with page.expect_response(is_read):
-                page.click("#refresh-scenario")
+                click_control(page, "#refresh-scenario")
         expect(page.locator("#scenario-error-heading")).to_have_text("Invalid response")
         expect_no_plot(page)
         page.unroute(url)
@@ -559,7 +559,7 @@ def test_legacy_invalid_inaccessible_and_late_reads_clear_the_plots(
     # HC-06: a contract-valid non-READY scenario (targeted control) clears them too.
     with page.expect_response(is_scenario_read):
         with page.expect_response(is_read):
-            page.click("#refresh-scenario")
+            click_control(page, "#refresh-scenario")
     expect_charts(page, first)
     failed = {k: v for k, v in first.items() if k != "history"}
     failed.update(status="FAILED", current=None, proposed=None)
@@ -567,7 +567,7 @@ def test_legacy_invalid_inaccessible_and_late_reads_clear_the_plots(
     page.route(url, lambda route: route.fulfill(status=200, json=failed))
     with page.expect_response(is_scenario_read):
         with page.expect_response(is_read):
-            page.click("#refresh-scenario")
+            click_control(page, "#refresh-scenario")
     expect(page.locator("#scenario-error-heading")).to_have_text(
         f"Scenario {first['scenarioId']} is FAILED: no results to compare")
     expect_no_plot(page)
@@ -576,7 +576,7 @@ def test_legacy_invalid_inaccessible_and_late_reads_clear_the_plots(
     # HC-06: an inaccessible selection (expected error demo) clears them.
     with page.expect_response(is_scenario_read):
         with page.expect_response(is_read):
-            page.click("#refresh-scenario")
+            click_control(page, "#refresh-scenario")
     expect_charts(page, first)
     with page.expect_response(is_read) as info:
         select_account(page, "g1-outsider")
@@ -589,7 +589,7 @@ def test_legacy_invalid_inaccessible_and_late_reads_clear_the_plots(
     expect_review(page, legacy)  # the proposal's latest analysis is read again
     expect_no_plot(page)
     with page.expect_response(is_scenario_read):
-        page.select_option("#scenario-select", str(first["scenarioId"]))
+        select_control(page, "#scenario-select", str(first["scenarioId"]))
     expect_charts(page, first)
 
     # HC-06: in a tab whose AbortController cannot cancel, a delayed read of the
@@ -599,16 +599,16 @@ def test_legacy_invalid_inaccessible_and_late_reads_clear_the_plots(
     guarded.add_init_script("AbortController.prototype.abort = function () {};")
     with guarded.expect_response(demo_origin + "/groups/1/portfolio/history"):
         open_workspace(guarded, demo_origin)
-    guarded.fill("#open-id", str(pid))
+    fill_control(guarded, "#open-id", str(pid))
     with guarded.expect_response(is_scenario_read):
         with guarded.expect_response(is_read):
-            guarded.click("#open-proposal")
+            click_control(guarded, "#open-proposal")
     expect_review(guarded, legacy)
     held = hold(guarded, first["scenarioId"])
-    guarded.select_option("#scenario-select", str(first["scenarioId"]))
+    select_control(guarded, "#scenario-select", str(first["scenarioId"]))
     expect_no_plot(guarded)
     with guarded.expect_response(is_scenario_read):
-        guarded.select_option("#scenario-select", str(legacy_id))
+        select_control(guarded, "#scenario-select", str(legacy_id))
     expect_review(guarded, legacy)
     with guarded.expect_response(is_scenario_read) as info:
         held[0].continue_()
@@ -619,9 +619,9 @@ def test_legacy_invalid_inaccessible_and_late_reads_clear_the_plots(
     expect_no_plot(guarded)  # the late history is ignored
     guarded.unroute(f"**/groups/1/scenarios/{first['scenarioId']}")
     held = hold(guarded, first["scenarioId"])
-    guarded.select_option("#scenario-select", str(first["scenarioId"]))
+    select_control(guarded, "#scenario-select", str(first["scenarioId"]))
     with guarded.expect_response(demo_origin + "/groups/2/portfolio/history"):
-        guarded.select_option("#group", "2")
+        select_control(guarded, "#group", "2")
     with guarded.expect_response(is_scenario_read) as info:
         held[0].continue_()
     assert info.value.status == 200
@@ -655,15 +655,16 @@ def test_history_keyboard_order_and_narrow_layout(
     points = body["history"]["points"]
 
     # HC-07: keyboard order through the history controls.
-    page.focus("#refresh-scenario")
+    page.locator("#history-metrics [data-metric=risk]").focus()
     page.keyboard.press("Tab")
     assert page.evaluate("() => document.activeElement.id") == "history-date"
     page.keyboard.press("PageDown")  # any key movement stays on a saved date
     value = int(page.locator("#history-date").input_value())
     expect_inspected(page, points, value)
     page.keyboard.press("Tab")
-    assert page.evaluate("() => document.activeElement.closest('details').id") == (
-        "history-table-disclosure")
+    assert page.evaluate("() => document.activeElement.closest('details').id") == "history-method"
+    page.keyboard.press("Tab")
+    assert page.evaluate("() => document.activeElement.closest('details').id") == "history-table-disclosure"
     page.keyboard.press("Enter")
     expect(page.locator("#history-table-disclosure")).to_have_attribute("open", "")
     page.keyboard.press("Tab")
@@ -675,12 +676,13 @@ def test_history_keyboard_order_and_narrow_layout(
     field = page.locator("#history .inspector .field").bounding_box()
     out = page.locator("#history-readout").bounding_box()
     assert out["y"] >= field["y"] + field["height"] - 1
-    growth = page.locator("#growth-chart").bounding_box()
-    risk = page.locator("#risk-chart").bounding_box()
-    assert risk["y"] >= growth["y"] + growth["height"] - 1
+    for button, chart in (("Growth index", "#growth-chart"), ("Rolling volatility", "#risk-chart")):
+        page.get_by_role("button", name=button).click()
+        box = page.locator(chart).bounding_box()
+        assert 0 <= box["x"] < box["x"] + box["width"] <= 390
+    expect(page.locator("#growth-chart")).to_be_hidden()
     assert page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth")
-    for selector in ("#history-date", "#history-readout", "#growth-chart", "#risk-chart",
-                     "#history-assumptions", "#history .table-scroll", "#history-table-disclosure"):
+    for selector in ("#history-date", "#history-readout", "#history .table-scroll", "#history-table-disclosure"):
         box = page.locator(selector).bounding_box()
         assert box["x"] >= 0 and box["x"] + box["width"] <= 390, selector
     expect_charts(page, body, inspected=value)  # resizing changes no value or domain
