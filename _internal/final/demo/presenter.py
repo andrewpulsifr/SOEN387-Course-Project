@@ -130,7 +130,7 @@ def keypress():
     return sys.stdin.read(1)
 
 
-def present(steps, links, execute, *, auto=False, key=keypress, output=sys.stdout):
+def present(steps, links, execute, *, auto=False, key=keypress, output=sys.stdout, on_skip=None):
     def say(text):
         print(text, file=output, flush=True)
 
@@ -184,6 +184,12 @@ def present(steps, links, execute, *, auto=False, key=keypress, output=sys.stdou
                 retry = True
                 break
             if choice == "s" and index in failures:
+                try:
+                    if on_skip is not None:
+                        on_skip()
+                except (RuntimeError, OSError, ValueError, subprocess.SubprocessError) as error:
+                    say(f"CLEANUP FAILED: {error}\nr: retry / s: retry cleanup / q: quit")
+                    continue
                 say("SKIPPED after failure; this run is incomplete.")
                 index += 1
                 break
@@ -203,6 +209,7 @@ class LiveEvidence:
         self.paused = False
         self.failure_proposal = None
         self.failure_scenario = None
+        self.failure_armed = False
         self.failure_assets = None
         self.run_id = "presenter-" + uuid4().hex
 
@@ -310,18 +317,20 @@ with urlopen(request, timeout=8) as response:
         if self.failure_proposal is None:
             self.failure_proposal = self.api("/groups/1/proposals", {"side": "BUY", "securityId": "C", "quantity": 1},
                                              key="failure-draft", expected=201)["proposalId"]
-        if self.failure_scenario is None:
+        if not self.failure_armed:
             self.pause()
-            try:
+            if self.failure_scenario is None:
                 accepted = self.api(f"/groups/1/proposals/{self.failure_proposal}/scenarios", {"expectedRevision": 1},
                                     key="failure-analysis", expected=202)
-                scenario = accepted["scenarioId"]
-                # Read credentials only inside the container; neither command nor output includes them.
-                control = {"operation": "snapshot", "mode": "503", "times": 1, "key": f"scenario-{scenario}"}
-                self.provider("/_control", control)
-                self.failure_scenario = scenario
-            finally:
-                self.resume()
+                self.failure_scenario = accepted["scenarioId"]
+            # A setup failure leaves this same scenario QUEUED for retry. Skip,
+            # quit and interruption restore the worker through the console owner.
+            control = {"operation": "snapshot", "mode": "503", "times": 1,
+                       "key": f"scenario-{self.failure_scenario}"}
+            self.provider("/_control", control)
+            self.failure_armed = True
+        if self.paused:
+            self.resume()
         scenario = self.failure_scenario
         deadline = time.monotonic() + 45
         while True:
@@ -389,7 +398,8 @@ def main():
         if args.auto:
             return present(catalogue(), link_inventory(args.api_port, args.operator_port), evidence.execute, auto=True)
         with terminal_input():
-            return present(catalogue(), link_inventory(args.api_port, args.operator_port), evidence.execute)
+            return present(catalogue(), link_inventory(args.api_port, args.operator_port), evidence.execute,
+                           on_skip=lambda: evidence.resume() if evidence.paused else None)
     except KeyboardInterrupt:
         return 130
     finally:

@@ -85,3 +85,12 @@ def test_retry_pause_requires_the_later_resume_to_run_again():
                              key=lambda: next(keys), output=StringIO()) == 0
     assert calls == ["pause", "resume", "pause", "resume"]
 
+
+def test_skip_restores_staged_work_before_advancing():
+    keys = iter([" ", "s"])
+    cleanup = []
+    assert presenter.present([presenter.catalogue()[1]], {},
+                             lambda _: (_ for _ in ()).throw(RuntimeError("fault setup unavailable")),
+                             key=lambda: next(keys), output=StringIO(),
+                             on_skip=lambda: cleanup.append("restored")) == 1
+    assert cleanup == ["restored"]

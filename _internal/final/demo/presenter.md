@@ -33,6 +33,11 @@ charge and unchanged complete assets/ledger. The race harness creates and drops
 its own databases in the selected project's PostgreSQL; it does not trade in the
 demo database. Both responses, final state and exit status are printed.
 
+If installing the fault fails, the admitted scenario stays paused until retry
+installs it. Skip or quit restores the worker and leaves the run incomplete.
+Retrying an earlier Pause worker also makes the later Resume worker run again.
+In the already-open reviewer profile, refresh lists before opening A's new draft.
+
 For a terminal-only dry run on an **already seeded disposable** demo project:
 
 ```sh
