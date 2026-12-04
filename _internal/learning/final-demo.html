@@ -151,276 +151,202 @@ dialog pre .target-line { background: var(--amber-wash); border-left: 3px solid 
 .lead-recover{--lead-ink:var(--amber);--lead-wash:var(--amber-wash)}
 .lead-optional{--lead-ink:var(--muted);--lead-wash:transparent}.lead-optional .label{padding:0}
 .lead-topic{--lead-ink:var(--ink);--lead-wash:transparent}.lead-topic .label{padding:0}</style></head>
-<body data-document="_internal/learning/final-demo.md:8056c2cb3261">
+<body data-document="_internal/learning/final-demo.md:b5d010a8a16d">
 <a class="skip" href="#reading">Skip to document</a>
 <div class="layout"><aside aria-label="Reading navigation">
 <p class="eyebrow">ClearFolio · LEARNING LIBRARY</p><p class="nav-title">Present ClearFolio</p>
-<a href="README.html">All editions and sources</a><nav aria-label="Contents"><ol><li><a href="#start" data-jump="0">Start here<span class="current-label" hidden>Current</span></a></li><li><a href="#unit-1-prepare-before-the-clock" data-jump="1">1 Prepare before the clock<span class="current-label" hidden>Current</span></a></li><li><a href="#unit-2-show-the-successful-integration-and-trade" data-jump="2">2 Show the successful integration and trade<span class="current-label" hidden>Current</span></a></li><li><a href="#unit-3-show-a-failure-and-the-race" data-jump="3">3 Show a failure and the race<span class="current-label" hidden>Current</span></a></li><li><a href="#unit-4-explain-and-change-the-code" data-jump="4">4 Explain and change the code<span class="current-label" hidden>Current</span></a></li><li><a href="#unit-5-recover-and-retain-evidence" data-jump="5">5 Recover and retain evidence<span class="current-label" hidden>Current</span></a></li></ol></nav>
+<a href="README.html">All editions and sources</a><nav aria-label="Contents"><ol><li><a href="#start" data-jump="0">Start here<span class="current-label" hidden>Current</span></a></li><li><a href="#unit-1-prepare-before-the-clock" data-jump="1">1 Prepare before the clock<span class="current-label" hidden>Current</span></a></li><li><a href="#unit-2-follow-the-catalogue" data-jump="2">2 Follow the catalogue<span class="current-label" hidden>Current</span></a></li><li><a href="#unit-3-rehearse-recover-and-retain-evidence" data-jump="3">3 Rehearse, recover and retain evidence<span class="current-label" hidden>Current</span></a></li></ol></nav>
 <p class="small">Source text: <a href="final-demo.md">Markdown</a></p>
 <p class="small">No network needed. Source panels are snapshots from the build.</p>
 </aside><main id="reading" tabindex="-1">
-<div class="reading-tools" hidden><label>Reading view <select id="section-picker"><option value="all">Whole document</option><option value="0">Start here</option><option value="1">1 Prepare before the clock</option><option value="2">2 Show the successful integration and trade</option><option value="3">3 Show a failure and the race</option><option value="4">4 Explain and change the code</option><option value="5">5 Recover and retain evidence</option></select></label>
+<div class="reading-tools" hidden><label>Reading view <select id="section-picker"><option value="all">Whole document</option><option value="0">Start here</option><option value="1">1 Prepare before the clock</option><option value="2">2 Follow the catalogue</option><option value="3">3 Rehearse, recover and retain evidence</option></select></label>
 <button id="previous" type="button">Previous</button><button id="next" type="button">Next</button>
 <button id="reset-progress" type="button">Reset place markers</button><p id="progress" role="status"></p></div>
 <section class="unit" id="start" data-unit="0">
     <h1 id="present-clearfolio">Present ClearFolio</h1>
-<p>Rehearse the packaged two-Writer workflow, failure and race. Finish with the instructor’s chosen code change.</p>
-<p><strong>Code revision</strong> <code>c4d4574</code>. The successful automated run used <code>79399d4</code> with identical exported files. The schedule is a presenter rehearsal target.</p>
-<table>
-<thead>
-<tr>
-<th>Time</th>
-<th>Cue</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>0:00–1:15</td>
-<td>Three slides</td>
-</tr>
-<tr>
-<td>1:15–5:20</td>
-<td>QUEUED to READY, comparison, revision, 403 and author Apply</td>
-</tr>
-<tr>
-<td>5:20–6:35</td>
-<td>One provider failure and recovery</td>
-</tr>
-<tr>
-<td>6:35–7:45</td>
-<td>Protected cash race</td>
-</tr>
-<tr>
-<td>7:45–11:00</td>
-<td>Individual explanation, change and focused check</td>
-</tr>
-</tbody></table>
+<p>Use the press-space console to lead the two-Writer demo. The
+<a href="../final/demo/presenter.py" data-source="_internal/final/demo/presenter.py" data-line="1">runner catalogue</a> is the source of truth for the
+fifteen cues below, their actions, evidence and links. This guide follows code
+revision <code>0bf4ae4</code>. Reserve the final three minutes of a 10–12 minute slot for
+individual defense; this is a rehearsal target, not a measured presentation.</p>
 
     <div class="place-marker"><label><input type="checkbox" data-place="0"> Mark this section practiced</label></div>
   </section>
 <section class="unit" id="unit-1-prepare-before-the-clock" data-unit="1">
     <h2 id="1-prepare-before-the-clock">1 Prepare before the clock</h2>
-<h3 id="prepare-the-extracted-package">Prepare the extracted package</h3>
-<p class="lead lead-do"><strong class="label">Do:</strong><span class="lead-body"> create the archive in a new directory. If the directory exists, choose a new name and use it throughout.</span></p>
-<p class="code-caption">Terminal</p>
-<pre><code class="language-sh">mkdir /tmp/clearfolio-final-rehearsal
-git archive --format=tar --prefix=clearfolio/ c4d4574 \
-  -o /tmp/clearfolio-final-rehearsal/clearfolio.tar
-tar -xf /tmp/clearfolio-final-rehearsal/clearfolio.tar \
-  -C /tmp/clearfolio-final-rehearsal
-shasum -a 256 /tmp/clearfolio-final-rehearsal/clearfolio.tar
-</code></pre>
-<blockquote class="callout callout-green">
-<p><strong>Expect:</strong> an extracted <code>clearfolio/</code> tree and an archive hash to save with the rehearsal.</p>
-</blockquote>
-<p class="lead lead-do"><strong class="label">Do:</strong><span class="lead-body"> from extracted <code>clearfolio/</code>, prepare images while online. Set the private passcodes as described in the packaged guide, then launch the named project.</span></p>
+<p>Read <a href="../../docs/workspace-demo.md#prepare-online">packaged preparation and private passcodes</a>.
+Prepare images online and install the host test dependencies. Configure private
+passcodes through the launcher&#39;s environment; keep credentials out of projected
+terminals, command arguments, recordings and logs. Use two independent browser
+profiles: A is <code>g1-member</code>, B is <code>g1-approver1</code>.</p>
+<p>The runner and seed helper run from this checkout and are excluded from the
+submission. The shipped guide starts from the clean CAD100/A1/version-0 seed.
+The presenter starts after seeding at <strong>CAD90, A×1/C×1, version 1</strong>, with one
+ledger row. Do not apply another seeded draft during the live walkthrough.</p>
+<p class="lead lead-do"><strong class="label">Do:</strong><span class="lead-body"> prepare the approved presenter project before the talk. These commands
+reset only the named demo project. Never reset it during the presentation.</span></p>
 <p class="code-caption">Terminal</p>
 <pre><code class="language-sh">python3 scripts/demo.py --prepare
-python3 scripts/demo.py --project clearfolio-demo-final-rehearsal --fresh --no-open
+python3 scripts/demo.py --project clearfolio-demo --fresh --no-open
+python3 _internal/final/demo/seed_demo.py --project clearfolio-demo
+python3 _internal/final/demo/presenter.py --project clearfolio-demo
 </code></pre>
 <blockquote class="callout callout-green">
-<p><strong>Expect:</strong> the launcher announces the loopback address (default <code>http://127.0.0.1:8387/</code>) and database port (default 55387). <code>--fresh</code> resets this project’s database. If you change the port, update the race command.</p>
+<p><strong>Expect:</strong> seven real-flow examples: unreviewed draft, changes-requested
+revision 2, approved but unapplied draft, READY, FAILED, committed receipt
+and dead-letter outbox. Seeding refuses an already populated database.</p>
 </blockquote>
-<p class="lead lead-look"><strong class="label">Open:</strong><span class="lead-body"> <a href="../../docs/workspace-demo.md#prepare-online">package setup and passcodes</a>. In separate Chromium profiles, sign in as A (<code>g1-member</code>) and B (<code>g1-approver1</code>). Open <strong>Proposals</strong> in each. Keep credential values off the projected screen and out of recordings.</span></p>
-<h3 id="stage-the-two-terminals">Stage the two terminals</h3>
-<p class="lead lead-do"><strong class="label">Do:</strong><span class="lead-body"> from the repository root, pause the worker in the named workspace before using Analyze.</span></p>
-<p class="code-caption">Terminal</p>
-<pre><code class="language-sh">python3 _internal/final/demo/demo_cues.py pause-worker clearfolio-demo-final-rehearsal
-</code></pre>
+<p class="lead lead-look"><strong class="label">Open:</strong><span class="lead-body"> the welcome-screen links: workspace at <a href="http://127.0.0.1:8387/">8387</a>,
+<a href="http://127.0.0.1:8387/docs">Swagger</a>, <a href="http://127.0.0.1:8388/">operator view</a>,
+passcode setup, guide, sequence reserve, slides, defense drill, race harness,
+seed helper and runner source. The operator view must already be prepared;
+the console does not launch it. Confirm each profile&#39;s identity and group.</span></p>
+<p class="lead lead-do"><strong class="label">Do:</strong><span class="lead-body"> Space advances, <code>b</code> goes back, <code>r</code> retries and <code>q</code> quits. After a
+terminal failure, retry with <code>r</code> or skip with <code>s</code> and disclose the gap.
+Completed terminal cues are not rerun just by navigating back. Each cue shows
+why it matters, the action, expected evidence and a link. Browser cues wait
+for the presenter; they do not operate the browser. Quitting resumes a worker
+paused by the console.</span></p>
 <blockquote class="callout callout-green">
-<p><strong>Expect:</strong> the worker container ID, followed by <code>worker stop complete</code> for the named project. API, database and provider remain up.</p>
+<p><strong>Expect:</strong> one cue at a time, with browser work performed in the two profiles
+and terminal observations rendered by the console.</p>
 </blockquote>
-<p class="lead lead-do"><strong class="label">Do:</strong><span class="lead-body"> in a second repository terminal, stage the failure cue while images can still build.</span></p>
-<p class="code-caption">Terminal</p>
-<pre><code class="language-sh">python3 _internal/final/demo/demo_cues.py snapshot-503 \
-  --package /tmp/clearfolio-final-rehearsal/clearfolio \
-  --run-dir /tmp/clearfolio-final-failure
-</code></pre>
-<blockquote class="callout callout-green">
-<p><strong>Expect:</strong> a separate <code>cf-recovery-*</code> project, a QUEUED scenario and one armed snapshot 503. Leave it at the Return prompt. This fresh seed retains its A for the failure example.</p>
-</blockquote>
-<p class="lead lead-do"><strong class="label">Do:</strong><span class="lead-body"> set the race variables in the first terminal. Use the announced port and your rehearsal directory. The script creates its own databases and checks that the demo database stays unchanged.</span></p>
-<p class="code-caption">Terminal</p>
-<pre><code class="language-sh">DEMO_DB=&#39;postgresql://clearfolio:clearfolio@127.0.0.1:55387/clearfolio&#39;
-RACE_LOG=/tmp/clearfolio-final-rehearsal/races.log
-</code></pre>
-<blockquote class="callout callout-green">
-<p><strong>Expect:</strong> the timed race cue will display <strong>Protected case 1</strong> and the script’s exit status. The full log will retain the unsafe control, all three protected cases and the API access logs.</p>
-</blockquote>
-<p class="lead lead-do"><strong class="label">Do:</strong><span class="lead-body"> from the checkout, extract a separate source copy for the defense. Copy in the practice test so the editor is ready before the clock.</span></p>
-<p class="code-caption">Terminal</p>
-<pre><code class="language-sh">mkdir /tmp/clearfolio-final-rehearsal/defense
-tar -xf /tmp/clearfolio-final-rehearsal/clearfolio.tar \
-  -C /tmp/clearfolio-final-rehearsal/defense
-cp _internal/final/demo/defense_test.py \
-  /tmp/clearfolio-final-rehearsal/defense/clearfolio/tests/test_defense_service.py
-</code></pre>
-<blockquote class="callout callout-green">
-<p><strong>Expect:</strong> in the defense copy, <code>python3 -m pytest tests/test_defense_service.py -q</code> fails on the missing liveness field. Leave the code edit for the instructor’s change.</p>
-</blockquote>
-<p class="lead lead-do"><strong class="label">Do:</strong><span class="lead-body"> open the slides, the cue sheet and the editor. Disconnect external networking and verify loopback access.</span></p>
-<blockquote class="callout callout-green">
-<p><strong>Expect:</strong> both signed-in profiles and the terminal prompts are ready. Start the clock here.</p>
-</blockquote>
-<p class="lead lead-look"><strong class="label">Open:</strong><span class="lead-body"> the slides from the <a href="README.html">learning index</a> and the <a href="../final/demo/defense.md">defense drill</a>.</span></p>
 
     <div class="place-marker"><label><input type="checkbox" data-place="1"> Mark this section practiced</label></div>
   </section>
-<section class="unit" id="unit-2-show-the-successful-integration-and-trade" data-unit="2">
-    <h2 id="2-show-the-successful-integration-and-trade">2 Show the successful integration and trade</h2>
-<h3 id="slides">Slides<span class="badge">0:00–1:15</span></h3>
-<p class="lead lead-say"><strong class="label">Say:</strong><span class="lead-body"> ClearFolio is a shared paper portfolio. A Writer can draft a trade. Another Writer reviews it. Only the author applies it after independent approval. The Flask API commits the scenario and outbox together. A separate worker calls the provider. The hardest failure is a capture that succeeded before READY was written. The worker recovers using the saved intent and the same provider key while the provider remains alive.</span></p>
-<h3 id="a-drafts-and-analyzes-revision-1">A drafts and analyzes revision 1<span class="badge">1:15–2:30</span></h3>
-<p class="lead lead-do"><strong class="label">Do:</strong><span class="lead-body"> in A, create BUY 1 B. Before selecting <strong>Analyze proposal</strong>, open Chromium&#39;s Network panel with recording on. Select the analysis POST and show only its <strong>Response</strong> tab. Then show the following GET to the returned status URL or the workspace QUEUED state. Note the scenario ID.</span></p>
+<section class="unit" id="unit-2-follow-the-catalogue" data-unit="2">
+    <h2 id="2-follow-the-catalogue">2 Follow the catalogue</h2>
+<h3 id="1-three-slides">1 Three slides</h3>
+<p>CP-23: product, architecture, hardest problem.</p>
+<p class="lead lead-do"><strong class="label">Do:</strong><span class="lead-body"> Present the three local slides; reserve time for individual defense.</span></p>
 <blockquote class="callout callout-green">
-<p><strong>Expect:</strong> the POST is HTTP 202 and supplies <code>scenarioId</code> and <code>statusUrl</code>. The GET reports QUEUED. The 202 body itself carries no status field.</p>
+<p><strong>Expect:</strong> Explain independent review, outbox and the paid-snapshot crash window.</p>
 </blockquote>
-<p class="lead lead-do"><strong class="label">Do:</strong><span class="lead-body"> start the same worker from the repository terminal, then return to profile A.</span></p>
-<p class="code-caption">Terminal</p>
-<pre><code class="language-sh">python3 _internal/final/demo/demo_cues.py resume-worker clearfolio-demo-final-rehearsal
-</code></pre>
+<h3 id="2-seeded-baseline">2 Seeded baseline</h3>
+<p>CP-33: live integration evidence before the walkthrough.</p>
+<p class="lead lead-do"><strong class="label">Do:</strong><span class="lead-body"> Read readiness, Group 1 portfolio, proposals and ledger; inspect the seven seeded examples.</span></p>
 <blockquote class="callout callout-green">
-<p><strong>Expect:</strong> the worker container ID, followed by <code>worker start complete</code> for the named project. The workspace polls the same status URL and shows READY. This run has no trade yet.</p>
+<p><strong>Expect:</strong> Before live Apply: CAD90, A×1/C×1, v1, one ledger row.</p>
 </blockquote>
-<p class="lead lead-do"><strong class="label">Do:</strong><span class="lead-body"> compare Current and Proposed volatility after warm-up. Show <strong>Provenance and method</strong> for the units.</span></p>
+<h3 id="3-pause-worker">3 Pause worker</h3>
+<p>CP-23: distinguish admission from completion.</p>
+<p class="lead lead-do"><strong class="label">Do:</strong><span class="lead-body"> Stop only this demo project&#39;s worker before A selects Analyze.</span></p>
 <blockquote class="callout callout-green">
-<p><strong>Expect:</strong> two paths on the same synthetic dates. Growth is indexed to 100, and volatility is a daily decimal. The rolling series uses 20 returns.</p>
+<p><strong>Expect:</strong> API and provider remain available; worker is stopped.</p>
 </blockquote>
-<h3 id="b-requests-changes-and-a-edits">B requests changes and A edits<span class="badge">2:30–3:45</span></h3>
-<p class="lead lead-do"><strong class="label">Do:</strong><span class="lead-body"> in B, choose <strong>Awaiting my review</strong>, open A’s proposal and submit <strong>Request changes</strong> with a reason. In A, refresh and <strong>Save revision</strong> with SELL 1 A.</span></p>
+<h3 id="4-a-drafts-and-analyzes">4 A drafts and analyzes</h3>
+<p>CP-33: admission is a real HTTP 202.</p>
+<p class="lead lead-do"><strong class="label">Do:</strong><span class="lead-body"> In profile A (g1-member), draft BUY 1 C. Open Network Response, then select Analyze proposal.</span></p>
 <blockquote class="callout callout-green">
-<p><strong>Expect:</strong> the request blocks Apply, the proposal stays at the same URL, and the current revision becomes 2. Expand <strong>Revision history</strong> to show the earlier BUY terms, saved analysis and review.</p>
+<p><strong>Expect:</strong> 202 supplies scenarioId/statusUrl; the subsequent GET shows QUEUED. Keep the same proposal URL.</p>
 </blockquote>
-<p><strong>Curl note</strong> The workspace supplies <code>expectedRevision</code>. For revision 2, include <code>&quot;expectedRevision&quot;: 2</code> in each fresh JSON body sent to the proposal’s <code>/scenarios</code> (Analyze), <code>/reviews</code> (Review) or <code>/commit</code> (Apply) endpoint. A request that reaches the revision check without it returns HTTP 409 <code>REVISION_REQUIRED</code>.</p>
-<h3 id="b-approves-then-attempts-apply">B approves, then attempts Apply<span class="badge">3:45–4:35</span></h3>
-<p class="lead lead-do"><strong class="label">Do:</strong><span class="lead-body"> in A, analyze revision 2 and wait for READY. In B, refresh the proposal, select the revision-2 READY result if needed, approve it and verify the verdict. From B, choose <strong>Commit proposal</strong> and confirm.</span></p>
+<h3 id="5-resume-worker">5 Resume worker</h3>
+<p>CP-33: integration succeeds off the request path.</p>
+<p class="lead lead-do"><strong class="label">Do:</strong><span class="lead-body"> Start the same worker; return to profile A and wait for READY.</span></p>
 <blockquote class="callout callout-green">
-<p><strong>Expect:</strong> B’s approval clears B’s prior request. B’s Apply attempt produces a real HTTP 403 <code>FORBIDDEN</code>. The author check prevents any trade. Show <strong>Request and result details</strong> or the error panel.</p>
+<p><strong>Expect:</strong> The same scenario becomes READY without applying a trade.</p>
 </blockquote>
-<h3 id="a-applies-and-reloads-the-receipt">A applies and reloads the receipt<span class="badge">4:35–5:20</span></h3>
-<p class="lead lead-do"><strong class="label">Do:</strong><span class="lead-body"> in A, refresh, select the revision-2 READY result, confirm <strong>Commit proposal</strong>, then reload.</span></p>
+<h3 id="6-compare-saved-analysis">6 Compare saved analysis</h3>
+<p>CP-23: explain the saved comparison and units.</p>
+<p class="lead lead-do"><strong class="label">Do:</strong><span class="lead-body"> In A, inspect Current/Proposed, charts and Provenance and method.</span></p>
 <blockquote class="callout callout-green">
-<p><strong>Expect:</strong> HTTP 201 and a saved receipt after reload. Portfolio shows CAD200, no holdings and version 1. Its all-cash history has growth index 100 and zero rolling volatility after warm-up. The proposal still shows its saved version-0 comparison.</p>
+<p><strong>Expect:</strong> Proposed CAD80, A×1/C×2; growth index 100, daily decimal volatility and 20-return rolling window.</p>
+</blockquote>
+<p>The historical paths use synthetic fixed weights. They describe neither realized ledger performance nor a forecast. Inspect <strong>Provenance and method</strong> for CAD, daily decimal volatility and the 20-return warm-up.</p>
+<h3 id="7-b-requests-changes-a-revises">7 B requests changes; A revises</h3>
+<p>CP-23: independent review gates Apply.</p>
+<p class="lead lead-do"><strong class="label">Do:</strong><span class="lead-body"> In B (g1-approver1), refresh lists, then Awaiting my review → A&#39;s proposal → Request changes with reason. In A refresh, Save revision as SELL 1 A; expand Revision history.</span></p>
+<blockquote class="callout callout-green">
+<p><strong>Expect:</strong> Same URL, current revision 2, prior BUY terms, saved analysis and review retained.</p>
+</blockquote>
+<p>The workspace supplies <code>expectedRevision</code>. For revision 2, API clients must include it in fresh Analyze, Review and Apply bodies. Omission returns REVISION_REQUIRED; an obsolete value returns STALE_REVISION. Editing requires explicit fresh analysis.</p>
+<h3 id="8-b-approves-and-is-refused-apply">8 B approves and is refused Apply</h3>
+<p>CP-23: author-only Apply is the security witness.</p>
+<p class="lead lead-do"><strong class="label">Do:</strong><span class="lead-body"> In A analyze revision 2 to READY. In B refresh, select its READY result, approve, then Apply trade and confirm; inspect Request and result details.</span></p>
+<blockquote class="callout callout-green">
+<p><strong>Expect:</strong> B&#39;s real POST returns 403 FORBIDDEN; no portfolio or ledger change.</p>
+</blockquote>
+<h3 id="9-a-applies-and-reloads">9 A applies and reloads</h3>
+<p>CP-33: finish the live workflow.</p>
+<p class="lead lead-do"><strong class="label">Do:</strong><span class="lead-body"> In A refresh, select revision-2 READY, confirm Apply trade, then reload the receipt.</span></p>
+<blockquote class="callout callout-green">
+<p><strong>Expect:</strong> 201 persisted receipt; CAD190, C×1, v2, two ledger rows. Saved comparison stays at v1.</p>
+</blockquote>
+<p>The remaining C means the final allocation is not all cash; its chart need not be flat. Reload both the persisted receipt and Portfolio.</p>
+<h3 id="10-live-portfolio-and-receipts">10 Live portfolio and receipts</h3>
+<p>CP-33: durable evidence follows the browser trade.</p>
+<p class="lead lead-do"><strong class="label">Do:</strong><span class="lead-body"> Read portfolio, ledger and persisted receipts from this live project.</span></p>
+<blockquote class="callout callout-green">
+<p><strong>Expect:</strong> Compare observed values with the preceding browser cue; auto alone leaves the seed baseline.</p>
+</blockquote>
+<h3 id="11-request-correlation">11 Request correlation</h3>
+<p>CP-23: follow admission through worker/provider.</p>
+<p class="lead lead-do"><strong class="label">Do:</strong><span class="lead-body"> Read a stored scenario&#39;s request ID; show only matching Compose JSON events.</span></p>
+<blockquote class="callout callout-green">
+<p><strong>Expect:</strong> http.request, job.claimed, provider.call and job.ready share the request ID.</p>
+</blockquote>
+<h3 id="12-one-snapshot-503-recovers">12 One snapshot 503 recovers</h3>
+<p>CP-33: a live failure is handled gracefully.</p>
+<p class="lead lead-do"><strong class="label">Do:</strong><span class="lead-body"> Use a fresh BUY 1 C draft; pause worker, admit, arm one scoped snapshot 503, resume and poll.</span></p>
+<blockquote class="callout callout-green">
+<p><strong>Expect:</strong> Same scenario reaches READY on attempt 2, one charge; portfolio and ledger unchanged.</p>
+</blockquote>
+<h3 id="13-operator-follow-up">13 Operator follow-up</h3>
+<p>CP-23: show where automated recovery ends.</p>
+<p class="lead lead-do"><strong class="label">Do:</strong><span class="lead-body"> Open the operator view and inspect the seeded Needs review case and ordinary FAILED case.</span></p>
+<blockquote class="callout callout-green">
+<p><strong>Expect:</strong> CAPTURE_UNRESOLVED needs human investigation; provider state is volatile. Never claim global exactly-once.</p>
+</blockquote>
+<h3 id="14-protected-shared-cash-race">14 Protected shared cash race</h3>
+<p>CP-23 / DoD 1: concurrent trades cannot oversell.</p>
+<p class="lead lead-do"><strong class="label">Do:</strong><span class="lead-body"> Execute tests/run_races.py against generated disposable databases in this project&#39;s PostgreSQL.</span></p>
+<blockquote class="callout callout-green">
+<p><strong>Expect:</strong> Show both responses, CAD20/C8/v1/one ledger row and harness exit status; unsafe control is test-only.</p>
+</blockquote>
+<h3 id="15-individual-defense">15 Individual defense</h3>
+<p>CP-23: explain and modify the indicated code.</p>
+<p class="lead lead-do"><strong class="label">Do:</strong><span class="lead-body"> Open the instructor&#39;s chosen code. Explain the boundaries; make the requested small change and run its focused check.</span></p>
+<blockquote class="callout callout-green">
+<p><strong>Expect:</strong> Use the separate practice copy for the prepared exercise; preserve the live demo. No defense is claimed by auto.</p>
 </blockquote>
 
     <div class="place-marker"><label><input type="checkbox" data-place="2"> Mark this section practiced</label></div>
   </section>
-<section class="unit" id="unit-3-show-a-failure-and-the-race" data-unit="3">
-    <h2 id="3-show-a-failure-and-the-race">3 Show a failure and the race</h2>
-<h3 id="resume-the-staged-failure">Resume the staged failure<span class="badge">5:20–6:35</span></h3>
-<p class="lead lead-do"><strong class="label">Do:</strong><span class="lead-body"> switch to the staged fault terminal and press Return once. Point out the same scenario ID in the staged and recovered lines.</span></p>
-<blockquote class="callout callout-green">
-<p><strong>Expect:</strong> one snapshot 503, then READY on processing attempt 2 with one capture charge and unchanged assets. The helper checks these observations and stops only its own project. The output directory holds the evidence.</p>
-</blockquote>
-<p class="lead lead-say"><strong class="label">Say:</strong><span class="lead-body"> the backoff applies to worker work. The API can still read the Portfolio. The retry uses the same scenario and provider key. The failure example makes no ledger write.</span></p>
-<h3 id="show-no-oversell">Show no oversell<span class="badge">6:35–7:45</span></h3>
-<p class="lead lead-do"><strong class="label">Do:</strong><span class="lead-body"> run this in the terminal with <code>DEMO_DB</code> and <code>RACE_LOG</code> set. Show both responses, the final state and the race script’s exit status.</span></p>
+<section class="unit" id="unit-3-rehearse-recover-and-retain-evidence" data-unit="3">
+    <h2 id="3-rehearse-recover-and-retain-evidence">3 Rehearse, recover and retain evidence</h2>
+<p>For terminal-only verification against an already seeded project:</p>
 <p class="code-caption">Terminal</p>
-<pre><code class="language-sh">if env CLEARFOLIO_TEST_DATABASE_URL=&quot;$DEMO_DB&quot; \
-    python3 tests/run_races.py &gt;&quot;$RACE_LOG&quot; 2&gt;&amp;1; then
-  RACE_STATUS=0
-else
-  RACE_STATUS=$?
-fi
-awk &#39;
-  /^Protected case [0-9]+$/ { show = ($NF == 1) }
-  show &amp;&amp; /^Protected case 1( passed)?$/ { print }
-  show &amp;&amp; /^Author [0-9]+: HTTP / { print }
-  show &amp;&amp; /^Final state:/ { print }
-&#39; &quot;$RACE_LOG&quot;
-printf &#39;Race exit status: %s\n&#39; &quot;$RACE_STATUS&quot;
+<pre><code class="language-sh">python3 _internal/final/demo/presenter.py --project clearfolio-demo --auto
 </code></pre>
-<blockquote class="callout callout-green">
-<p><strong>Expect:</strong> <code>Race exit status: 0</code>. Both approved proposals want eight C at CAD10 against CAD100 at version 0. One returns HTTP 201, one returns 409 <code>STALE_PORTFOLIO</code>. The final state is CAD20, eight C, version 1 and one CAD80 ledger write. Either author can win. If the status is nonzero, inspect the full log at <code>$RACE_LOG</code>.</p>
-</blockquote>
-<p class="lead lead-say"><strong class="label">Say:</strong><span class="lead-body"> the row lock orders the two decisions, and the version check exposes the changed Portfolio to the loser. The script’s unsafe control is test-only evidence of the race being prevented.</span></p>
+<p>Auto executes terminal actions and prints browser cues. It does not perform the
+two-profile workflow or claim a spoken presentation or individual defense.
+The live sequence is <strong>BUY 1 C analysis</strong>, then revision <strong>SELL 1 A</strong>; only
+the latter is applied. Final Group 1 is <strong>CAD190, C×1, version 2</strong>, two ledger
+rows. Auto alone leaves CAD90/A1/C1/v1. Time a presenter-paced pass separately
+and retain the elapsed time, revision, browser results and logs outside the checkout.</p>
+<p>If QUEUED stalls, inspect the named worker and saved status URL. If review or
+Apply is blocked, refresh the identity, current revision, selected READY result
+and latest verdict. Do not create another financial command to recover a lost
+reply: replay the original key from A or reload the persisted receipt.
+Label any fallback as recorded evidence and retain failures for diagnosis.</p>
+<p>The console performs no startup, reset, migration or teardown. Never run default
+destructive DoD setup against the presenter project. Use a separately named
+disposable project for <a href="../../docs/worker-recovery.md">worker recovery proofs</a>
+or grader checks. Preserve presenter volumes. Provider state is volatile;
+worker recovery assumes that provider process survives. Do not claim global
+exactly-once behavior or a bounded completion deadline.</p>
+<p>For the instructor&#39;s change, explain the requested code&#39;s authorization,
+transaction or I/O boundary and failure behavior, then run a focused check.
+Use a separate practice copy for the <a href="../final/demo/defense.md">defense drill</a>
+and preserve the live demo.</p>
+<p><a href="../final/demo/slides.html">Three slides</a>, <a href="../final/demo/sequence.md">sequence reserve</a>,
+<a href="README.md">learning index</a>, <a href="code-walkthrough.md">code walkthrough</a>.</p>
 
     <div class="place-marker"><label><input type="checkbox" data-place="3"> Mark this section practiced</label></div>
-  </section>
-<section class="unit" id="unit-4-explain-and-change-the-code" data-unit="4">
-    <h2 id="4-explain-and-change-the-code">4 Explain and change the code</h2>
-<h3 id="leave-time-for-the-individual-defense">Leave time for the individual defense<span class="badge">7:45–11:00</span></h3>
-<p class="lead lead-do"><strong class="label">Do:</strong><span class="lead-body"> open the code path the instructor asks about. Explain its input, authorization, transaction or I/O boundary, and failure behavior. Reproduce the behavior with a focused test, edit the smallest relevant layer or contract, then run that test. The <a href="../final/demo/defense.md#prepared-small-change-identify-the-liveness-service">prepared liveness exercise</a> is one practice option.</span></p>
-<blockquote class="callout callout-green">
-<p><strong>Expect:</strong> the test shows what the requested edit changed. If time is short, prioritize the code explanation and focused result.</p>
-</blockquote>
-<table>
-<thead>
-<tr>
-<th>Likely question</th>
-<th>Short answer</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Why show 202 and a separate GET?</td>
-<td>The 202 proves admission committed. GET reads the changing status of that admitted scenario.</td>
-</tr>
-<tr>
-<td>Does a revision cancel an outstanding request?</td>
-<td>The same reviewer clears it by approving the current revision. A Portfolio-only refresh leaves approval for unchanged terms in force.</td>
-</tr>
-<tr>
-<td>Can an older client still read the result?</td>
-<td>The verified tolerant milestone reader consumed the fields it already used; a strict old closed schema can reject optional additions.</td>
-</tr>
-<tr>
-<td>What if capture succeeded just before the worker stopped?</td>
-<td>The worker has saved result intent and retries the same capture key. The demonstrated recovery requires the provider process to survive.</td>
-</tr>
-</tbody></table>
-<p><a href="code-walkthrough.html">Walk through the code</a></p>
-
-    <div class="place-marker"><label><input type="checkbox" data-place="4"> Mark this section practiced</label></div>
-  </section>
-<section class="unit" id="unit-5-recover-and-retain-evidence" data-unit="5">
-    <h2 id="5-recover-and-retain-evidence">5 Recover and retain evidence</h2>
-<table>
-<thead>
-<tr>
-<th>If this happens</th>
-<th>Resume here</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>QUEUED does not advance</td>
-<td>Check whether the named worker was restarted. Use the saved status URL.</td>
-</tr>
-<tr>
-<td>Review or Apply controls are unavailable</td>
-<td>Recheck the signed-in Writer, current revision, selected READY result and latest review. Refresh rather than drafting another proposal.</td>
-</tr>
-<tr>
-<td>Apply response is missing</td>
-<td>Use <strong>Retry/replay last commit</strong> from the original profile or reload the proposal to read a saved receipt.</td>
-</tr>
-<tr>
-<td>Live cue fails</td>
-<td>Show the recorded evidence for that cue and identify it as recorded. Keep the run logs for diagnosis.</td>
-</tr>
-</tbody></table>
-<h3 id="recorded-fallback-from-the-packaged-run">Recorded fallback from the packaged run</h3>
-<p>The packaged run at <code>79399d4</code> recorded two sign-ins, review and revision writes, the author’s 201 Apply, a subsequent 200 receipt read and a separate non-author 403. It verified the saved pre-trade comparison, the CAD200 all-cash Portfolio and the one-write race.</p>
-<p>Use the <a href="../final/ticket52-validation.md#successful-packaged-release-evidence">recorded results</a> and <a href="recorded-failure.png">FAILED screen</a> as fallback evidence. The screen shows the persistent-failure reserve. The older #43 terminal recording predates the same-URL revision workflow. Keep new rehearsal captures outside the checkout.</p>
-<p>The Dec 2 terminal rehearsal at <code>c4d4574</code> verified the package launch, QUEUED to READY, the snapshot 503 recovery, the races, the two-Writer HTTP flow, receipt reload, the expected defense-test failure and cleanup. UI labels were checked in the frontend source. Chromium interaction, presenter timing and the isolation drill are still pending.</p>
-<h3 id="finish-the-rehearsal">Finish the rehearsal</h3>
-<p class="lead lead-do"><strong class="label">Do:</strong><span class="lead-body"> time one presenter-paced offline pass and record the elapsed time, defense reserve, revision, archive hash and any fallback you used. Inspect the request and receipt results in both browser profiles. For cleanup, list the running containers with the exact workspace project label and stop only those IDs. Leave the ordinary Compose project alone.</span></p>
-<p class="code-caption">Terminal</p>
-<pre><code class="language-sh">docker ps --filter label=com.docker.compose.project=clearfolio-demo-final-rehearsal
-</code></pre>
-<blockquote class="callout callout-green">
-<p><strong>Expect:</strong> only this rehearsal’s containers appear. Stop the listed IDs with <code>docker stop</code>. The separate failure helper stopped its own project. Rehearsal volumes remain available for diagnosis.</p>
-</blockquote>
-<details>
-<summary class="summary-plain">Course evidence and extended checks</summary>
-
-<p>CP-23 and CP-33 are covered by the slides, successful integration and comparison, authorization refusal, failure recovery, race and live defense. REQ CR-43–CR-48 trace the demo to outline §6.3, PDF p5. CP-11 and CP-32 use the metric-unit example with the bounded compatibility evidence in CR-06. The rehearsal order and exact scenario are engineering choices.</p>
-<p>For a deeper run or crash reserve, use the <a href="../final/ticket52-validation.md">integrated verification</a> and <a href="../../docs/worker-recovery.md">worker recovery proofs</a>. Run the integrated check outside the timed slot. It prepares a fresh extracted package, includes full DoD and separate recovery runs, and tears down its disposable projects.</p>
-</details>
-
-    <div class="place-marker"><label><input type="checkbox" data-place="5"> Mark this section practiced</label></div>
-  </section><p class="build-note">Generated from Markdown. Source checksum 8056c2cb3261. Rebuild after changing documentation or code.</p>
+  </section><p class="build-note">Generated from Markdown. Source checksum b5d010a8a16d. Rebuild after changing documentation or code.</p>
 </main></div>
 <dialog id="source-view" aria-labelledby="source-title"><div class="source-bar"><h2 id="source-title">Source</h2><button id="close-source" type="button">Close source</button></div><p id="source-note">Build-time working-file snapshot. Line numbers are shown beside the code.</p><pre tabindex="0" aria-describedby="source-note"><code id="source-code"></code></pre></dialog>
-<script type="application/json" id="source-data">{}</script><script>(() => {
+<script type="application/json" id="source-data">{"_internal/final/demo/presenter.py":"\"\"\"Press-space presenter console; run from the checkout after seed_demo.py.\n\npython3 _internal/final/demo/presenter.py\nUse the launcher's private CLEARFOLIO_DEMO_PASSCODES environment. Never project\nthat environment. --auto executes terminal cues, not the two-profile workflow.\nNo startup, reset, migration or project teardown is performed by this runner.\n\"\"\"\n\nimport argparse\nfrom contextlib import contextmanager\nfrom dataclasses import dataclass\nfrom http.cookiejar import CookieJar\nimport json\nimport os\nfrom pathlib import Path\nimport re\nimport subprocess\nimport sys\nimport termios\nimport time\nimport tty\nfrom urllib.error import HTTPError\nfrom urllib.request import HTTPCookieProcessor, Request, build_opener, urlopen\nfrom uuid import uuid4\n\nROOT = Path(__file__).resolve().parents[3]\nsys.path.insert(0, str(ROOT))\nfrom scripts import demo\n\n\n@dataclass(frozen=True)\nclass Step:\n    title: str\n    reason: str\n    action: str\n    evidence: str\n    link: str\n    command: str = \"\"\n    browser: bool = False\n\n\ndef link_inventory(api_port, operator_port):\n    return {\n        \"workspace\": f\"http://127.0.0.1:{api_port}/\",\n        \"api\": f\"http://127.0.0.1:{api_port}/docs\",\n        \"operator\": f\"http://127.0.0.1:{operator_port}/\",\n        \"passcode\": (ROOT / \"docs/workspace-demo.md\").as_uri() + \"#prepare-online\",\n        \"guide\": (ROOT / \"_internal/learning/final-demo.md\").as_uri(),\n        \"sequence\": (ROOT / \"_internal/final/demo/sequence.md\").as_uri(),\n        \"slides\": (ROOT / \"_internal/final/demo/slides.html\").as_uri(),\n        \"defense\": (ROOT / \"_internal/final/demo/defense.md\").as_uri(),\n        \"race\": (ROOT / \"tests/run_races.py\").as_uri(),\n        \"seed\": (ROOT / \"_internal/final/demo/seed_demo.py\").as_uri(),\n        \"runner\": Path(__file__).as_uri(),\n    }\n\n\ndef catalogue():\n    return [\n        Step(\"Three slides\", \"CP-23: product, architecture, hardest problem.\",\n             \"Present the three local slides; reserve time for individual defense.\",\n             \"Explain independent review, outbox and the paid-snapshot crash window.\", \"slides\", browser=True),\n        Step(\"Seeded baseline\", \"CP-33: live integration evidence before the walkthrough.\",\n             \"Read readiness, Group 1 portfolio, proposals and ledger; inspect the seven seeded examples.\",\n             \"Before live Apply: CAD90, A×1/C×1, v1, one ledger row.\", \"seed\", \"baseline\"),\n        Step(\"Pause worker\", \"CP-23: distinguish admission from completion.\",\n             \"Stop only this demo project's worker before A selects Analyze.\",\n             \"API and provider remain available; worker is stopped.\", \"guide\", \"pause\"),\n        Step(\"A drafts and analyzes\", \"CP-33: admission is a real HTTP 202.\",\n             \"In profile A (g1-member), draft BUY 1 C. Open Network Response, then select Analyze proposal.\",\n             \"202 supplies scenarioId/statusUrl; the subsequent GET shows QUEUED. Keep the same proposal URL.\",\n             \"workspace\", browser=True),\n        Step(\"Resume worker\", \"CP-33: integration succeeds off the request path.\",\n             \"Start the same worker; return to profile A and wait for READY.\",\n             \"The same scenario becomes READY without applying a trade.\", \"guide\", \"resume\"),\n        Step(\"Compare saved analysis\", \"CP-23: explain the saved comparison and units.\",\n             \"In A, inspect Current/Proposed, charts and Provenance and method.\",\n             \"Proposed CAD80, A×1/C×2; growth index 100, daily decimal volatility and 20-return rolling window.\",\n             \"workspace\", browser=True),\n        Step(\"B requests changes; A revises\", \"CP-23: independent review gates Apply.\",\n             \"In B (g1-approver1), refresh lists, then Awaiting my review → A's proposal → Request changes with reason. \"\n             \"In A refresh, Save revision as SELL 1 A; expand Revision history.\",\n             \"Same URL, current revision 2, prior BUY terms, saved analysis and review retained.\", \"guide\", browser=True),\n        Step(\"B approves and is refused Apply\", \"CP-23: author-only Apply is the security witness.\",\n             \"In A analyze revision 2 to READY. In B refresh, select its READY result, approve, \"\n             \"then Apply trade and confirm; inspect Request and result details.\",\n             \"B's real POST returns 403 FORBIDDEN; no portfolio or ledger change.\", \"guide\", browser=True),\n        Step(\"A applies and reloads\", \"CP-33: finish the live workflow.\",\n             \"In A refresh, select revision-2 READY, confirm Apply trade, then reload the receipt.\",\n             \"201 persisted receipt; CAD190, C×1, v2, two ledger rows. Saved comparison stays at v1.\",\n             \"workspace\", browser=True),\n        Step(\"Live portfolio and receipts\", \"CP-33: durable evidence follows the browser trade.\",\n             \"Read portfolio, ledger and persisted receipts from this live project.\",\n             \"Compare observed values with the preceding browser cue; auto alone leaves the seed baseline.\",\n             \"api\", \"receipts\"),\n        Step(\"Request correlation\", \"CP-23: follow admission through worker/provider.\",\n             \"Read a stored scenario's request ID; show only matching Compose JSON events.\",\n             \"http.request, job.claimed, provider.call and job.ready share the request ID.\", \"sequence\", \"logs\"),\n        Step(\"One snapshot 503 recovers\", \"CP-33: a live failure is handled gracefully.\",\n             \"Use a fresh BUY 1 C draft; pause worker, admit, arm one scoped snapshot 503, resume and poll.\",\n             \"Same scenario reaches READY on attempt 2, one charge; portfolio and ledger unchanged.\", \"runner\", \"failure\"),\n        Step(\"Operator follow-up\", \"CP-23: show where automated recovery ends.\",\n             \"Open the operator view and inspect the seeded Needs review case and ordinary FAILED case.\",\n             \"CAPTURE_UNRESOLVED needs human investigation; provider state is volatile. Never claim global exactly-once.\",\n             \"operator\", browser=True),\n        Step(\"Protected shared cash race\", \"CP-23 / DoD 1: concurrent trades cannot oversell.\",\n             \"Execute tests/run_races.py against generated disposable databases in this project's PostgreSQL.\",\n             \"Show both responses, CAD20/C8/v1/one ledger row and harness exit status; unsafe control is test-only.\",\n             \"race\", \"race\"),\n        Step(\"Individual defense\", \"CP-23: explain and modify the indicated code.\",\n             \"Open the instructor's chosen code. Explain the boundaries; make the requested small change and run its focused check.\",\n             \"Use the separate practice copy for the prepared exercise; preserve the live demo. No defense is claimed by auto.\",\n             \"defense\", browser=True),\n    ]\n\n\n@contextmanager\ndef terminal_input():\n    \"\"\"Keep single-key input active through commands, restoring the terminal on exit.\"\"\"\n    fd = sys.stdin.fileno()\n    settings = termios.tcgetattr(fd)\n    try:\n        tty.setcbreak(fd, termios.TCSANOW)\n        yield\n    finally:\n        termios.tcsetattr(fd, termios.TCSADRAIN, settings)\n\n\ndef keypress():\n    return sys.stdin.read(1)\n\n\ndef present(steps, links, execute, *, auto=False, key=keypress, output=sys.stdout, on_skip=None):\n    def say(text):\n        print(text, file=output, flush=True)\n\n    say(\"Welcome to ClearFolio — presenter console\")\n    for name, link in links.items():\n        say(f\"{name}: {link}\")\n    say(\"Passcode hint: use each Writer's private launcher passcode; values are never displayed.\")\n    say(\"Space: advance / b: back / r: retry / q: quit. Failed command: r retry / s skip.\")\n    if not auto:\n        while True:\n            choice = key()\n            if choice in {\"q\", \"\"}:\n                return 0\n            if choice == \" \":\n                break\n    index, failures = 0, set()\n    completed = set()\n    retry = False\n    while index \u003c len(steps):\n        step = steps[index]\n        say(f\"\\n[{index + 1}/{len(steps)}] {step.title}\\nPurpose: {step.reason}\\n\"\n            f\"Action: {step.action}\\nEvidence to inspect: {step.evidence}\\nSource: {links.get(step.link, step.link)}\")\n        if auto and step.browser:\n            say(\"BROWSER CUE NOT PERFORMED (--auto is terminal-only).\")\n        elif index not in completed or retry:\n            try:\n                execute(step) if not step.browser else say(\"Perform this cue in the two existing browser profiles, then press Space.\")\n                completed.add(index)\n                failures.discard(index)\n                if step.command == \"pause\":\n                    # A repeated pause invalidates the later paired resume.\n                    completed.difference_update(i for i, later in enumerate(steps)\n                                                if i > index and later.command == \"resume\")\n            except (RuntimeError, OSError, ValueError, subprocess.SubprocessError) as error:\n                say(f\"COMMAND FAILED: {error}\\nr: retry / s: skip / b: back / q: quit\")\n                failures.add(index)\n                if auto:\n                    return 1\n        retry = False\n        if auto:\n            index += 1\n            continue\n        while True:\n            choice = key()\n            if choice == \"q\" or choice == \"\":\n                return int(bool(failures))\n            if choice == \"b\":\n                index = max(0, index - 1)\n                break\n            if choice == \"r\":\n                retry = True\n                break\n            if choice == \"s\" and index in failures:\n                try:\n                    if on_skip is not None:\n                        on_skip()\n                except (RuntimeError, OSError, ValueError, subprocess.SubprocessError) as error:\n                    say(f\"CLEANUP FAILED: {error}\\nr: retry / s: retry cleanup / q: quit\")\n                    continue\n                say(\"SKIPPED after failure; this run is incomplete.\")\n                index += 1\n                break\n            if choice == \" \" and index not in failures:\n                index += 1\n                break\n    say(\"Terminal cues finished. Browser/defense cues require separate presenter rehearsal.\")\n    return int(bool(failures))\n\n\nclass LiveEvidence:\n    def __init__(self, project, api_port, operator_port):\n        self.project = project\n        self.origin = f\"http://127.0.0.1:{api_port}\"\n        self.env = demo.compose_env(api_port, demo.DEFAULT_DB_PORT, \"read-only\", \"read-only\")\n        self.tokens = {}\n        self.paused = False\n        self.failure_proposal = None\n        self.failure_scenario = None\n        self.failure_armed = False\n        self.failure_assets = None\n        self.run_id = \"presenter-\" + uuid4().hex\n\n    def compose(self, *args):\n        # Docker exec otherwise inherits the console and can consume navigation keys.\n        result = subprocess.run(demo.compose_command(self.project, *args), cwd=ROOT, env=self.env,\n                                stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)\n        if result.returncode:\n            raise RuntimeError(f\"Compose {args[0]} failed (exit {result.returncode}):\\n\"\n                               + (result.stderr or result.stdout).strip())\n        return result.stdout.strip()\n\n    def verify(self):\n        if demo.published_origin(self.project, self.env) != self.origin:\n            raise RuntimeError(\"Selected API port does not belong to this demo project\")\n        launch = self.compose(\"exec\", \"-T\", \"api\", \"printenv\", \"CLEARFOLIO_DEMO_LAUNCH_ID\")\n        if not launch or not demo.verify_listener(self.origin, launch):\n            raise RuntimeError(\"Selected API is not the ready launcher-managed demo\")\n\n    def api(self, path, body=None, *, key=None, expected=200):\n        if not self.tokens:\n            passcodes = json.loads(os.environ.get(\"CLEARFOLIO_DEMO_PASSCODES\", \"{}\"))\n            if not isinstance(passcodes, dict) or not passcodes.get(\"g1-member\"):\n                raise RuntimeError(\"Set the launcher's private CLEARFOLIO_DEMO_PASSCODES; no values are printed\")\n            opener = build_opener(HTTPCookieProcessor(CookieJar()))\n            data = json.dumps({\"username\": \"g1-member\", \"passcode\": passcodes[\"g1-member\"]}).encode()\n            try:\n                with opener.open(Request(self.origin + \"/demo/session\", data=data,\n                                         headers={\"Content-Type\": \"application/json\"}), timeout=8):\n                    pass\n                with opener.open(self.origin + \"/demo/bootstrap\", timeout=8) as response:\n                    self.tokens[\"author\"] = json.load(response)[\"token\"]\n            except HTTPError as error:\n                raise RuntimeError(f\"Private sign-in failed: HTTP {error.code}\") from None\n        headers = {\"Authorization\": \"Bearer \" + self.tokens[\"author\"], \"Content-Type\": \"application/json\",\n                   \"X-Request-ID\": self.run_id}\n        if key:\n            headers[\"Idempotency-Key\"] = self.run_id + \"-\" + key\n        request = Request(self.origin + path, data=None if body is None else json.dumps(body).encode(), headers=headers)\n        try:\n            with urlopen(request, timeout=8) as response:\n                if response.status != expected:\n                    raise RuntimeError(f\"{path}: expected {expected}, got {response.status}\")\n                return json.load(response)\n        except HTTPError as error:\n            raise RuntimeError(f\"{path}: HTTP {error.code}\") from None\n\n    def sql(self, query):\n        return self.compose(\"exec\", \"-T\", \"db\", \"psql\", \"-U\", \"clearfolio\", \"-d\", \"clearfolio\",\n                            \"-XAt\", \"-v\", \"ON_ERROR_STOP=1\", \"-c\", \"BEGIN READ ONLY; \" + query + \"; COMMIT\")\n\n    def assets(self):\n        return self.sql(\"SELECT json_build_object('cashCents',cash_cents,'version',version,\"\n                        \"'holdings',(SELECT json_agg(h ORDER BY security_id) FROM holdings h WHERE group_id=1),\"\n                        \"'ledger',(SELECT json_agg(l ORDER BY id) FROM ledger_transactions l WHERE group_id=1)) \"\n                        \"FROM portfolios WHERE group_id=1\")\n\n    def pause(self):\n        # Only take responsibility for a running worker; never start one stopped by someone else.\n        if not self.paused:\n            running = self.compose(\"ps\", \"--status\", \"running\", \"--quiet\", \"worker\")\n            if not running:\n                raise RuntimeError(\"Worker is already stopped; start it before beginning this cue\")\n            self.paused = True\n        # Keep cleanup responsibility if stop fails, but retry the idempotent stop.\n        self.compose(\"stop\", \"worker\")\n        print(f\"{self.project}: worker stopped\")\n\n    def resume(self):\n        if self.paused:\n            self.compose(\"start\", \"worker\")\n            self.paused = False\n        print(f\"{self.project}: worker available\")\n\n    def logs(self, request_id=None):\n        if request_id is None:\n            value = self.sql(\"SELECT inputs->>'requestId' FROM scenarios WHERE status='READY' ORDER BY id DESC LIMIT 1\")\n            rows = [line for line in value.splitlines() if line not in {\"BEGIN\", \"COMMIT\"}]\n            if not rows:\n                raise RuntimeError(\"No READY scenario for request correlation; seed the demo first\")\n            request_id = rows[0]\n        events = []\n        for line in self.compose(\"logs\", \"--no-color\", \"--no-log-prefix\", \"api\", \"worker\", \"price-provider\").splitlines():\n            try:\n                event = json.loads(line)\n            except ValueError:\n                continue\n            if event.get(\"requestId\") == request_id:\n                events.append(event)\n                print(json.dumps(event, sort_keys=True))\n        if not {\"http.request\", \"job.claimed\", \"provider.call\", \"job.ready\"} \u003c= {e.get(\"event\") for e in events}:\n            raise RuntimeError(f\"Incomplete Compose trace for request ID {request_id}\")\n        return events\n\n    def provider(self, path, body=None):\n        script = \"\"\"import json, os, sys\nfrom urllib.request import Request, urlopen\npath, body = json.loads(sys.argv[1])\nheader, setting = ('X-Inspection-Key', 'PRICE_PROVIDER_INSPECTION_KEY') if body is None else ('X-Control-Key', 'PRICE_PROVIDER_CONTROL_KEY')\nrequest = Request('http://127.0.0.1:8001' + path,\n                  data=json.dumps(body).encode() if body is not None else None,\n                  headers={header: os.environ[setting], 'Content-Type': 'application/json'})\nwith urlopen(request, timeout=8) as response:\n    print(json.dumps(json.load(response)))\n\"\"\"\n        return json.loads(self.compose(\"exec\", \"-T\", \"price-provider\", \"python3\", \"-c\", script,\n                                       json.dumps([path, body])))\n\n    def failure(self):\n        if self.failure_assets is None:\n            self.failure_assets = self.assets()\n        if self.failure_proposal is None:\n            self.failure_proposal = self.api(\"/groups/1/proposals\", {\"side\": \"BUY\", \"securityId\": \"C\", \"quantity\": 1},\n                                             key=\"failure-draft\", expected=201)[\"proposalId\"]\n        if not self.failure_armed:\n            self.pause()\n            if self.failure_scenario is None:\n                accepted = self.api(f\"/groups/1/proposals/{self.failure_proposal}/scenarios\", {\"expectedRevision\": 1},\n                                    key=\"failure-analysis\", expected=202)\n                self.failure_scenario = accepted[\"scenarioId\"]\n            # A setup failure leaves this same scenario QUEUED for retry. Skip,\n            # quit and interruption restore the worker through the console owner.\n            control = {\"operation\": \"snapshot\", \"mode\": \"503\", \"times\": 1,\n                       \"key\": f\"scenario-{self.failure_scenario}\"}\n            self.provider(\"/_control\", control)\n            self.failure_armed = True\n        if self.paused:\n            self.resume()\n        scenario = self.failure_scenario\n        deadline = time.monotonic() + 45\n        while True:\n            result = self.api(f\"/groups/1/scenarios/{scenario}\")\n            if result[\"status\"] in {\"READY\", \"FAILED\"}:\n                break\n            if time.monotonic() > deadline:\n                raise RuntimeError(f\"Scenario {scenario} did not complete within 45 seconds; retry reads the same job\")\n            time.sleep(0.2)\n        events = self.logs(self.run_id)\n        snapshots = [e.get(\"status\") for e in events if e.get(\"event\") == \"provider.call\"\n                     and e.get(\"operation\") == \"snapshots\" and e.get(\"scenarioId\") == scenario]\n        job = self.sql(f\"SELECT status,attempts FROM outbox WHERE scenario_id={int(scenario)}\")\n        hold = self.provider(f\"/holds/scenario-{scenario}\")\n        if (result[\"status\"] != \"READY\" or snapshots != [503, 200] or \"done|2\" not in job\n                or hold[\"status\"] != \"CAPTURED\" or hold[\"chargeCount\"] != 1\n                or self.assets() != self.failure_assets):\n            raise RuntimeError(\"Failure recovery evidence did not match READY/attempt 2/unchanged assets\")\n        print(f\"Scenario {scenario}: snapshot HTTP {snapshots}, {job}, chargeCount={hold['chargeCount']}; assets/ledger unchanged\")\n\n    def race(self):\n        binding = self.compose(\"port\", \"db\", \"5432\")\n        if not re.fullmatch(r\"127\\.0\\.0\\.1:\\d+\", binding):\n            raise RuntimeError(\"Race database must be on loopback\")\n        before = self.assets()\n        env = {**os.environ, \"CLEARFOLIO_TEST_DATABASE_URL\": f\"postgresql://clearfolio:clearfolio@{binding}/clearfolio\"}\n        result = subprocess.run([sys.executable, \"tests/run_races.py\"], cwd=ROOT, env=env,\n                                stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=180)\n        # Harness prints no credentials; retain both actual responses and final state.\n        print(result.stdout)\n        print(result.stderr)\n        print(f\"Race exit status: {result.returncode}\")\n        if result.returncode or self.assets() != before:\n            raise RuntimeError(f\"Race failed or changed the demo assets (exit {result.returncode})\")\n\n    def execute(self, step):\n        self.verify()\n        if step.command == \"baseline\":\n            print(json.dumps(self.api(\"/groups/1/portfolio\"), sort_keys=True))\n            print(json.dumps(self.api(\"/groups/1/proposals\"), sort_keys=True))\n            print(self.assets())\n        elif step.command == \"receipts\":\n            print(json.dumps(self.api(\"/groups/1/portfolio\"), sort_keys=True))\n            for proposal in self.api(\"/groups/1/proposals\")[\"proposals\"]:\n                if proposal[\"state\"] == \"COMMITTED\":\n                    print(json.dumps(self.api(f\"/groups/1/proposals/{proposal['proposalId']}/receipt\"), sort_keys=True))\n            print(self.assets())\n        else:\n            getattr(self, step.command)()\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--project\", default=demo.DEFAULT_PROJECT)\n    parser.add_argument(\"--api-port\", type=int, default=8387)\n    parser.add_argument(\"--operator-port\", type=int, default=8388)\n    parser.add_argument(\"--auto\", action=\"store_true\")\n    args = parser.parse_args()\n    if not re.fullmatch(r\"clearfolio-demo(?:-[a-z0-9][a-z0-9-]*)?\", args.project):\n        parser.error(\"Use a clearfolio-demo or clearfolio-demo-* project\")\n    if not args.auto and not sys.stdin.isatty():\n        parser.error(\"Interactive mode requires a terminal; use --auto for terminal-only verification\")\n    evidence = LiveEvidence(args.project, args.api_port, args.operator_port)\n    try:\n        if args.auto:\n            return present(catalogue(), link_inventory(args.api_port, args.operator_port), evidence.execute, auto=True)\n        with terminal_input():\n            return present(catalogue(), link_inventory(args.api_port, args.operator_port), evidence.execute,\n                           on_skip=lambda: evidence.resume() if evidence.paused else None)\n    except KeyboardInterrupt:\n        return 130\n    finally:\n        evidence.resume() if evidence.paused else None\n\n\nif __name__ == \"__main__\":\n    sys.exit(main())\n"}</script><script>(() => {
   const units = [...document.querySelectorAll('[data-unit]')];
   const picker = document.getElementById('section-picker');
   const previous = document.getElementById('previous');

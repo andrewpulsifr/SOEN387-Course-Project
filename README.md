@@ -2,14 +2,13 @@
 
 **Company:** ClearFolio. **Product:** Shared Paper Portfolio, a decision workspace where a group manages a shared paper portfolio of fictional securities. Writers draft long-only BUY or SELL proposals and compare current and proposed holdings through a risk scenario; another Writer independently reviews a proposal revision, then the author applies an approved proposal against the analyzed portfolio version.
 
-SOEN 387 Phase 2 milestone service. The OpenAPI file `contracts/clearfolio-openapi.yaml` is the source of truth for every operation, schema and error code.
+SOEN 387 final-phase service. The OpenAPI file `contracts/clearfolio-openapi.yaml` is the source of truth for every operation, schema and error code.
 
 The [final HTTP contract candidate](docs/final-http-contract.md) specifies the
-planned async and review surface separately. Its examples are validated offline;
-the served contract and live conformance describe deployed behavior as each
-final-phase slice lands. Ownership, draft replay and preservation of milestone
-records, async analysis, filtered proposal lists and latest reviews are deployed.
-The candidate's author-only Apply gate remains a separate slice.
+async and review design. Ownership, draft replay, milestone-record preservation,
+async analysis, filtered lists, independent reviews, same-URL revisions and
+author-only Apply are deployed. The served contract and live conformance describe
+the current HTTP behavior.
 
 ## Stack
 
@@ -49,7 +48,20 @@ curl -i http://127.0.0.1:8000/health/live
 curl -i http://127.0.0.1:8000/health/ready
 ```
 
-The API listens on `127.0.0.1:${API_PORT}` (8000 by default, never 5000, which macOS AirPlay holds). PostgreSQL is published on `127.0.0.1:${DB_PORT}` (5432). The API waits for database health (`pg_isready`); the worker waits for database and provider health before starting. API and worker apply migrations before serving or polling. Database data lives in the named volume `clearfolio-postgres` and survives restarts; `docker compose down -v` deletes it.
+Quick-start links after startup:
+
+- [Workspace](http://127.0.0.1:8000/) and [Swagger UI](http://127.0.0.1:8000/docs)
+- [Liveness](http://127.0.0.1:8000/health/live), [readiness](http://127.0.0.1:8000/health/ready), and [served contract](http://127.0.0.1:8000/openapi.yaml)
+- [Packaged two-Writer demo and sign-in setup](docs/workspace-demo.md), [HTTP contract](contracts/clearfolio-openapi.yaml), and [async analysis and recovery](docs/async-analysis.md)
+
+The ordinary stack uses bearer tokens minted below; workspace passcode sign-in
+is enabled only by the separate demo launcher described in the packaged guide.
+Use the configured API port in these links if it differs from 8000. Build while
+online. Port 5432 must be available for the default database binding. For a clean
+grader rehearsal, use a new disposable `COMPOSE_PROJECT_NAME` for every Compose
+command and inherited subprocess; inspect its volume names before `down -v`.
+
+The API listens on `127.0.0.1:${API_PORT}` (8000 by default, never 5000, which macOS AirPlay holds). PostgreSQL is published on `127.0.0.1:${DB_PORT}` (5432). The API waits for database health (`pg_isready`); the worker waits for database and provider health before starting. API and worker apply migrations before serving or polling. Database data lives in the project-scoped named volume `<project>_clearfolio-postgres` and survives restarts; `docker compose down -v` deletes that project's volume.
 
 `docker compose ps` shows health for all four services. API liveness stays local
 to the process; readiness probes the database and migrations. Provider `/health`
@@ -237,7 +249,7 @@ For the final two-Writer revision rehearsal from an extracted submission,
 follow [Packaged workspace demo](docs/workspace-demo.md), including offline
 preparation, same-URL revision, independent approval and refreshed Portfolio.
 
-Sign in with a seeded username and configured passcode. The workspace opens
+On the demo-launcher stack, sign in with a seeded username and configured passcode. The workspace opens
 on that account's Portfolio (cash in CAD, holdings and version) and shows the
 identity and group beside Sign out. Use separate browser profiles for the
 author and reviewer. The workspace also supports proposals, analysis,

@@ -52,10 +52,23 @@ the synthetic price paths are bundled locally.
 
 ## Rehearse two Writers
 
+This shipped guide uses the **clean grader/demo baseline**: Group 1 CAD100,
+A×1, version 0, with no presenter examples. The ordinary four-service startup
+is in the [README](../README.md#run-the-service); it uses bearer tokens rather
+than demo sign-in. The isolated launcher above enables passcode sign-in.
+
+The separately prepared presenter baseline is **CAD90, A×1/C×1, version 1**,
+with seven examples and one committed ledger row. For that baseline, draft
+**BUY 1 C** (proposed CAD80, A×1/C×2), analyze, request changes, then revise to
+**SELL 1 A** and analyze again. Independent approval followed by author Apply
+ends at **CAD190, C×1, version 2**, with two ledger rows. Its saved comparison
+remains at version 1. These seeded numbers do not describe a fresh extraction.
+Presenter tooling is supporting material, outside the submission.
+
 1. Sign in as `g1-member` in profile A and `g1-approver1` in profile B. Check
    each signed-in identity and group. Portfolio starts at CAD100, A1, version 0.
    Inspect the single-series historical chart with the keyboard date slider.
-2. In A, open Proposals, choose **New proposal**, and create BUY 1 B. Analyze explicitly; the API returns
+2. In A, open Proposals, choose **New proposal**, and create BUY 1 C. Analyze explicitly; the API returns
    202 and a status URL. The separate worker and provider produce READY.
    Use the chart switch to inspect Current and Proposed growth and rolling volatility before Reviews.
 3. In B, select Awaiting my review and follow the proposal link. Request

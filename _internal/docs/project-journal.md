@@ -3766,3 +3766,24 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Fault:** The cue sheet retained the older wording. The two-profile rehearsal confirmed the current button label; both author and refused non-author cues now name it, with a catalogue regression.
 - **Fix SHA:** 814d00676346fafdc1b356e113dd54834933f605
 - **Found by:** review-agent
+
+## I-0169 · issue · 2026-12-03 21:46
+
+- **Stage:** 4
+- **Title:** Grader rehearsal host environment
+- **Body:** The single archive rehearsal of 0bf4ae4 hit a Docker Buildx sandbox filesystem denial updating .docker/buildx/activity/.tmp-default244239781; readme-up.log retains the failure. Continued the same archive/startup through authorized host access; check_dod.py ran once and all ten checks passed. Ordinary PostgreSQL occupied default port 5432; only 92537afc2f05 was temporarily stopped and restored healthy. Presenter containers and original volumes were preserved. Evidence: /tmp/clearfolio-57-grader-r897jpcz/commands.json, results.txt, dod.log and restoration.txt. No automatic approval-review rejection occurred.
+- **Ticket:** #57
+
+## I-0170 · issue · 2026-12-03 21:46
+
+- **Stage:** 4
+- **Title:** Learning edition export environment
+- **Body:** Default python3 lacked python-docx during toolkit export and keep_demo_cues. A disposable temporary virtual environment supplied python-docx 1.2.0 and export completed; all six Word pages were rendered and inspected. Toolkit build.mjs does not support --help; documented invocations succeeded. Delegated CLI also reported an unavailable local PyCharm MCP endpoint during startup/shutdown; shell work was unaffected. No repository dependency or global environment change was required.
+- **Ticket:** #57
+
+## I-0171 · issue · 2026-12-03 21:46
+
+- **Stage:** 4
+- **Title:** Git index sandbox restriction
+- **Body:** Sandboxed git add could not create .git/index.lock (Operation not permitted). The following commit attempt made no commit because nothing was staged. Retrying staging and commit through the approved host path.
+- **Ticket:** #57
