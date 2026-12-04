@@ -85,6 +85,28 @@ def wait_for(read, predicate, description, timeout=40):
     raise AssertionError(f"Timed out waiting for {description}; last observation: {value}")
 
 
+def provider_request(compose, path, body=None):
+    """Call the private provider using its container-local credentials."""
+    code = """import json, os, sys
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError
+path, body = json.loads(sys.argv[1])
+header, setting = ('X-Inspection-Key', 'PRICE_PROVIDER_INSPECTION_KEY') if body is None else ('X-Control-Key', 'PRICE_PROVIDER_CONTROL_KEY')
+headers = {header: os.environ[setting], 'Content-Type': 'application/json'}
+req = Request('http://127.0.0.1:8001' + path, headers=headers, data=json.dumps(body).encode() if body is not None else None)
+try:
+    response = urlopen(req, timeout=3)
+except HTTPError as error:
+    response = error
+with response:
+    print(json.dumps({'status': response.status, 'body': json.load(response)}))
+"""
+    value = json.loads(compose("exec", "-T", "price-provider", "python3", "-c", code,
+                               json.dumps([path, body])))
+    require(value["status"] == 200, f"Provider {path}: {value}")
+    return value["body"]
+
+
 class ComposeProof:
     def __init__(self, run_dir):
         self.run_dir = run_dir.resolve()
@@ -151,26 +173,7 @@ class ComposeProof:
         self.status_url = accepted["statusUrl"]
 
     def provider(self, path, body=None):
-        # Run on the private network with credentials already inside the provider.
-        # Keys never enter command arguments, logs or the API container environment.
-        code = """import json, os, sys
-from urllib.request import Request, urlopen
-from urllib.error import HTTPError
-path, body = json.loads(sys.argv[1])
-header, setting = ('X-Inspection-Key', 'PRICE_PROVIDER_INSPECTION_KEY') if body is None else ('X-Control-Key', 'PRICE_PROVIDER_CONTROL_KEY')
-headers = {header: os.environ[setting], 'Content-Type': 'application/json'}
-req = Request('http://127.0.0.1:8001' + path, headers=headers, data=json.dumps(body).encode() if body is not None else None)
-try:
-    response = urlopen(req, timeout=3)
-except HTTPError as error:
-    response = error
-with response:
-    print(json.dumps({'status': response.status, 'body': json.load(response)}))
-"""
-        value = json.loads(self.compose("exec", "-T", "price-provider", "python3", "-c", code,
-                                        json.dumps([path, body])))
-        require(value["status"] == 200, f"Provider {path}: {value}")
-        return value["body"]
+        return provider_request(self.compose, path, body)
 
     def arm(self, operation, mode, **settings):
         prefix = {"snapshot": "scenario", "capture": "capture", "void": "void"}[operation]

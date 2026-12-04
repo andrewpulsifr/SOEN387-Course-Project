@@ -34,6 +34,8 @@ services:
       PRICE_PROVIDER_INSPECTION_KEY: local-demo-inspection
       PRICE_PROVIDER_FIXTURE: prices-demo-v2
       PRICE_PROVIDER_PLAN_UNITS: 10000
+      PRICE_PROVIDER_CONTROL_ENABLED: "1"
+      PRICE_PROVIDER_CONTROL_KEY: local-demo-fault-control
     expose: ["8001"]
     healthcheck:
       test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=2)"]
