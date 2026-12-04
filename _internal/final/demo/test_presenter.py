@@ -10,6 +10,8 @@ import sys
 import termios
 import time
 
+import pytest
+
 import presenter
 
 
@@ -138,3 +140,28 @@ with presenter.terminal_input():
             process.wait(timeout=3)
         os.close(master)
         os.close(slave)
+
+
+def test_retry_after_failed_stop_really_pauses_the_worker():
+    worker = {"running": True, "fail_stop": True}
+
+    def command(*args):
+        if args[0] == "ps":
+            return "worker" if worker["running"] else ""
+        if args[0] == "stop":
+            if worker.pop("fail_stop", False):
+                raise RuntimeError("stop transport failed")
+            worker["running"] = False
+        if args[0] == "start":
+            worker["running"] = True
+        return ""
+
+    evidence = presenter.LiveEvidence("clearfolio-demo-test", 9387, 9388)
+    evidence.compose = command
+    with pytest.raises(RuntimeError, match="stop transport failed"):
+        evidence.pause()
+    assert worker["running"]
+    evidence.pause()
+    assert not worker["running"]
+    evidence.resume()
+    assert worker["running"]

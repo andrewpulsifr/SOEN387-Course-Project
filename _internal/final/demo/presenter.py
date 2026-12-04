@@ -274,7 +274,8 @@ class LiveEvidence:
             if not running:
                 raise RuntimeError("Worker is already stopped; start it before beginning this cue")
             self.paused = True
-            self.compose("stop", "worker")
+        # Keep cleanup responsibility if stop fails, but retry the idempotent stop.
+        self.compose("stop", "worker")
         print(f"{self.project}: worker stopped")
 
     def resume(self):
