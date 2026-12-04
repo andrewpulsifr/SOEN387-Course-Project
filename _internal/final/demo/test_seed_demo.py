@@ -68,6 +68,8 @@ def test_seed_states_and_reject_populated_demo():
         repeated = run(*seed, check=False)
         assert repeated.returncode != 0
         assert "not fresh" in repeated.stderr
+        assert (f"python3 scripts/demo.py --fresh --project {project} "
+                f"--api-port {api_port} --db-port {db_port}") in repeated.stderr
         assert operator_rows() == rows
     finally:
         run("docker", "compose", "--env-file", "/dev/null", "-p", f"{project}-operator",

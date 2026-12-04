@@ -56,6 +56,7 @@ def trade_terms(quantity, side="BUY", security="C"):
 class SeedDemo:
     def __init__(self, project, api_port, operator_port):
         self.project = project
+        self.api_port = api_port
         self.origin = f"http://127.0.0.1:{api_port}"
         self.operator = f"http://127.0.0.1:{operator_port}"
         self.env = demo.compose_env(api_port, demo.DEFAULT_DB_PORT, "seed-read-only", "seed-read-only")
@@ -74,6 +75,7 @@ class SeedDemo:
                 "The selected listener is not the ready launcher-managed demo API")
         binding = self.compose("port", "db", "5432")
         require(re.fullmatch(r"127\.0\.0\.1:\d+", binding), "Expected a loopback demo database")
+        self.db_port = binding.rpartition(":")[2]
         self.database = f"postgresql://clearfolio:clearfolio@{binding}/clearfolio"
 
     def read(self, sql, parameters=()):
@@ -97,7 +99,9 @@ class SeedDemo:
                    OR EXISTS (SELECT FROM portfolios WHERE version <> 0)
         """)[0]
         require(not populated and self.assets() == (10000, 0, {"A": 1}, 0),
-                "The demo database is not fresh. Start it with scripts/demo.py --fresh before seeding.")
+                f"The demo database is not fresh. To reset this project, run\n"
+                f"python3 scripts/demo.py --fresh --project {self.project} "
+                f"--api-port {self.api_port} --db-port {self.db_port}")
 
     def start_operator(self):
         demo.run(["docker", "compose", "--env-file", "/dev/null", "-p", self.operator_project,
