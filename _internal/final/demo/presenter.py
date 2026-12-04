@@ -160,6 +160,10 @@ def present(steps, links, execute, *, auto=False, key=keypress, output=sys.stdou
                 execute(step) if not step.browser else say("Perform this cue in the two existing browser profiles, then press Space.")
                 completed.add(index)
                 failures.discard(index)
+                if step.command == "pause":
+                    # A repeated pause invalidates the later paired resume.
+                    completed.difference_update(i for i, later in enumerate(steps)
+                                                if i > index and later.command == "resume")
             except (RuntimeError, OSError, ValueError, subprocess.SubprocessError) as error:
                 say(f"COMMAND FAILED: {error}\nr: retry / s: skip / b: back / q: quit")
                 failures.add(index)

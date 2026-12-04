@@ -72,3 +72,16 @@ def test_auto_labels_browser_cues_without_executing_them():
                              auto=True, output=output) == 0
     assert calls == [step.title for step in steps if not step.browser]
     assert "NOT PERFORMED" in output.getvalue()
+
+
+def test_retry_pause_requires_the_later_resume_to_run_again():
+    catalogue = presenter.catalogue()
+    steps = [next(step for step in catalogue if step.command == command)
+             for command in ("pause", "resume")]
+    steps.append(catalogue[-1])
+    keys = iter([" ", " ", " ", "b", "b", "r", " ", " ", "q"])
+    calls = []
+    assert presenter.present(steps, {}, lambda step: calls.append(step.command),
+                             key=lambda: next(keys), output=StringIO()) == 0
+    assert calls == ["pause", "resume", "pause", "resume"]
+
