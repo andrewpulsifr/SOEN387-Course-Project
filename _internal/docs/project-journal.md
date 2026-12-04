@@ -3787,3 +3787,19 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Git index sandbox restriction
 - **Body:** Sandboxed git add could not create .git/index.lock (Operation not permitted). The following commit attempt made no commit because nothing was staged. Retrying staging and commit through the approved host path.
 - **Ticket:** #57
+
+## X-0128 · ai-correction · 2026-12-03 21:49
+
+- **Stage:** 4
+- **Ticket:** #57
+- **Produced:** The CP-14 proof initially named excluded tests/test_submission_package.py visibly in submitted requirements.
+- **Fault:** A supporting-tool reference crossed the submission documentation boundary; the working-tree archive-link self-check caught it before the docs commit.
+- **Fix SHA:** 17a4a81
+- **Found by:** review-agent
+
+## D-0214 · decision · 2026-12-03 21:50
+
+- **Stage:** 4
+- **Title:** Class alignment #57
+- **Decision:** CR-65 INTERP: the unchanged declared four-service Compose environment was reproduced from the exact 0bf4ae4 submission archive, with all ten DoD checks passing. CR-42 REQ: README and the shipped demo guide now distinguish grader startup, bearer tokens, launcher sign-in and clean/seeded baselines. Both independent read-only Sol Standards and Spec reviews found no actionable findings.
+- **Reason:** D-0205–D-0208 and D-0209 authorize the ENG one-archive rehearsal and runner-catalogue documentation pass. No course runtime pattern or accepted policy changed. CP-14 and CP-30 are supported by check_dod.py; CP-22i, CP-23, CP-29 and CP-33 retain explicit evidence gaps. Presenter containers and original volumes were preserved.
