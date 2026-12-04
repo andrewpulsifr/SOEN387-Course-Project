@@ -88,7 +88,8 @@ class SeedDemo:
         return self.read("""
             SELECT p.cash_cents, p.version,
                    (SELECT jsonb_object_agg(security_id, quantity) FROM holdings WHERE group_id = 1),
-                   (SELECT count(*) FROM ledger_transactions WHERE group_id = 1)
+                   COALESCE((SELECT jsonb_agg(ledger ORDER BY id)
+                             FROM ledger_transactions ledger WHERE group_id = 1), '[]'::jsonb)
             FROM portfolios p WHERE p.group_id = 1
         """)[0]
 
@@ -98,7 +99,7 @@ class SeedDemo:
                    OR EXISTS (SELECT FROM ledger_transactions) OR EXISTS (SELECT FROM outbox)
                    OR EXISTS (SELECT FROM portfolios WHERE version <> 0)
         """)[0]
-        require(not populated and self.assets() == (10000, 0, {"A": 1}, 0),
+        require(not populated and self.assets() == (10000, 0, {"A": 1}, []),
                 f"The demo database is not fresh. To reset this project, run\n"
                 f"python3 scripts/demo.py --fresh --project {self.project} "
                 f"--api-port {self.api_port} --db-port {self.db_port}")
@@ -184,8 +185,10 @@ class SeedDemo:
         saved = self.api(f"/proposals/{committed}/receipt")
         require(saved["receipt"] == receipt and saved["scenarioId"] == result["scenarioId"],
                 "The commit receipt did not persist")
-        baseline = (9000, 1, {"A": 1, "C": 1}, 1)
-        require(self.assets() == baseline, "Unexpected portfolio after seeded BUY 1 C")
+        baseline = self.assets()
+        require(baseline[:3] == (9000, 1, {"A": 1, "C": 1})
+                and [row["id"] for row in baseline[3]] == [receipt["transactionId"]],
+                "Unexpected portfolio or ledger after seeded BUY 1 C")
 
         unreviewed = self.draft(1)
         draft = self.require_draft(unreviewed, 1, "UNREVIEWED", 1)["proposal"]
