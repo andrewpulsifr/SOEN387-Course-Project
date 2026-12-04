@@ -3654,3 +3654,24 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Class alignment #55
 - **Decision:** CR-56 and CR-57 inform the visible worker outcomes and durable dead-letter evidence for CP-23, CP-29 and CP-33. Use the real application, worker and provider; surface the exhausted case in the operator view.
 - **Reason:** D-0206 and ADR-0009 keep the provider faults keyed to the chosen scenarios on the isolated demo stack. Asset and ledger checks are read-only.
+
+## I-0163 · issue · 2026-12-03 19:11
+
+- **Stage:** 4
+- **Title:** Restricted process preflight
+- **Body:** Restricted execution of ps -axo pid,command failed: operation not permitted. Owner preflight confirmed Claude stopped and resume disabled; repeat the process check through the approved host path.
+- **Ticket:** #56
+
+## I-0164 · issue · 2026-12-03 19:17
+
+- **Stage:** 4
+- **Title:** Restricted disposable runner rehearsal
+- **Body:** The restricted runner rehearsal failed during scripts/demo.py --prepare (exit 1) before creating its disposable stack. Docker host access is required; retain the local prepare log and rerun through the approved host path. No presenter project was stopped or reset.
+- **Ticket:** #56
+
+## I-0165 · issue · 2026-12-03 19:19
+
+- **Stage:** 4
+- **Title:** Host PostgreSQL preflight database name
+- **Body:** The ordinary PostgreSQL listener on port 5432 was reachable, but a direct probe of clearfolio_test returned FATAL database does not exist. Use the repository dbfixtures maintenance connection, which creates generated test databases, for the full suite; do not reset the presenter database.
+- **Ticket:** #56

@@ -1,0 +1,72 @@
+"""Presenter catalogue and navigation at the console seam."""
+
+from io import StringIO
+from pathlib import Path
+
+import presenter
+
+
+def test_catalogue_links_and_approved_browser_sequence():
+    links = presenter.link_inventory(8387, 8388)
+    steps = presenter.catalogue()
+    assert links["workspace"] == "http://127.0.0.1:8387/"
+    assert links["api"] == "http://127.0.0.1:8387/docs"
+    assert links["operator"] == "http://127.0.0.1:8388/"
+    assert "passcode" in links
+    assert len({step.title for step in steps}) == len(steps)
+    for step in steps:
+        assert all((step.title, step.reason, step.action, step.evidence, step.link))
+        assert "CP-23" in step.reason or "CP-33" in step.reason or "DoD 1" in step.reason
+        assert step.link in links
+    browser = " ".join(step.action + " " + step.evidence for step in steps if step.browser)
+    positions = [browser.index(text) for text in (
+        "BUY 1 C", "Analyze proposal", "Request changes", "SELL 1 A",
+        "revision 2", "403", "CAD190")]
+    assert positions == sorted(positions)
+    for value in links.values():
+        if value.startswith("file:"):
+            assert Path(value.removeprefix("file://").split("#")[0]).is_file()
+
+
+def test_back_does_not_repeat_commands_retry_does_and_quit_stops():
+    steps = [step for step in presenter.catalogue() if not step.browser][:2]
+    calls = []
+    keys = iter([" ", " ", "b", "r", "q"])
+    output = StringIO()
+    result = presenter.present(steps, presenter.link_inventory(9387, 9388),
+                               lambda step: calls.append(step.title),
+                               key=lambda: next(keys), output=output)
+    assert result == 0
+    assert calls == [steps[0].title, steps[1].title, steps[0].title]
+    assert "9387" in output.getvalue() and "9388" in output.getvalue()
+
+
+def test_failure_requires_retry_or_explicit_skip_and_auto_fails():
+    step = presenter.catalogue()[1]
+    calls = []
+
+    def fail_once(step):
+        calls.append(step.title)
+        if len(calls) == 1:
+            raise RuntimeError("observed command failure, exit 7")
+
+    output = StringIO()
+    keys = iter([" ", " ", "r", " "])
+    assert presenter.present([step], {}, fail_once, key=lambda: next(keys), output=output) == 0
+    assert len(calls) == 2
+    assert "exit 7" in output.getvalue() and "retry" in output.getvalue()
+    assert presenter.present([step], {}, lambda _: (_ for _ in ()).throw(RuntimeError("bad")),
+                             auto=True, output=StringIO()) == 1
+    keys = iter([" ", "s"])
+    assert presenter.present([step], {}, lambda _: (_ for _ in ()).throw(RuntimeError("bad")),
+                             key=lambda: next(keys), output=StringIO()) == 1
+
+
+def test_auto_labels_browser_cues_without_executing_them():
+    steps = presenter.catalogue()
+    calls = []
+    output = StringIO()
+    assert presenter.present(steps, {}, lambda step: calls.append(step.title),
+                             auto=True, output=output) == 0
+    assert calls == [step.title for step in steps if not step.browser]
+    assert "NOT PERFORMED" in output.getvalue()
