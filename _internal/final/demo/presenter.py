@@ -7,6 +7,7 @@ No startup, reset, migration or project teardown is performed by this runner.
 """
 
 import argparse
+from contextlib import contextmanager
 from dataclasses import dataclass
 from http.cookiejar import CookieJar
 import json
@@ -113,14 +114,20 @@ def catalogue():
     ]
 
 
-def keypress():
+@contextmanager
+def terminal_input():
+    """Keep single-key input active through commands, restoring the terminal on exit."""
     fd = sys.stdin.fileno()
     settings = termios.tcgetattr(fd)
     try:
         tty.setcbreak(fd, termios.TCSANOW)
-        return sys.stdin.read(1)
+        yield
     finally:
         termios.tcsetattr(fd, termios.TCSADRAIN, settings)
+
+
+def keypress():
+    return sys.stdin.read(1)
 
 
 def present(steps, links, execute, *, auto=False, key=keypress, output=sys.stdout):
@@ -375,7 +382,10 @@ def main():
         parser.error("Interactive mode requires a terminal; use --auto for terminal-only verification")
     evidence = LiveEvidence(args.project, args.api_port, args.operator_port)
     try:
-        return present(catalogue(), link_inventory(args.api_port, args.operator_port), evidence.execute, auto=args.auto)
+        if args.auto:
+            return present(catalogue(), link_inventory(args.api_port, args.operator_port), evidence.execute, auto=True)
+        with terminal_input():
+            return present(catalogue(), link_inventory(args.api_port, args.operator_port), evidence.execute)
     except KeyboardInterrupt:
         return 130
     finally:
