@@ -2,6 +2,8 @@
 
 **Company:** ClearFolio. **Product:** Shared Paper Portfolio, a decision workspace where a group manages a shared paper portfolio of fictional securities. Writers draft long-only BUY or SELL proposals and compare current and proposed holdings through a risk scenario; another Writer independently reviews a proposal revision, then the author applies an approved proposal against the analyzed portfolio version.
 
+**Founder:** Andrew Pulsifer.
+
 SOEN 387 final-phase service. The OpenAPI file `contracts/clearfolio-openapi.yaml` is the source of truth for every operation, schema and error code.
 
 The [final HTTP contract candidate](docs/final-http-contract.md) specifies the
@@ -21,7 +23,7 @@ Code is layered: routes (HTTP only) → services (domain logic) → data layer (
 
 ## Features
 
-- Eight group operations under `/groups/{g}`: draft, list and read proposals; read the portfolio; request and read scenarios; submit a review; commit a proposal
+- Twelve group operations under `/groups/{g}` cover proposal creation and reads, revisions and revision history, portfolio and portfolio history reads, scenario requests and reads, independent review, Apply, and saved receipts
 - Signed HS256 bearer tokens; shared group Write permission comes from the database
 - Commit protected under concurrency: portfolio row lock, expected-version check, durable `Idempotency-Key` outcomes
 - Owned drafts with optional exact-byte `Idempotency-Key` replay, scoped to the current member and group
@@ -30,7 +32,7 @@ Code is layered: routes (HTTP only) → services (domain logic) → data layer (
 - Durable QUEUED → RUNNING → READY/FAILED analysis, keyed capture intent and bounded compensation
 - Provider-call timeout with bounded retry, full-jitter backoff and durable dead letters
 - Historical mean return and sample volatility from versioned fixtures, for current and proposed holdings
-- One JSON error shape `{"code", "message"}` from a locked catalog, never a stack trace
+- JSON errors contain `code` and `message` from a documented catalog. `STALE_PORTFOLIO` also includes `currentVersion`.
 - `GET /health/live` (process) and `GET /health/ready` (database and migrations)
 - Correlated JSON request, worker and provider events; `X-Request-ID` survives retries
 - Swagger UI as the test front end

@@ -27,3 +27,7 @@ _internal/driver-logs/
 
 # Office lock files
 ~$*
+
+# Local learning exports
+/_internal/learning/**/*.docx
+/_internal/learning/**/*.html
