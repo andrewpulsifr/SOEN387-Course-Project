@@ -214,7 +214,13 @@ class LiveEvidence:
         self.run_id = "presenter-" + uuid4().hex
 
     def compose(self, *args):
-        return demo.run(demo.compose_command(self.project, *args), self.env).strip()
+        # Docker exec otherwise inherits the console and can consume navigation keys.
+        result = subprocess.run(demo.compose_command(self.project, *args), cwd=ROOT, env=self.env,
+                                stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+        if result.returncode:
+            raise RuntimeError(f"Compose {args[0]} failed (exit {result.returncode}):\n"
+                               + (result.stderr or result.stdout).strip())
+        return result.stdout.strip()
 
     def verify(self):
         if demo.published_origin(self.project, self.env) != self.origin:
@@ -358,7 +364,7 @@ with urlopen(request, timeout=8) as response:
         before = self.assets()
         env = {**os.environ, "CLEARFOLIO_TEST_DATABASE_URL": f"postgresql://clearfolio:clearfolio@{binding}/clearfolio"}
         result = subprocess.run([sys.executable, "tests/run_races.py"], cwd=ROOT, env=env,
-                                capture_output=True, text=True, timeout=180)
+                                stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=180)
         # Harness prints no credentials; retain both actual responses and final state.
         print(result.stdout)
         print(result.stderr)

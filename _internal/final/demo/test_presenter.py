@@ -1,7 +1,14 @@
 """Presenter catalogue and navigation at the console seam."""
 
 from io import StringIO
+import os
 from pathlib import Path
+import pty
+import select
+import subprocess
+import sys
+import termios
+import time
 
 import presenter
 
@@ -94,3 +101,40 @@ def test_skip_restores_staged_work_before_advancing():
                              key=lambda: next(keys), output=StringIO(),
                              on_skip=lambda: cleanup.append("restored")) == 1
     assert cleanup == ["restored"]
+
+
+def test_evidence_subprocess_cannot_consume_queued_terminal_keys():
+    code = f"""import sys
+sys.path.insert(0, {str(Path(__file__).parent)!r})
+import presenter
+presenter.demo.compose_command = lambda *args: [sys.executable, '-c', 'import sys; print(repr(sys.stdin.read()))']
+with presenter.terminal_input():
+    print('READY', flush=True)
+    value = presenter.LiveEvidence('clearfolio-demo-test', 9387, 9388).compose('logs')
+    print('COMMAND_DONE ' + value, flush=True)
+    assert presenter.keypress() == 'q'
+"""
+    master, slave = pty.openpty()
+    original = termios.tcgetattr(slave)
+    process = subprocess.Popen([sys.executable, "-c", code], stdin=slave, stdout=slave, stderr=slave)
+    output = ""
+    sent = False
+    try:
+        deadline = time.monotonic() + 5
+        while process.poll() is None and time.monotonic() < deadline:
+            ready, _, _ = select.select([master], [], [], 0.1)
+            if ready:
+                output += os.read(master, 65536).decode()
+            if "READY" in output and not sent:
+                os.write(master, b"q")
+                sent = True
+        assert process.poll() == 0, "Evidence command consumed or waited on the console key: " + output
+        assert "COMMAND_DONE ''" in output
+        input_flags = termios.ICANON | termios.ECHO
+        assert termios.tcgetattr(slave)[3] & input_flags == original[3] & input_flags
+    finally:
+        if process.poll() is None:
+            process.terminate()
+            process.wait(timeout=3)
+        os.close(master)
+        os.close(slave)
