@@ -23,6 +23,8 @@ def test_catalogue_links_and_approved_browser_sequence():
         "BUY 1 C", "Analyze proposal", "Request changes", "SELL 1 A",
         "revision 2", "403", "CAD190")]
     assert positions == sorted(positions)
+    review_cue = next(step for step in steps if step.title == "B requests changes; A revises")
+    assert "refresh lists" in review_cue.action
     for value in links.values():
         if value.startswith("file:"):
             assert Path(value.removeprefix("file://").split("#")[0]).is_file()

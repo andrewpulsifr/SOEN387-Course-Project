@@ -78,7 +78,7 @@ def catalogue():
              "Proposed CAD80, A×1/C×2; growth index 100, daily decimal volatility and 20-return rolling window.",
              "workspace", browser=True),
         Step("B requests changes; A revises", "CP-23: independent review gates Apply.",
-             "In B (g1-approver1), Awaiting my review → A's proposal → Request changes with reason. "
+             "In B (g1-approver1), refresh lists, then Awaiting my review → A's proposal → Request changes with reason. "
              "In A refresh, Save revision as SELL 1 A; expand Revision history.",
              "Same URL, current revision 2, prior BUY terms, saved analysis and review retained.", "guide", browser=True),
         Step("B approves and is refused Apply", "CP-23: author-only Apply is the security witness.",
