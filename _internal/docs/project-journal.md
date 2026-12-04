@@ -3675,3 +3675,94 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Host PostgreSQL preflight database name
 - **Body:** The ordinary PostgreSQL listener on port 5432 was reachable, but a direct probe of clearfolio_test returned FATAL database does not exist. Use the repository dbfixtures maintenance connection, which creates generated test databases, for the full suite; do not reset the presenter database.
 - **Ticket:** #56
+
+## X-0121 · ai-correction · 2026-12-03 19:22
+
+- **Stage:** 4
+- **Ticket:** #56
+- **Produced:** Presenter input switched between canonical and single-key mode for every key, so a key arriving while a command finished could wait for a newline.
+- **Fault:** The unit key iterator did not exercise real terminal mode transitions; the PTY rehearsal exposed the timing window.
+- **Fix SHA:** c193d0aab77bb14fa1967acc481fc57f027d4d64
+- **Found by:** review-agent
+
+## I-0166 · issue · 2026-12-03 21:18
+
+- **Stage:** 4
+- **Title:** Independent reviews interrupted by usage limit
+- **Body:** Both original read-only GPT-6.1-Sol high CLI review logs ended with usage-limit errors and explicitly no completed review verdict. Owner resumed after the reset time. Rerun both independent review axes; do not treat the interrupted output as approval. The earlier full-suite process has no recoverable final result and will be rerun with a retained log.
+- **Ticket:** #56
+
+## X-0122 · ai-correction · 2026-12-03 21:24
+
+- **Stage:** 4
+- **Ticket:** #56
+- **Produced:** The browser cue omitted refreshing lists in the already-open reviewer profile.
+- **Fault:** Lists are service snapshots; switching to Awaiting my review alone did not fetch the newly created proposal.
+- **Fix SHA:** 899384d
+- **Found by:** review-agent
+
+## X-0123 · ai-correction · 2026-12-03 21:24
+
+- **Stage:** 4
+- **Ticket:** #56
+- **Produced:** A retried Pause worker left its later Resume worker cached as complete.
+- **Fault:** The navigation cache did not invalidate the dependent worker state, so a replayed pause could strand later analysis in QUEUED.
+- **Fix SHA:** 045da1a
+- **Found by:** review-agent
+
+## X-0124 · ai-correction · 2026-12-03 21:24
+
+- **Stage:** 4
+- **Ticket:** #56
+- **Produced:** A failed fault-control installation resumed the admitted scenario before retry could install the intended fault.
+- **Fault:** Cleanup ran unconditionally at the staging boundary and discarded the retryable paused state. Keep the scenario identity and staging state, retry the same installation, and restore on explicit skip or quit.
+- **Fix SHA:** f6e0540
+- **Found by:** review-agent
+
+## X-0125 · ai-correction · 2026-12-03 21:25
+
+- **Stage:** 4
+- **Ticket:** #56
+- **Produced:** Docker evidence subprocesses inherited the console stdin and could consume queued navigation keys.
+- **Fault:** The command helper was designed for a launcher, not a press-space console. Give evidence commands and the race harness DEVNULL stdin so only the presenter loop reads keys; verify the behavior with a real PTY and restore canonical input and echo.
+- **Fix SHA:** 0a8f01d1d6e228fcd7fa395df7144f8ba1186532
+- **Found by:** review-agent
+
+## I-0167 · issue · 2026-12-03 21:27
+
+- **Stage:** 4
+- **Title:** Browser-analysis cancellation during full suite
+- **Body:** The first retained full suite ended with 1078 passed and one failure in test_analyze_follows_its_own_202_and_reviews_the_saved_snapshot: an aborted /revisions read remained in the browser request-failure witness. All preceding scenario/financial assertions passed. The isolated test passed unchanged in 5.54 seconds. No submitted runtime or existing test code changed for #56; rerun the full suite before closure and retain both logs.
+- **Ticket:** #56
+
+## X-0126 · ai-correction · 2026-12-03 21:30
+
+- **Stage:** 4
+- **Ticket:** #56
+- **Produced:** Retrying a failed worker stop reported success without issuing stop again.
+- **Fault:** The paused flag recorded cleanup responsibility before the command completed and was also used to skip later stops. Keep cleanup responsibility but repeat the idempotent stop on retry.
+- **Fix SHA:** e8d4e7adb04e9c21edd5bfab60b9d778381b98df
+- **Found by:** review-agent
+
+## I-0168 · issue · 2026-12-03 21:32
+
+- **Stage:** 4
+- **Title:** Read-only review environment warnings
+- **Body:** The read-only CLI reviews emitted optional MCP connection failures for the inactive loopback server on port 64462 and xcrun cache-write warnings. Repository git/file reads succeeded, both independent review axes produced explicit completed verdicts, and no tests or services ran inside the reviewers. The warnings were not treated as findings or approvals.
+- **Ticket:** #56
+
+## D-0213 · decision · 2026-12-03 21:32
+
+- **Stage:** 4
+- **Title:** Class alignment #56
+- **Decision:** CR-57 supports the INTERP pattern of named success/failure branches with observed outcomes; CR-43 through CR-48 require the integration, handled failure, security refusal, protected concurrency and individual-defense handoff for CP-23 and CP-33. The catalogue executes real API/SQL/log and race evidence and leaves the two-Writer workflow visible in separate profiles.
+- **Reason:** D-0206 and D-0207 approve the seeded quantities and ENG catalogue/console adaptation. Original reference lines and notes/outline pages were opened before coding. Independent Standards and Spec CLI reviews completed; every fixed finding is recorded with its fix SHA. No course claim treats the reference code as verified provenance or the cue-only defense as performed.
+
+## X-0127 · ai-correction · 2026-12-03 21:33
+
+- **Stage:** 4
+- **Ticket:** #56
+- **Produced:** Apply cues used the older Commit proposal label instead of the live Apply trade control.
+- **Fault:** The cue sheet retained the older wording. The two-profile rehearsal confirmed the current button label; both author and refused non-author cues now name it, with a catalogue regression.
+- **Fix SHA:** 814d00676346fafdc1b356e113dd54834933f605
+- **Found by:** review-agent
