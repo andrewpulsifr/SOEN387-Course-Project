@@ -83,10 +83,10 @@ def catalogue():
              "Same URL, current revision 2, prior BUY terms, saved analysis and review retained.", "guide", browser=True),
         Step("B approves and is refused Apply", "CP-23: author-only Apply is the security witness.",
              "In A analyze revision 2 to READY. In B refresh, select its READY result, approve, "
-             "then Commit proposal and confirm; inspect Request and result details.",
+             "then Apply trade and confirm; inspect Request and result details.",
              "B's real POST returns 403 FORBIDDEN; no portfolio or ledger change.", "guide", browser=True),
         Step("A applies and reloads", "CP-33: finish the live workflow.",
-             "In A refresh, select revision-2 READY, confirm Commit proposal, then reload the receipt.",
+             "In A refresh, select revision-2 READY, confirm Apply trade, then reload the receipt.",
              "201 persisted receipt; CAD190, C×1, v2, two ledger rows. Saved comparison stays at v1.",
              "workspace", browser=True),
         Step("Live portfolio and receipts", "CP-33: durable evidence follows the browser trade.",
