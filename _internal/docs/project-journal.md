@@ -3629,3 +3629,28 @@ Written only through `scripts/journal.py add`. Do not edit by hand.
 - **Title:** Class alignment #54
 - **Decision:** Preserve the liveness and readiness decisions from CR-66 and the structured correlation event from CR-60 and CR-61. Apply D-0205 to classify only matched successful HTTP probes at DEBUG for CP-15, CP-16 and CP-31.
 - **Reason:** The severity selection keeps dependency failures visible at INFO and preserves on-demand probe detail. The request event and its header correlation are unchanged at either level.
+
+## X-0119 · ai-correction · 2026-12-03 19:01
+
+- **Stage:** 4
+- **Ticket:** #55
+- **Produced:** Freshness refusal suggested resetting the default project.
+- **Fault:** A custom-project run could direct the presenter to delete the wrong demo volume.
+- **Fix SHA:** 61a84d1
+- **Found by:** review-agent
+
+## X-0120 · ai-correction · 2026-12-03 19:01
+
+- **Stage:** 4
+- **Ticket:** #55
+- **Produced:** Fault checks compared the ledger row count only.
+- **Fault:** An altered ledger row could pass the unchanged-ledger assertion.
+- **Fix SHA:** 34eb768
+- **Found by:** review-agent
+
+## D-0212 · decision · 2026-12-03 19:01
+
+- **Stage:** 4
+- **Title:** Class alignment #55
+- **Decision:** CR-56 and CR-57 inform the visible worker outcomes and durable dead-letter evidence for CP-23, CP-29 and CP-33. Use the real application, worker and provider; surface the exhausted case in the operator view.
+- **Reason:** D-0206 and ADR-0009 keep the provider faults keyed to the chosen scenarios on the isolated demo stack. Asset and ledger checks are read-only.
